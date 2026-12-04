@@ -57,7 +57,7 @@
 .lr-pres{display:flex;align-items:center;gap:4px;white-space:nowrap}
 .lr-ptag{position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);display:flex;gap:3px;white-space:nowrap;z-index:1}
 .lr-ptag em{background:#0b0712}
-.lr-caught{font:700 10px/1 var(--ng);font-style:normal;color:#ffe9ec;padding:2px 4px;border-radius:3px;box-shadow:inset 0 0 0 1px #ff6b7a;text-shadow:0 0 4px #ff2d48}
+.lr-caught{font:700 10px/1 var(--ng);font-style:normal;color:#efe6f5;padding:2px 4px;border-radius:3px;box-shadow:inset 0 0 0 1px #b3a3c2}   /* neutral until the result: red/green belong to win/lose only (4th round) */
 .lr-plate:after,#lr-me:after{content:'';position:absolute;left:10px;right:10px;bottom:2px;height:2px;border-radius:2px;background:#4a4458}
 .lr-on .lr-plate:after,#lr-me.lr-on:after{background:#ff8ad8;box-shadow:0 0 6px #ff2fae,0 0 12px #ff2fae}
 .lr-plate b{font:600 11px/15px var(--ui);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -106,7 +106,7 @@
 @keyframes lr-pop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
 /* middle */
 #lr-mid{transition:opacity .12s;position:absolute;left:calc(var(--edge) + 222px);right:calc(var(--edge) + 222px);top:max(96px,calc(50% - 104px));height:180px;box-sizing:border-box;padding-bottom:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;z-index:1;pointer-events:none;text-align:center}
-.lr-nx{font:500 11px/1.2 var(--ui);color:#a899ba;letter-spacing:.04em}
+.lr-nx{font:500 11px/1.2 var(--ui);color:#d4c7e0;letter-spacing:.04em}
 .lr-nx i{font:normal 13px/1 var(--led);font-style:normal;color:#ffc35a;margin-right:2px}
 .lr-say{font:900 22px/1.1 var(--ng);letter-spacing:.14em;text-indent:.14em;color:#e9fbff;text-shadow:0 0 3px #fff,0 0 10px #14c8ff}
 .lr-now{line-height:1;display:flex;align-items:center;gap:9px;position:relative}
@@ -116,20 +116,20 @@
 .lr-slam .lr-face{animation:lr-pop .3s ease-out both}
 @keyframes lr-slam{0%{opacity:0;transform:scale(1.9)}55%{opacity:1;transform:scale(.92)}100%{transform:none}}
 .lr-jump{position:absolute;left:100%;top:-6px;margin-left:4px;font:900 12px/1 var(--ng);font-style:normal;white-space:nowrap;padding:3px 6px 4px;border-radius:5px;color:#fff6fc;background:#46132f;box-shadow:inset 0 0 0 1px #ff8ad8,0 0 10px #ff2fae88;text-shadow:0 0 5px #ff2fae;animation:lr-pop .3s ease-out .15s both}
-/* pressure gauge: the bid being weighed (on my turn: the one I am putting together). Tubes cyan up to the going rate, white past it;
-   the face at the left end, 行情 above, 我有 N below — the same N as in my bid panel (H3, M5) */
-.lr-gauge{display:flex;align-items:center;gap:6px}
-.lr-gf{width:16px;flex-shrink:0}
-.lr-gbar{position:relative;width:196px;padding:14px 0}
+/* pressure gauge right under the standing bid (4th round): lit tubes all cyan, unlit = off; the face at the left end carries my count as
+   the face buttons' corner badge; 全桌平均 an unlit label on its tick; 5/10/15 under the bar */
+.lr-gauge{display:flex;align-items:center;gap:8px;margin-top:3px}
+.lr-gf{width:20px;flex-shrink:0}
+.lr-gbar{position:relative;width:196px;padding:15px 0 13px}
 .lr-gsegs{display:flex;gap:2px;height:9px}
 .lr-gsegs i{flex:1;border-radius:2px;background:#ffffff0d;box-shadow:inset 0 0 0 1px #ffffff1a}
-.lr-gsegs i.lr-gc{background:#14c8ff;opacity:var(--k);box-shadow:0 0 5px #14c8ff}
-.lr-gsegs i.lr-gw{background:#f2ecf7;opacity:var(--k);box-shadow:0 0 4px #ffffff88}
+.lr-gsegs i.lr-gc{background:#14c8ff;opacity:calc(var(--k)*.85);box-shadow:0 0 3px #14c8ff}
 .lr-gm{position:absolute;transform:translateX(-50%);font:700 10px/1 var(--ng);white-space:nowrap;letter-spacing:.04em}
-.lr-gm:after{content:'';position:absolute;left:50%;width:1px;height:5px;margin-left:-.5px}
-.lr-gavg{top:0;color:#7fe9ff}.lr-gavg:after{top:11px;background:#7fe9ff}
-.lr-gme{bottom:-1px;color:#e9ddeb}.lr-gme:after{bottom:12px;background:#e9ddeb}
-.lr-gme i{font:normal 12px/1 var(--led);font-style:normal;color:#ffc35a}
+.lr-gavg{top:0;color:#9fbccb}
+.lr-gavg i{font:normal 11px/1 var(--led);font-style:normal;color:#ffc35a;margin:0 1px}
+/* the 平均 line: through the tubes and past them above and below, a step brighter than an unlit tube, readable over lit ones too */
+.lr-gline{position:absolute;top:11px;width:2px;height:17px;margin-left:-1px;border-radius:1px;background:#d8e6ee;box-shadow:0 0 0 1px #0b0713aa;pointer-events:none}
+.lr-gn{position:absolute;top:27px;left:calc(var(--n)*((100% - 38px)/20 + 2px) + (100% - 38px)/40);transform:translateX(-50%);font:normal 10px/1 var(--led);color:#ffc35a;opacity:.7}
 .lr-need{font:900 20px/1.1 var(--ng);letter-spacing:.1em;text-indent:.1em;color:#fff6fc;text-shadow:0 0 3px #fff,0 0 10px #ff2fae;animation:lr-pop .3s ease-out both}
 .lr-need{display:inline-flex;align-items:center;gap:4px}
 .lr-need i{font:normal 26px var(--led);font-style:normal;color:#ffc35a;margin:0 2px;text-shadow:0 0 8px #ffc35a88}
@@ -150,11 +150,6 @@
 /* the opening, my turn: the brightest thing on the table (M9) */
 .lr-first{font:900 21px/1.1 var(--ng);letter-spacing:.08em;text-indent:.08em;color:#fff6fc;text-shadow:0 0 3px #fff,0 0 12px #ff2fae}
 .lr-first i{font:normal 26px/1 var(--led);font-style:normal;color:#ffc35a;text-shadow:0 0 8px #ffc35a77;margin:0 2px}
-/* the bids before the standing one (three), readable, a little apart from the big line above (M4) */
-.lr-hist{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;max-width:100%;overflow:hidden;margin-top:3px;color:#d4c8e0}
-.lr-h{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
-.lr-h b{font:500 12px var(--ui);color:#d4c8e0;max-width:4em;overflow:hidden;text-overflow:ellipsis}
-.lr-ar{font-style:normal;color:#8d7f9c;font-size:12px}
 .lr-wtag{font:700 10px/1 var(--ng);font-style:normal;padding:3px 7px 4px;border-radius:10px;color:#cdbfdc;box-shadow:inset 0 0 0 1px #8d7f9c;background:#140d1c;white-space:nowrap}
 .lr-sg2{display:flex;align-items:center;gap:5px}   /* 萬用 + 旁觀中 must end left of the top seat (x 215 at 755)  */
 .lr-wtag.lr-won{color:#effcff;box-shadow:inset 0 0 0 1px #7fe9ff,0 0 8px #14c8ff66;text-shadow:0 0 5px #14c8ff;background:#0c2532}

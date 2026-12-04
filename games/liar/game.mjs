@@ -170,12 +170,13 @@ function seats(st){const me=mySeat(),pov=Math.max(0,me);return [1,2,3].map(rel=>
   `<div class="lr-zone"><div class="lr-bubw">${bubHTML(s)}</div><div class="lr-tray${open?' lr-open':''}${Date.now()<ui.rollEnd&&!open?' lr-shake':''}">${open?`<div class="lr-dice">${diceRow(s,st,'')}</div>`:CUP}</div><div class="lr-tags">${kindTag(s,st)}${cntTag(s,st)}</div></div></div>`}).join('')}
 // how many of face f my five dice count for (the same number in the gauge and in the bid panel — UI review H3)
 function mineOf(f){const me=mySeat(),d=me>=0?G.lrDice?.[me]:null;return d&&f?countHand(d,f,!!G.lrWild&&f!==1):-1}
-// pressure gauge: on my turn it measures the bid I am putting together (count, face); otherwise the standing bid. Tubes up to the going rate
-// cyan, past it white (pink stays "you"); 行情 above, 我有 N below (UI review H3, M5). No probabilities.
-function gauge(){const src=myTurn()?{c:ui.selC,f:ui.selF}:G.lrBid;if(!src)return'';const f=src.f,c=src.c,wild=!!G.lrWild&&f!==1,avg=MAXC*(wild?1/3:1/6);
- const segs=Array.from({length:MAXC},(_,i)=>`<i class="${i<c?(i+1>avg+.5?'lr-gw':'lr-gc'):''}" style="--k:${(.5+.5*(i+1)/MAXC).toFixed(2)}"></i>`).join('');
- const mine=Date.now()<ui.rollEnd?-1:mineOf(f),at=x=>`left:${(Math.min(MAXC,x)/MAXC*100).toFixed(1)}%`;
- return `<div class="lr-gauge"><span class="lr-gf">${die(f)}</span><div class="lr-gbar"><b class="lr-gm lr-gavg" style="${at(avg)}">行情</b><div class="lr-gsegs">${segs}</div>${mine>=0?`<b class="lr-gm lr-gme" style="${at(mine)}">我有 <i>${mine}</i></b>`:''}</div></div>`}
+// pressure gauge, hung right under the standing bid's big numbers (4th round): its count lit, all cyan (pink means "me"); its face at the
+// left end, nothing on it (how many I hold lives on my dice and the face buttons — review4 H1). 平均約 N 個 on a line that runs through the
+// tubes (review4 M1); 5/10/15 under the middle of tubes 5/10/15 (M4). No probabilities.
+function gauge(){const b=G.lrBid;if(!b)return'';const f=b.f,c=b.c,wild=!!G.lrWild&&f!==1,avg=MAXC*(wild?1/3:1/6),at=x=>`left:${(Math.min(MAXC,x)/MAXC*100).toFixed(1)}%`;
+ const segs=Array.from({length:MAXC},(_,i)=>`<i class="${i<c?'lr-gc':''}" style="--k:${(.5+.5*(i+1)/MAXC).toFixed(2)}"></i>`).join('');
+ const nums=[5,10,15].map(n=>`<b class="lr-gn" style="--n:${n-1}">${n}</b>`).join('');   // tube n's middle: (n-1)·(tube+gap) + tube/2
+ return `<div class="lr-gauge"><span class="lr-gf">${die(f)}</span><div class="lr-gbar"><b class="lr-gm lr-gavg" style="${at(avg)}">平均約 <i>${Math.round(avg)}</i> 個</b><div class="lr-gsegs">${segs}</div><span class="lr-gline" style="${at(avg)}"></span>${nums}</div></div>`}
 // the result, told from this player's side (or neutrally when she is not in it)
 function resultHTML(r,me){const d=(G.lrD?.[me]||0)*cfg().b,T=me===r.caller?(r.held?['抓錯了…',0]:['抓到了！',1]):me===r.bidder?(r.held?['喊中了！',1]:['被抓包！',0]):null;
  if(!T)return `<b class="lr-say lr-mid0">${r.held?`${esc(nameOf(r.bidder))} 喊中了`:`${esc(nameOf(r.caller))} 抓到 ${esc(nameOf(r.bidder))}`}</b>`;
@@ -185,19 +186,16 @@ const progTxt=()=>G.st==='play'?`第 <i>${Math.min(G.lrHandNo,total()-1)+1}</i>�
 function wildTag(){if(G.st!=='play'||!G.lrDice)return'';const on=G.lrRes?!!G.lrRes.wild:!!G.lrWild;return on?'<em class="lr-wtag lr-won">1 點萬用中</em>':'<em class="lr-wtag">1 不再萬用</em>'}
 function signHTML(){const spec=mySeat()<0&&G.st==='play',w=wildTag();return `<span class="lr-sg1"><b>吹牛</b><small class="lr-prog">${progTxt()}</small></span>${w||spec?`<span class="lr-sg2">${w}${spec?'<em class="lr-spec">旁觀中・下一局入座</em>':''}</span>`:''}`}
 function midHTML(st,me){const r=G.lrRes,b=G.lrBid;
- // the bids before the standing one, newest kept: as many of the last three as fit with names up to four characters (2nd review 低6)
- const L=G.lrBids||[];let room=224;const keep=[];for(const x of L.slice(-4,-1).reverse()){const w=Math.min(4,[...(x.s===mySeat()?'你':nameOf(x.s))].length)*12+38+(keep.length?14:0);if(w>room)break;room-=w;keep.unshift(x)}
- const hist=keep.map(x=>`<span class="lr-h"><b>${who(x.s)}</b>${bidHTML(x,'lr-sm')}</span>`).join('<i class="lr-ar">›</i>');
  if(G.pz)return `<b class="lr-say">牌局暫停</b>`;
  if(r&&st){const goal=`<span class="lr-tg">要 <i>${r.c}</i> 顆 ${die(r.f)}</span>`,sofar=`<span class="lr-tq">顆・</span>`;   // 「6 顆・要 13 顆」, no slash (低2)
   // counting: the running total big; before the last cup: only 還差 N (L5); the result: the total shrinks to one line, the viewer's line is the brightest (M8)
   if(st.done)return `<div class="lr-tally lr-tsm"><span class="lr-tn">${st.count}</span>${sofar}${goal}</div>${resultHTML(r,me)}<small class="lr-nx" id="lr-nx"></small>`;
   if(st.sus)return `<b class="lr-need">還差 <i>${st.need}</i> 顆 ${die(r.f)}</b><div class="lr-tally lr-tsm">${goal}</div>`;
   return `<div class="lr-tally"><span class="lr-tn${st.goal?' lr-ok':''}">${st.count}</span>${sofar}${goal}</div><span class="lr-who2">${who(r.caller)} 抓 ${who(r.bidder)}</span>`}
- const prev=L[L.length-2],jump=b&&prev&&b.c-prev.c>=2?b.c-prev.c:0,slam=ui.slam===L.length?' lr-slam':'';
+ const L=G.lrBids||[],prev=L[L.length-2],jump=b&&prev&&b.c-prev.c>=2?b.c-prev.c:0,slam=ui.slam===L.length?' lr-slam':'';
  const hero=b?`<div class="lr-now${slam}">${head(b.s)}${bidHTML(b,'lr-lg')}${jump?`<em class="lr-jump">跳 +${jump}</em>`:''}</div>`
   :myTurn()?'<b class="lr-first">你先喊・至少 <i>5</i> 個</b>':G.lrPh==='bid'&&G.ph==='play'?`<span class="lr-line">${who(G.lrTurn)} 先喊</span>`:'';
- return `${hero}${hist?`<div class="lr-hist">${hist}</div>`:''}${G.lrPh==='bid'?gauge():''}`}
+ return `${hero}${G.lrPh==='bid'?gauge():''}`}   // two layers: the bid, its gauge right under it (4th round; no history row)
 function myBal(st){const me=mySeat();let v=G.bk?.[meId()]??W.bal;if(G.lrRes&&st&&!st.done&&G.lrD?.[me])v-=G.lrD[me]*cfg().b;return v}   // the balance moves when the result shows, not before
 function kindMine(d){const k=handKind(d);return k==='str'?'<em class="lr-kt lr-ks">順子・算 0 顆</em>':k==='leo'?'<em class="lr-kt lr-kl">豹子 +1</em>':''}
 // bottom right, two groups (UI review H1, M1, M2, M10): "what I bid" (count stepper + how many I hold of the picked face, the six faces) and,
