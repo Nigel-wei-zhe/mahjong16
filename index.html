@@ -1998,9 +1998,9 @@ function shanten(c,need){
 
 /* ---------- game state (host-authoritative, mirrored to everyone) ---------- */
 let G={st:'lobby',v:0};
-let sigJ='',R=null,lobbyNs=null,roomCode='',myPeer=null,plist=[],isHost=false,wasHost=false,sentG=false,srcHost=null,joinedAt=0;
+let sigJ='',R=null,lobbyNs=null,roomCode='',myPeer=null,plist=[],isHost=false,wasHost=false,sentG=false,srcHost=null,srcG=null,joinedAt=0;
 // an: my action counter; it starts somewhere random so the first action after a refresh / handover is never mistaken for the last one the host saw
-let introUntil=0,inMenu=true,dirty=false,tAt=0,seen={},an=(Math.random()*1e6|0)*1000,pending=false,sel=-1,lastV=-1,lastEv=-1,phaseStart=0;
+let introUntil=0,inMenu=true,dirty=false,tAt=0,seen=Object.create(null),an=(Math.random()*1e6|0)*1000,pending=false,sel=-1,lastV=-1,lastEv=-1,phaseStart=0;
 const present=()=>new Set(plist.map(p=>p.id));
 const meId=()=>R?myPeer:'me';
 const mySeat=()=>G.seats?G.seats.indexOf(meId()):-1;
@@ -2015,10 +2015,11 @@ function hostTimers(){
   else tAt=now+1500*SPEED}
 function assignSeats(){
   if(!R){G.seats=['me','','',''];return}
-  const ids=plist.map(p=>p.id),seats=(G.seats||['','','','']).map(p=>ids.includes(p)?p:'');
+  // a player on 託管 (G.sub: away, the girls play for her) keeps her seat into the next hand, so she can take it back when she returns (M5)
+  const ids=plist.map(p=>p.id),sub=Array.isArray(G.sub)?G.sub:[],seats=(G.seats||['','','','']).map(p=>p&&(ids.includes(p)||sub.includes(p))?p:'');
   for(const id of ids){if(seats.includes(id))continue;const i=seats.indexOf('');if(i<0)break;seats[i]=id}
   G.seats=seats;G.nm=seats.map((id,i)=>id?peerName(id,i):'')}
-function newGame(){const g=gm();if(!g.ready){gNeed(g.id);loadGame(g.id).then(()=>{if(G.st==='lobby'||G.st==='over')newGame()},()=>{});return}const c0=cfg(),keep=G.lchs||G.chs,ob=G.bk||{};G={st:'play',game:g.id,v:G.v,ev:G.ev,gid:Math.random().toString(36).slice(2,8),seats:G.seats,cfg:c0,score:[0,0,0,0],co:R?0:(G.st==='over'?Math.random()*3|0:G.co|0)};assignSeats();G.bk={};for(const id of G.seats)if(id)G.bk[id]=ob[id]!=null?ob[id]:seedBal(id);G.chs=keep&&keep.length===4?keep.slice():dealChs();g.newGame()}
+function newGame(){const g=gm();if(!g.ready){gNeed(g.id);loadGame(g.id).then(()=>{if(G.st==='lobby'||G.st==='over')newGame()},()=>{});return}const c0=cfg(),keep=G.lchs||G.chs,ob=G.bk||{};G={st:'play',game:g.id,v:G.v,ev:G.ev,gid:Math.random().toString(36).slice(2,8),seats:G.seats,cfg:c0,score:[0,0,0,0],co:R?0:(G.st==='over'?Math.random()*3|0:G.co|0)};assignSeats();G.bk={};G.bkv=0;for(const id of G.seats)if(id)G.bk[id]=ob[id]!=null?ob[id]:seedBal(id);G.chs=keep&&keep.length===4?keep.slice():dealChs();g.newGame()}
 function mjNewGame(){G.dealer=0;G.wind=0;G.ju=0;G.lian=0;G.stat=[[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];startHand()}
 function startHand(){
   const w=[];for(let k=0;k<34;k++)for(let i=0;i<4;i++)w.push(k);for(let k=34;k<42;k++)w.push(k);
@@ -2315,12 +2316,20 @@ function peerNet(opt){
     const room={status:'connecting',cid};
     /* 座位憑證（H1）：cid 是公開的（座位表裡看得到），只憑它不能拿到座位。房主在一個 cid 第一次連進來時發一把只給那條連線的私密鑰匙，
        客人存在 sessionStorage（每個包廂一把）；之後重連、換線都要帶對鑰匙，否則拒絕。房主的鑰匙表跟著 mjHost 存檔，重整回房後仍有效。
-       keys：cid → {k 鑰匙, a 客人已確認收到, l 舊版客人（不會帶鑰匙）, o 房主記的加入順序}；房主自己是順序 0 */
+       keys：cid → {k 鑰匙, a 客人已確認收到, l 舊版客人（不會帶鑰匙）, o 房主記的加入順序, t 發出時間, w 從沒有鑰匙表的舊存檔恢復、等原主回來}；房主自己是順序 0。
+       cid 只收英數（頁面自己產生的 cid 都是），表一律用 Map、存檔用 [cid,紀錄] 陣列，像 __proto__ 這種字串進不來也不會弄壞表（M9） */
     const TKK='mjTk',keys=new Map();let myTk='',ordN=1,hostJ=null;
     try{myTk=String((JSON.parse(sessionStorage.getItem(TKK)||'{}')||{})[HUB]||'')}catch(e){}
     const saveTk=k=>{myTk=k;try{const o=JSON.parse(sessionStorage.getItem(TKK)||'{}')||{};o[HUB]=k;sessionStorage.setItem(TKK,JSON.stringify(o))}catch(e){}};
-    if(jo.keys&&typeof jo.keys==='object')for(const id in jo.keys){const r=jo.keys[id];if(r&&typeof r.k==='string'){keys.set(id,{k:r.k,a:r.a?1:0,l:r.l?1:0,o:r.o|0});ordN=Math.max(ordN,(r.o|0)+1)}}
-    const newKey=()=>{const a=new Uint8Array(16);try{crypto.getRandomValues(a)}catch(e){for(let i=0;i<16;i++)a[i]=Math.random()*256|0}return [...a].map(x=>x.toString(16).padStart(2,'0')).join('')};
+    const okId=id=>typeof id==='string'&&/^[a-z0-9]{1,40}$/i.test(id);
+    {const K=jo.keys,L=Array.isArray(K)?K:K&&typeof K==='object'?Object.keys(K).map(id=>[id,K[id]]):[];   // an array (this format) or the object an earlier save wrote
+      for(const e of L){if(!Array.isArray(e))continue;const [id,r]=e;if(!okId(id)||!r||typeof r!=='object')continue;
+        if(typeof r.k==='string'||r.w)keys.set(id,{k:typeof r.k==='string'?r.k:null,a:r.a?1:0,l:r.l?1:0,o:r.o|0,t:+r.t||0,w:r.w?1:0});ordN=Math.max(ordN,(r.o|0)+1)}}
+    // a save from before seat keys (no table at all): every player already in that game waits for her own page to come back once (w), see admit
+    const restoreAt=Date.now(),RESTORE=10*60e3,REKEY=60e3;
+    if(Array.isArray(jo.restore))for(const id of jo.restore)if(okId(id)&&!keys.has(id)&&id!==cid){keys.set(id,{k:null,a:0,l:0,o:ordN++,t:0,w:1})}
+    // a seat key needs a real random source; without one no new seat is handed out (no Math.random stand-in, L2)
+    const newKey=()=>{try{const a=new Uint8Array(16);crypto.getRandomValues(a);return [...a].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return ''}};
     const keysChanged=()=>{try{room.onKeys&&room.onKeys()}catch(e){}};
     const pmsg=x=>Object.assign({t:'p',cid,pres:me,dz:1,tk:1},myTk?{k:myTk}:{},x||{});   // tk:1 = this page knows seat keys
     // 進度：每一步都記進連線紀錄，並回報給畫面（jo.on）。k＝sig 配對伺服器／find 找房主／link 打通／open 開房，s＝go ok fail
@@ -2347,24 +2356,29 @@ function peerNet(opt){
     // older guests still sort by j, so they line up the same way
     const jOf=(id,p)=>{if(!hub||!p||typeof p.j!=='number')return p;const o=id===cid?0:keys.has(id)?keys.get(id).o:null;return o==null?p:Object.assign({},p,{j:o})};
     const tableFor=recipient=>{const game=gameOf(lastG);return [...table].map(([sender,p])=>{p=jOf(sender,p);return [sender,game.redactPresence?game.redactPresence(p,sender,recipient):p]})};
-    const sendTo=(c,id)=>{try{c._tx=Date.now();c.send({t:'tbl',hub:cid,tbl:tableFor(id)});if(lastG)sendG(c,id,true)}catch(e){}};
-    const bcast=()=>{if(bt)return;bt=setTimeout(()=>{bt=0;for(const [id,c] of conns)if(c.open)try{c._tx=Date.now();c.send({t:'tbl',hub:cid,tbl:tableFor(id)})}catch(e){}},40)};
+    const sendTo=(c,id)=>{try{c._tx=Date.now();c.send({t:'tbl',hub:cid,pv:2,tbl:tableFor(id)});if(lastG)sendG(c,id,true)}catch(e){}};
+    const bcast=()=>{if(bt)return;bt=setTimeout(()=>{bt=0;for(const [id,c] of conns)if(c.open)try{c._tx=Date.now();c.send({t:'tbl',hub:cid,pv:2,tbl:tableFor(id)})}catch(e){}},40)};
     const keep=pp=>pp.on('disconnected',()=>{if(pp===peer&&!pp.destroyed&&!dead){nlog((hub?'h':'c')+' signal lost, reconnect');try{pp.reconnect()}catch(_){}}});
     // a link that may no longer speak for anyone: told why (new pages show it, old ones ignore it) and closed
     function deny(c,why,tg){c._bad=1;nlog(tg+' deny '+why+(c._ask?' cid '+sid(c._ask):''));try{c.send({t:'deny',id:why})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},400)}
     // may this unbound link speak for m.cid? a new cid gets a key; a known one must bring it. returns the key record, or null after denying
     function admit(c,m,tg){const id=m.cid;c._ask=id;
-      if(!id||id.length>40||id===cid){deny(c,'SEAT-ID',tg);return null}
-      let r=keys.get(id);const live=conns.get(id);
-      if(!r){r={k:newKey(),a:0,l:m.tk?0:1,o:ordN++};keys.set(id,r);nlog(tg+' new seat key cid '+sid(id)+(r.l?' (old page)':''));keysChanged()}
-      else if(typeof m.k==='string'&&m.k===r.k){if(!r.a){r.a=1;keysChanged()}}
-      // a new page that lost its key before it ever confirmed it (its first link dropped at once), while nobody holds the seat: a fresh key
-      else if(m.tk&&!r.a&&!r.l&&!(live&&live.open&&live!==c)){r.k=newKey();nlog(tg+' re-key unconfirmed cid '+sid(id));keysChanged()}
-      else{deny(c,live&&live.open?'SEAT-TOKEN':r.l?'SEAT-OLD':'SEAT-TOKEN',tg);return null}
+      if(!okId(id)||id===cid){deny(c,'SEAT-ID',tg);return null}
+      let r=keys.get(id);const live=conns.get(id),held=live&&live.open&&live!==c,now=Date.now();
+      if(!r){const k=newKey();if(!k){deny(c,'SEAT-RNG',tg);return null}
+        r={k,a:0,l:m.tk?0:1,o:ordN++,t:now,w:0};keys.set(id,r);nlog(tg+' new seat key cid '+sid(id)+(r.l?' (old page)':''));keysChanged()}
+      else if(r.k&&typeof m.k==='string'&&m.k===r.k){if(!r.a){r.a=1;keysChanged()}}
+      // a player of a game restored from a save that had no key table: her page (same cid) may claim the seat once — only while nobody holds it,
+      // and only within 10 minutes of the host coming back; from then on it takes the key like everyone else
+      else if(r.w){const k=!held&&now-restoreAt<RESTORE?newKey():'';if(!k){deny(c,'SEAT-WAIT',tg);return null}
+        r.k=k;r.w=0;r.a=0;r.l=m.tk?0:1;r.t=now;nlog(tg+' restored seat (old save) cid '+sid(id));keysChanged()}
+      // a new page that lost its key before it ever confirmed it (its first link dropped at once), nobody holds the seat, and the key is under a minute old: a fresh key
+      else if(m.tk&&!r.a&&!r.l&&!held&&now-(r.t||0)<REKEY){const k=newKey();if(!k){deny(c,'SEAT-RNG',tg);return null}r.k=k;r.t=now;nlog(tg+' re-key unconfirmed cid '+sid(id));keysChanged()}
+      else{deny(c,held?'SEAT-TOKEN':r.l?'SEAT-OLD':'SEAT-TOKEN',tg);return null}
       return r}
     // the link now speaks for id; a link it replaces loses the seat at once (no view, no actions) and is told so
     function bind(c,id,pres,r,quiet){const old=conns.get(id);conns.set(id,c);c._cid=id;c._try=0;table.set(id,pres||{});
-      if(r&&c._k!==r.k){c._k=r.k;try{c.send({t:'tk',k:r.k})}catch(e){}}
+      if(r&&r.k&&c._k!==r.k){c._k=r.k;try{c.send({t:'tk',k:r.k})}catch(e){}}
       if(old&&old!==c){old._cid=null;old._bad=1;nlog('h handover cid '+sid(id));if(quiet)setTimeout(()=>{try{old.close()}catch(e){}},1500);else deny(old,'SEAT-MOVED','h<'+sid(old.peer))}
       bcast();sendTo(c,id)}
     function asHub(res){hub=true;room.status='ok';table=new Map([[cid,me]]);hubCid=cid;
@@ -2385,7 +2399,9 @@ function peerNet(opt){
           bind(c,m.cid,m.pres,r)});
         c.on('close',()=>{nlog(tg+' close'+(c._cid?' cid '+sid(c._cid):''));drop(c)})});
       setInterval(()=>{if(dead)return;const now=Date.now();for(const c of [...conns.values()])if(now-(c._seen||0)>12000){try{c.close()}catch(e){}drop(c)}},3000);res()}
-    function drop(c){if(c._cid&&conns.get(c._cid)===c){conns.delete(c._cid);table.delete(c._cid);bcast()}}
+    // a visitor who leaves without ever sitting in this game loses her key (M10); anyone seated, on 託管 or still owed a result (in the ledger) keeps it
+    const inGame=id=>{const g=lastG||{};return (Array.isArray(g.seats)&&g.seats.includes(id))||(Array.isArray(g.sub)&&g.sub.includes(id))||(Array.isArray(g.hdRoster)&&g.hdRoster.includes(id))||!!(g.bk&&typeof g.bk==='object'&&Object.prototype.hasOwnProperty.call(g.bk,id))};
+    function drop(c){if(c._cid&&conns.get(c._cid)===c){const id=c._cid;conns.delete(id);table.delete(id);bcast();if(keys.has(id)&&!inGame(id)){keys.delete(id);nlog('h forget visitor key cid '+sid(id));keysChanged()}}}
     function asClient(res,rej){hub=false;room.stage='signal';ev('sig','go');
       const pp=new Peer(CFG);peer=pp;keep(pp);
       pp.on('open',()=>{if(pp!==peer)return;room.stage='find';ev('sig','ok');ev('find','go');const c=pp.connect(HUB,{reliable:true});hubConn=c;
@@ -2411,7 +2427,9 @@ function peerNet(opt){
           if(m.t==='tk'&&typeof m.k==='string'&&m.k.length<=64){if(m.k!==myTk){saveTk(m.k);nlog('c got seat key')}try{c.send(pmsg())}catch(e){}if(c._res)c._res();return}   // keep it, and say so (the host only insists on it once we have confirmed)
           if(c._res)c._res();
           if(m.t==='rd'){tryDirect();return}
-          if(m.t==='tbl'&&Array.isArray(m.tbl)){table=new Map(m.tbl);hubCid=m.hub||'';const o=table.get(cid);hostJ=o&&typeof o.j==='number'?o.j:null;table.set(cid,me)}
+          if(m.t==='tbl'&&Array.isArray(m.tbl)){table=new Map(m.tbl);hubCid=m.hub||'';const o=table.get(cid);hostJ=o&&typeof o.j==='number'?o.j:null;table.set(cid,me);
+            // an old host (no pv) still picks the earliest join time as host: make sure mine is later than its own, or nobody would run the table (H5)
+            const hj=table.get(hubCid);if(!m.pv&&hj&&typeof hj.j==='number'&&typeof me.j==='number'&&me.j<=hj.j){me.j=hj.j+1+Math.floor(Math.random()*1000);nlog('c old host: join time moved after it');try{c.send(pmsg())}catch(e){}}}
           else if(m.t==='G'){hostG=m.G;gk=null;if(m.G&&typeof m.G==='object'){gk={};for(const k in m.G){const j=JSON.stringify(m.G[k]);if(j!==undefined)gk[k]=j}}}
           else if(m.t==='D'&&gk){for(const k in m.d||{})gk[k]=JSON.stringify(m.d[k]);for(const k of m.x||[])delete gk[k];const g={};for(const k in gk)g[k]=JSON.parse(gk[k]);hostG=g}});
         c.on('close',()=>{if(hubConn===c)lost()});c.on('error',()=>{if(hubConn===c)lost()})}
@@ -2436,12 +2454,13 @@ function peerNet(opt){
       setTimeout(go,1500)}
     room.presence=patch=>{for(const k in patch){if(patch[k]===null)delete me[k];else me[k]=patch[k]}table.set(cid,me);
       if(hub)bcast();else if(hubConn&&hubConn.open)try{hubConn.send(pmsg())}catch(e){}return Promise.resolve()};
-    room.setG=G=>{lastG=G;if(!hub)return;for(const [id,c] of conns)if(c.open)try{sendG(c,id)}catch(e){}};
+    // lastG is a copy taken when the host publishes (after the save, see tick): a guest who (re)connects in between gets that, never a state newer than the save (M2)
+    room.setG=G=>{try{lastG=JSON.parse(JSON.stringify(G))}catch(e){lastG=G}if(!hub)return;for(const [id,c] of conns)if(c.open)try{sendG(c,id)}catch(e){}};
     // j: the join order the host recorded (my own entry takes it from the host's table too)
     room.peers=()=>[...table].map(([id,pr])=>({peer:id,isMe:id===cid,sameTab:id===cid,kind:'viewer',presence:hub?jOf(id,pr):!hub&&id===hubCid&&hostG?Object.assign({},pr,{G:hostG}):id===cid&&hostJ!=null&&typeof pr.j==='number'?Object.assign({},pr,{j:hostJ}):pr}));
     room.isHub=()=>hub;
     room.hubId=()=>hubCid;   // the one page that publishes the game (PeerJS: whoever holds the room's peer id)
-    room.seatKeys=()=>{if(!hub)return null;const o={};for(const [id,r] of keys)o[id]={k:r.k,a:r.a,l:r.l,o:r.o};return o};   // host: saved with mjHost, so a refresh keeps every seat key
+    room.seatKeys=()=>{if(!hub)return null;return [...keys].map(([id,r])=>[id,{k:r.k,a:r.a,l:r.l,o:r.o,t:r.t,w:r.w}])};   // host: saved with mjHost, so a refresh keeps every seat key
     room.retryDirect=async()=>{if(!hub)return 0;let n=0;   // host: ask every guest that is on TURN to try a direct link again
       for(const [id,c] of conns){if(!c.open)continue;const [x]=await linkInfo([['',c]]);if(x.t==='relay'){try{c.send({t:'rd'});n++}catch(e){}}}return n};
     // which path each link took (host / srflx = direct, relay = through TURN), for the hidden line in settings
@@ -2498,13 +2517,18 @@ function autoRoom(){const code=urlRoom();if(code.length<4)return;const h=savedHo
   if(h&&h.code===code&&lobbyNs.join.length>1)askPw('回到你的包廂 '+code+'，請輸入通行碼。',()=>joinCode(code,{resume:true},h),code);
   else{if(!myName)$('nameIn').value=myName='牌友';askPw('加入包廂 '+code+'，請輸入通行碼。',()=>joinCode(code,{join:true,wait:false}),code)}}
 let hostSaveT=0;
+// returns true once the save is really written (a full storage, a private window that refuses: false, and the caller tries again later). fv: save format
 function backupHost(now){   // the whole game, so a refresh can pick it up again; now: right away (a committed result, a new seat key), not throttled
-  if(!R||!R.cid||!(isHost||(R.isHub&&R.isHub())))return;if(now!==true&&Date.now()-hostSaveT<500){clearTimeout(backupHost.t);backupHost.t=setTimeout(backupHost,520);return}clearTimeout(backupHost.t);hostSaveT=Date.now();
-  try{localStorage.setItem(HOSTKEY,JSON.stringify({code:roomCode,cid:R.cid,j:myJ,G,t:Date.now(),tk:R.seatKeys?R.seatKeys():undefined}))}catch(e){nlog('host save failed '+(e&&e.name))}}
+  if(!R||!R.cid||!(isHost||(R.isHub&&R.isHub())))return false;if(now!==true&&Date.now()-hostSaveT<500){clearTimeout(backupHost.t);backupHost.t=setTimeout(backupHost,520);return false}clearTimeout(backupHost.t);hostSaveT=Date.now();
+  try{localStorage.setItem(HOSTKEY,JSON.stringify({fv:2,code:roomCode,cid:R.cid,j:myJ,G,t:Date.now(),tk:R.seatKeys?R.seatKeys():undefined}));if(backupHost.bad){backupHost.bad=0;nlog('host save ok again')}return true}
+  catch(e){if(!backupHost.bad)nlog('host save failed '+(e&&e.name));backupHost.bad=1;return false}}
 /* 結算先存檔再發布（M1）：a hand that settled, or a match that ended, is written to mjHost before any page sees it; a refresh can then only come back
    to that result, never replay the hand into a second one. the key moves on every settle (G.bkv), on the end of a hand and on the end of a match */
-let commitK='';
-function commitKey(){return (G.gid||'')+'|'+G.st+'|'+(G.bkv|0)+'|'+(G.st==='play'&&gEnded()?'e':'')}
+// the key: match, state, ledger version, and the hand with its public end (G.ph 'end', or the game's ended()) — not whether one seat is done
+// (德州: a hand where nobody is knocked out still ends for the whole table). commitK only moves once the save went through (M1); until then it is retried
+let commitK='',commitTry=0;
+function commitKey(){const g=gm(),p=G.st==='play';return (G.gid||'')+'|'+G.st+'|'+(G.bkv|0)+'|'+(p&&g.handKey?handKey():'')+'|'+(p&&(G.ph==='end'||gEnded())?'e':'')}
+function commitSave(){const ck=commitKey();if(ck===commitK)return true;commitTry=Date.now();if(backupHost(true)){commitK=ck;return true}return false}
 function readPeers(){
   let ps=[];try{ps=R.peers()}catch(e){}
   const mine=ps.find(p=>p.isMe&&p.sameTab);myPeer=mine?mine.peer:null;
@@ -2518,13 +2542,15 @@ function readPeers(){
 function readActions(){
   for(const p of plist){if(p.id===myPeer)continue;const a=p.pr.a;
     if(!a||typeof a.n!=='number'){if(seen[p.id]===undefined)seen[p.id]=0;continue}
-    if(seen[p.id]===undefined){seen[p.id]=a.n;continue}
+    // the first presence seen from someone (e.g. right after the host refreshed) only sets the baseline — except a ready for this very match and hand,
+    // which is safe to take as it is (readyUp is per seat and idempotent), so it is not lost (M12)
+    if(seen[p.id]===undefined){seen[p.id]=a.n;if(a.t==='next'&&typeof a.g==='string'&&a.g===G.gid&&a.k&&a.k===rdyKey())act(G.seats?G.seats.indexOf(p.id):-1,a);continue}
     if(a.n!==seen[p.id]){seen[p.id]=a.n;const s=G.seats?G.seats.indexOf(p.id):-1;
       // 準備（M11）: a 'next' names the match and the hand it is for (g, k), so it stays good however many others pressed first and bumped G.v;
       // one meant for another match or hand is dropped. an old page sends neither: then the version has to match, as before
       if(a.t==='next'&&typeof a.g==='string'){if(a.g===G.gid&&a.k===rdyKey())act(s,a);else nlog('drop stale ready '+String(a.k||'').slice(0,24))}
       else if(a.v===G.v)act(s,a)}}}
-function rdyKey(){return G.st==='over'?'over':G.st==='play'&&gEnded()?(gm().handKey?'h:'+handKey():'end'):''}
+function rdyKey(){return G.st==='over'?'over':G.st==='play'&&(G.ph==='end'||gEnded())?(gm().handKey?'h:'+handKey():'end'):''}
 function doAct(a){
   if(pending)return;MYT.act=true;
   if(isHost)act(mySeat(),a);
@@ -2536,14 +2562,14 @@ function awaySeats(){if(!R||G.st!=='play'||!G.seats||G.ph==='end')return [];cons
   return G.seats.map((id,s)=>id&&id!==myPeer&&!pr.has(id)&&!sub.includes(id)&&!(g.seatIdle&&g.seatIdle(s))?s:-1).filter(s=>s>=0)}
 /* 斷線自動託管（M4）：the host can let the girls play at 20 s (pzSub, as before); if it does nothing, a seat that has been away for PZ_AUTO goes on 託管 by itself.
    AWAY: since when each seated player has been away (host page only; a host refresh starts the count again) */
-let PZ_AUTO=60000;const AWAY={};
+let PZ_AUTO=60000;const AWAY=new Map();
 function pauseCheck(){
   for(const p of plist)if(typeof p.pr.nm==='string'&&p.pr.nm.trim())NM[p.id]=p.pr.nm.trim().slice(0,8);
   if(G.sub&&G.sub.length){const pr=present(),k=G.sub.filter(id=>!pr.has(id));if(k.length!==G.sub.length){G.sub=k;dirty=true}}
   let aw=awaySeats();const now=Date.now(),ids=aw.map(s=>G.seats[s]);
-  for(const id of ids)if(!AWAY[id])AWAY[id]=now;for(const id in AWAY)if(!ids.includes(id))delete AWAY[id];
-  const late=ids.filter(id=>now-AWAY[id]>=PZ_AUTO);
-  if(late.length){G.sub=(G.sub||[]).concat(late);for(const id of late){delete AWAY[id];nlog('auto 託管 '+String(id).slice(-4))}dirty=true;aw=awaySeats()}
+  for(const id of ids)if(!AWAY.has(id))AWAY.set(id,now);for(const id of [...AWAY.keys()])if(!ids.includes(id))AWAY.delete(id);
+  const late=ids.filter(id=>now-AWAY.get(id)>=PZ_AUTO);
+  if(late.length){G.sub=(G.sub||[]).concat(late);for(const id of late){AWAY.delete(id);nlog('auto 託管 '+String(id).slice(-4))}dirty=true;aw=awaySeats()}
   if(aw.join()===(G.pz?G.pz.s.join():''))return;
   if(aw.length){G.pz={s:aw,n:aw.map(s=>NM[G.seats[s]]||(G.nm&&G.nm[s])||'玩家'+(s+1))};G.v++;dirty=true}
   else{delete G.pz;introUntil=0;bump()}}   // everyone is back: the turn restarts with a full clock
@@ -2590,7 +2616,9 @@ function tick(){
     readPeers();
     if(!isHost){
       const h=plist[0];
-      if(h&&h.id!==myPeer&&h.pr.G&&typeof h.pr.G.v==='number'&&(h.pr.G.v!==G.v||h.id!==srcHost)){srcHost=h.id;try{G=JSON.parse(JSON.stringify(h.pr.G))}catch(e){}dirty=true}
+      // PeerJS: every state message from the host is taken, even at the same version (M8: the full per-seat view that follows a bare shell view — the host
+      // refreshed and its game was still loading — or a ledger change without a version bump); claude.ai room: a new version, as before
+      if(h&&h.id!==myPeer&&h.pr.G&&typeof h.pr.G.v==='number'&&(h.pr.G.v!==G.v||h.id!==srcHost||(R.isHub&&h.pr.G!==srcG))){srcHost=h.id;srcG=h.pr.G;try{G=JSON.parse(JSON.stringify(h.pr.G))}catch(e){}dirty=true}
       wasHost=false;if(sentG){sentG=false;R.presence({G:null}).catch(()=>{})}
     }else{
       if(!wasHost){wasHost=true;srcHost=myPeer;hostTimers();dirty=true}
@@ -2599,7 +2627,8 @@ function tick(){
     const pl=plist.map(p=>p.id).join(',')+isHost;if(pl!==lastPl){lastPl=pl;dirty=true}
   }
   if(isHost)hostTick();
-  if(dirty){dirty=false;if(R&&isHost){const ck=commitKey(),cm=ck!==commitK;if(cm){commitK=ck;backupHost(true)}sentG=true;if(R.setG)R.setG(G);else R.presence({G}).catch(()=>{});if(!cm)backupHost()}render()}
+  if(R&&isHost&&!dirty&&commitK&&Date.now()-commitTry>1000&&commitKey()!==commitK)commitSave();   // a save that failed: try again
+  if(dirty){dirty=false;if(R&&isHost){const cm=commitKey()!==commitK;if(cm)commitSave();sentG=true;if(R.setG)R.setG(G);else R.presence({G}).catch(()=>{});if(!cm)backupHost()}render()}
   updateTimer()}
 /* keep the screen awake while at a table (the lobby counts): asked for once we leave the menu, let go when the page is hidden or we are back in the menu,
    asked for again on return (the browser drops it by itself when the page is hidden). browsers without the API, or that refuse, are skipped silently */
@@ -3014,7 +3043,7 @@ function sfx(name){
     case 'lock':tone(t,1600,.05,.07,'square');tone(t+.09,2000,.08,.07,'square');break
     case 'alarm':tone(t,520,.12,.08,'square');tone(t+.13,390,.16,.08,'square');break}}catch(e){}}
 function sndBtn(){const b=$('snd');b.classList.toggle('off',!SND.on);b.textContent=SND.on?'開':'關'}
-const VER='2026.1204.1615';document.querySelectorAll('.verv').forEach(e=>e.textContent=VER);
+const VER='2026.1204.1701';document.querySelectorAll('.verv').forEach(e=>e.textContent=VER);
 function setPage(pg){document.querySelectorAll('#setm section').forEach(x=>x.hidden=x.dataset.p!==pg);
   if(pg==='net')netShow();
   if(pg==='quit')$('quitTxt').textContent=R?(isHost?'你是房主，離開後包廂會解散，其他人也無法繼續。':'離開後回到主選單，你的位子會改成託管。'):'這一場的進度不會保存，確定回到主選單？'}
@@ -3131,7 +3160,7 @@ function seatHuman(i){return R?!!plist[i]:i===0}
 function canSw(i){return G.st==='lobby'&&(!R||(R&&plist[i]&&plist[i].id===myPeer)||(isHost&&!plist[i]))}
 function hostPick(i,c){if(G.st!=='lobby'||i<0||i>3||!(c>=0&&c<BOTS.length))return false;const L=(G.lchs||[]).slice();if(L.length!==4||L[i]===c)return false;
   const j=L.indexOf(c);if(j>=0){if(seatHuman(j))return false;L[j]=L[i]}L[i]=c;G.lchs=L;G.v=(G.v|0)+1;dirty=true;return true}
-let ckN=0;const ckSeen={};
+let ckN=0;const ckSeen=Object.create(null);
 function pickChr(i,c){if(!canSw(i))return;lobS='';
   if(isHost)hostPick(i,c);else{ckN++;R.presence({ck:{n:ckN,c,s:i}}).catch(()=>{});flashMsg('換角色中…')}
   lobRedraw()}
@@ -3203,7 +3232,7 @@ function anchorQuip(d,pos){const w=window.T3&&T3.lay&&T3.lay[WINK[pos]];if(!w)re
 /* quick chat between the people in a room: a line is only an index into CHAT (nothing typed travels), sent as presence {c:{n,i}};
    everyone shows it as a bubble beside the speaker's window. one line per player every 2 s, enforced by the sender and again by each receiver */
 const CHAT=['好了沒','餵我～','欸，你牌是不是拿反了','我聽牌了　　　嗎','這張打得好，下次別打了','別哭，下一圈還有機會','阿娘偎～','謝謝老闆，老闆大氣','😏','😘','😭','😡','👍','🙏'],CHATN=8;
-const chatSeen={};let chatN=0,chatAt=-1e9;
+const chatSeen=Object.create(null);let chatN=0,chatAt=-1e9;
 let chatHK='';
 function chatPlace(ms){const b=$('chatBtn'),on=!!R&&ms>=0,hk=G.st==='play'&&gm().handKey&&!gEnded()?'p'+handKey():'';
   if(hk!==chatHK){chatHK=hk;if(!hk){$('chatP').classList.add('hide');if(gfSeat>=0)gfClose()}}   // the hand ended (or the game): quick-chat and gift menus close
@@ -3235,7 +3264,7 @@ $('table').addEventListener('pointerdown',e=>{if(!e.target.closest('#chatP,#chat
    a rocket is money: the sender asks with presence r:{n,s}; the host checks its ledger (the sender must keep the buy-in after paying),
    moves G.bk without bumping G.v (a bump would reset everyone's tile selection and turn clock; the plates catch up with the next move)
    and announces it in its own presence gf:[{n,f,s,a,b:[sender's, receiver's balance]}…] (last 4), which every screen plays and the two players' wallets follow */
-const GFK=['kiss','ham','rkt'];let gfSeat=-1,gfN=0,rkN=0,gfSeq=0,gfLive=0,gfList=[];const gfSeen={},rkSeen={};let gfHostSeen=null;
+const GFK=['kiss','ham','rkt'];let gfSeat=-1,gfN=0,rkN=0,gfSeq=0,gfLive=0,gfList=[];const gfSeen=Object.create(null),rkSeen=Object.create(null);let gfHostSeen=null;
 const rktAmt=()=>cfg().b*5;
 function gfOn(){return !!R&&mySeat()>=0&&G.st==='play'&&!gEnded()&&!G.pz&&!inMenu}
 function gfCanRkt(s){const me=meId(),b=G.bk&&G.bk[me];return typeof b==='number'&&b-rktAmt()>=buyIn()}
@@ -3261,8 +3290,9 @@ function gfSend(s,i){
 function hostRkt(f,s){
   if(G.st!=='play'||G.pz||f<0||s<0||s>3||s===f||!G.bk)return;const a=G.seats[f],b=G.seats[s],amt=rktAmt();
   if(!a||!b||typeof G.bk[a]!=='number'||G.bk[a]-amt<buyIn())return;
-  G.bk[a]=walClamp(G.bk[a]-amt);G.bk[b]=walClamp((typeof G.bk[b]==='number'?G.bk[b]:seedBal(b))+amt);dirty=true;
-  const e={n:++gfSeq,f,s,a:amt,b:[G.bk[a],G.bk[b]],g:G.gid};gfList=gfList.concat(e).slice(-4);R.presence({gf:gfList}).catch(()=>{});gfRocket(e)}
+  G.bk[a]=walClamp(G.bk[a]-amt);G.bk[b]=walClamp((typeof G.bk[b]==='number'?G.bk[b]:seedBal(b))+amt);G.bkv=(G.bkv|0)+1;dirty=true;
+  commitSave();   // the ledger moved: saved before anyone is told (M11); the state itself goes out with the next tick
+  const e={n:++gfSeq,f,s,a:amt,b:[G.bk[a],G.bk[b]],g:G.gid,v:G.bkv};gfList=gfList.concat(e).slice(-4);R.presence({gf:gfList}).catch(()=>{});gfRocket(e)}
 // everyone: kisses and hammers from the others, rocket requests (host), rocket announcements (guests)
 function readGift(){
   if(!R||!G.seats)return;
@@ -3276,8 +3306,10 @@ function readGift(){
 // a rocket that went through: the two players' wallets follow the host's numbers, and every screen plays it
 function gfRocket(e){
   const me=mySeat(),id=meId();
-  if(me>=0&&(e.f===me||e.s===me)&&Array.isArray(e.b)){const v=walClamp(e.f===me?e.b[0]:e.b[1]);walDo(w=>{w.bal=v});if(!isHost&&G.bk)G.bk[id]=v}
-  if(!isHost&&G.bk&&G.seats){const a=G.seats[e.f],b=G.seats[e.s];if(a)G.bk[a]=walClamp(e.b[0]);if(b)G.bk[b]=walClamp(e.b[1]);dirty=true}
+  // a host that versions its ledger (e.v): the wallets follow the host's state (walLedger), the rocket only plays
+  const led=typeof e.v==='number'&&lgOn();
+  if(!led&&me>=0&&(e.f===me||e.s===me)&&Array.isArray(e.b)){const v=walClamp(e.f===me?e.b[0]:e.b[1]);walDo(w=>{w.bal=v});if(!isHost&&G.bk)G.bk[id]=v}
+  if(!led&&!isHost&&G.bk&&G.seats){const a=G.seats[e.f],b=G.seats[e.s];if(a)G.bk[a]=walClamp(e.b[0]);if(b)G.bk[b]=walClamp(e.b[1]);dirty=true}
   gfFly(e.f,e.s,2,e.a)}
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
 function gfFly(f,s,i,amt){
@@ -3513,7 +3545,7 @@ function winCore(seat,pos,text,a,col,loser){
 const WAL0=10000,WRED=3000,WMIN=3000,WCOOL=600e3,WKEY='mjWallet',WMAX=9999999;
 // ±9,999,999 at most: an edited save (or a guest's presence) can't push a huge number into the layouts
 const walClamp=n=>{n=Math.round(+n);return Number.isFinite(n)?Math.max(-WMAX,Math.min(WMAX,n)):0};
-function walNew(){return {bal:WAL0,red:'',help:0,done:[],pend:{},hist:[],lg:''}}
+function walNew(){return {bal:WAL0,red:'',help:0,done:[],pend:{},hist:[],lgs:[]}}
 /* 近期戰績: one entry per finished match (written with the gid:over settle, so once), and one per hand abandoned (逃跑費). this browser only */
 const WHIST=50;
 function histEntry(){const me=mySeat(),g=gm(),pl=g.places&&g.places(),rank=[0,1,2,3].sort(Array.isArray(pl)?(a,b)=>(pl[a]|0)-(pl[b]|0):(a,b)=>G.score[b]-G.score[a]);   // a game may give the finishing places (places())
@@ -3535,29 +3567,45 @@ addEventListener('storage',e=>{if(e.key===WKEY){W=walLoad();walPaint()}});
 function seedBal(id){if(id===meId())return W.bal;const p=plist.find(x=>x.id===id),b=p&&p.pr.bal;return typeof b==='number'?walClamp(b):WAL0}
 function handKey(){return gm().handKey()}
 // called on every render: settle a finished hand once (keyed by match + hand), remember a hand in progress (with a heartbeat, so an abandoned one can be told from another live tab)
+/* 帳本入帳（M13 重連補帳，第二輪 H3／H6）。only where the ledger comes from a host that can be trusted to be the host: PeerJS (the hub) and practice
+   (this page itself). a claude.ai room (public presence, anyone could pose as the host) keeps the old way: the per-hand / match-over writes.
+   W.lgs: [gid, version, amount] per match this browser played. a version older than the one applied is ignored, the same version with another amount
+   is a conflict (logged, not applied). the wallet moves by the difference from the amount last booked for that match, so two tables in one browser
+   (two tabs) add up instead of writing each other back; only a match first seen mid-way (no starting amount here) takes the ledger's number as it is.
+   returns true when the ledger is in charge (a host that keeps G.bkv) */
+function lgOn(){return !R||!!(R.isHub)}
+function lgGet(w,g){for(const e of (Array.isArray(w.lgs)?w.lgs:[]))if(Array.isArray(e)&&e[0]===g)return e;return null}
+// a 逃跑費 charged here for a match whose ledger this wallet follows: the ledger, if she ever sees that match again, is the final word on it
+// (a game whose ledger also takes the fee, e.g. 德州, must not take it twice), so the amount booked for that match drops by the fee
+function lgFee(w,g,f){const e=g&&f?lgGet(w,g):null;if(e)e[2]-=f}
+function walLedger(){
+  if(!lgOn()||(G.st!=='play'&&G.st!=='over')||!G.gid||!G.bk||typeof G.bkv!=='number')return false;
+  const a=G.bk[meId()];if(typeof a!=='number')return true;const g=G.gid,v=G.bkv|0,e=lgGet(W,g);
+  if(e&&(v<e[1]||(v===e[1]&&a===e[2])))return true;
+  if(e&&v===e[1]){const t=g+':'+v;if(walLedger.warn!==t){walLedger.warn=t;nlog('ledger conflict '+g+' v'+v+' '+e[2]+' vs '+a+' (kept)')}return true}
+  walDo(w=>{const x=lgGet(w,g);if(x&&v<=x[1])return false;
+    if(x)w.bal=walClamp(w.bal+(a-x[2]));else if(v>0)w.bal=walClamp(a);   // version 0 = the match's starting amount: only remembered
+    w.lgs=(Array.isArray(w.lgs)?w.lgs:[]).filter(y=>Array.isArray(y)&&y[0]!==g).concat([[g,v,a]]).slice(-20)});
+  return true}
 function walSync(){
   if(!gm().handKey)return;
   const me=mySeat(),mine=W.pend[WTAB];
-  // 重連補對帳（M13）: whenever the host's ledger has moved (G.bkv, one step per settle), this wallet takes the ledger's number, on any screen:
-  // a page that reconnects into the next hand, or never drew a result, still catches up. it is a plain overwrite keyed by match, version and amount, so nothing is counted twice
-  // (by the ledger entry, not the seat: a game that clears an absent player's seat at the next hand still owes her that hand)
-  if((G.st==='play'||G.st==='over')&&G.gid&&G.bk&&typeof G.bk[meId()]==='number'&&(G.bkv|0)>0){const lk=G.gid+':'+G.bkv+':'+G.bk[meId()];
-    if(W.lg!==lk)walDo(w=>{if(w.lg===lk)return false;w.bal=walClamp(G.bk[meId()]);w.lg=lk})}
+  const lg=walLedger();   // PeerJS / practice: the ledger moves the wallet (by version); the per-hand and match-over writes below then only keep their bookkeeping
   // the match is over: square the wallet with the ledger once (a hand whose result screen was never drawn here would otherwise be lost)
-  if(G.st==='over'&&me>=0&&G.gid&&G.bk&&typeof G.bk[meId()]==='number'&&!W.done.includes(G.gid+':over'))walDo(w=>{w.bal=G.bk[meId()];w.done=w.done.concat(G.gid+':over').slice(-40);delete w.pend[WTAB];w.hist=w.hist.concat(histEntry()).slice(-WHIST)});
+  if(G.st==='over'&&me>=0&&G.gid&&G.bk&&typeof G.bk[meId()]==='number'&&!W.done.includes(G.gid+':over'))walDo(w=>{if(!lg)w.bal=G.bk[meId()];w.done=w.done.concat(G.gid+':over').slice(-40);delete w.pend[WTAB];w.hist=w.hist.concat(histEntry()).slice(-WHIST)});
   if(G.st!=='play'||me<0||!G.gid){if(mine&&G.st!=='play')walDo(w=>{delete w.pend[WTAB]},false);return}
   const k=handKey(),g=gm(),dl=g.delta();
   if(gEnded()){if((dl&&!W.done.includes(k))||mine)walDo(w=>{let ch=false;
-      if(dl&&!w.done.includes(k)){const hb=G.bk&&G.bk[meId()];w.bal=typeof hb==='number'?hb:w.bal+(dl[me]|0);w.done=w.done.concat(k).slice(-40);ch=true}
+      if(dl&&!w.done.includes(k)){const hb=G.bk&&G.bk[meId()];if(!lg)w.bal=typeof hb==='number'?hb:w.bal+(dl[me]|0);w.done=w.done.concat(k).slice(-40);ch=true}
       if(w.pend[WTAB]){delete w.pend[WTAB];ch=true}return ch})}
   else{const f=g.escFee?Math.max(0,g.escFee(G,me)|0):cfg().b;   // the game may name the 逃跑費 (escFee); default one 底
-    if(!mine||mine.k!==k||mine.f!==f||Date.now()-mine.t>5000)walDo(w=>{w.pend[WTAB]={k,f,room:roomCode||'',t:Date.now()}},false)}}
+    if(!mine||mine.k!==k||mine.f!==f||Date.now()-mine.t>5000)walDo(w=>{w.pend[WTAB]={k,f,room:roomCode||'',t:Date.now(),g:G.gid}},false)}}
 setInterval(()=>{if(W.pend[WTAB]&&!inMenu)walSync()},5000);
 // hands left unfinished: this tab's own (a reload) unless the reload goes straight back into that room, and any other tab's that stopped beating 20 s ago
 function walEscape(){
   let q='';try{q=(new URLSearchParams(location.search).get('room')||'').toUpperCase()}catch(e){}
   let fee=0;walDo(w=>{for(const id in w.pend){const p=w.pend[id];
-      if(id===WTAB?!(p.room&&q===String(p.room).toUpperCase()):Date.now()-(p.t||0)>20000){fee+=p.f|0;w.hist=w.hist.concat({t:p.t||Date.now(),k:String(p.room||'').slice(0,8),esc:p.f|0}).slice(-WHIST);delete w.pend[id]}}
+      if(id===WTAB?!(p.room&&q===String(p.room).toUpperCase()):Date.now()-(p.t||0)>20000){fee+=p.f|0;lgFee(w,p.g,p.f|0);w.hist=w.hist.concat({t:p.t||Date.now(),k:String(p.room||'').slice(0,8),esc:p.f|0}).slice(-WHIST);delete w.pend[id]}}
     if(!fee)return false;w.bal-=fee},false);
   if(fee)walNote='上一局中途離開，扣了逃跑費 '+money(fee)}
 function walShort(){   // who at the table can't cover the buy-in (a guest whose page predates the wallet sends no balance: let them sit)
@@ -3680,12 +3728,16 @@ $('acts').addEventListener('click',e=>{const b=e.target.closest('.ab');if(!b)ret
 $('resCard').addEventListener('click',e=>{if(e.target.closest('[data-leave]')){walDo(w=>{delete w.pend[WTAB]},false);leaveRoom()}else if(e.target.closest('[data-bank]')){try{sessionStorage.setItem('mjBank','1')}catch(x){}leaveRoom()}else if(e.target.closest('[data-next]'))doAct({t:'next'});else $('resCard').classList.add('skip')});
 let myJ=0;
 function enterRoom(code,room,saved){
-  R=room;roomCode=code;joinedAt=performance.now();G=saved&&saved.G?saved.G:{st:'lobby',game:curGame,v:0,cfg:gCfg(curGame)};{const o=(G.score||[]).reduce((a,b)=>a+b,0)/4;if(o)G.score=G.score.map(v=>v-o)}   /* a host save from before 2026-11-19 counted chips from 底×30 (scores sum to 4×that, now to 0) */
+  R=room;roomCode=code;joinedAt=performance.now();G=saved&&saved.G?saved.G:{st:'lobby',game:curGame,v:0,cfg:gCfg(curGame)};if(saved&&saved.G)legacyFix(saved);
   inMenu=false;
   show('menu',false);$('rmodal').classList.add('hide');show('lobby',G.st==='lobby');myJ=saved&&saved.j||Date.now();
   try{history.replaceState(null,'','?room='+code)}catch(e){}
   if(R.seatKeys)R.onKeys=()=>backupHost(true);   // a new seat key is saved at once: a host refresh must still know it
   saveName();R.presence({j:myJ,nm:myName,bal:W.bal}).catch(()=>{});dirty=true}
+/* a mahjong host save from before 2026-11-19 counted chips from 底×30: its scores sum to exactly 4×30×底, today they sum to 0.
+   only that save is moved (no save format fv, a mahjong table, the exact old sum); any other game's scores are left alone (a 德州 tournament's sum is not 0 on purpose) */
+function legacyFix(saved){const g=saved.G;if(saved.fv||!g||(g.game&&g.game!=='mahjong')||!Array.isArray(g.score)||g.score.length!==4)return;
+  const sum=g.score.reduce((a,b)=>a+(+b||0),0),b=(g.cfg&&+g.cfg.b)||CFG0.b;if(sum!==4*30*b)return;g.score=g.score.map(v=>v-30*b);nlog('old host save: scores moved by '+(30*b))}
 function newCode(lan){const cs='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c=lan?'L':'';while(c.length<4)c+=cs[Math.random()*cs.length|0];return c}
 /* 連線步驟（PeerJS）：開房／進房時把「加入中…」換成一步一步的清單，卡在哪一步、為什麼、給管理員的代碼都寫出來 */
 const CXN={turn:'驗證',sig:'配對',find:'找房',link:'打通',open:'開房'},CXD={sig:'連上配對伺服器',find:'尋找包廂',link:'和房主打通連線',open:'開包廂'};
@@ -3723,6 +3775,7 @@ async function joinCode(code,jo,saved){
   $('netmsg').textContent=PEER?'':jo&&jo.resume?'正在回到你的包廂…':'加入中…';
   if(saved)lobbyNs=peerNet({cid:saved.cid});
   jo=Object.assign({},jo,{lan:PEER&&isLan(code)});delete jo.on;delete jo.ctl;if(saved&&saved.tk&&typeof saved.tk==='object')jo.keys=saved.tk;   // a host coming back: its seat keys
+  else if(saved&&saved.G&&jo.resume){const g=saved.G,ids=new Set([].concat(Array.isArray(g.seats)?g.seats:[],Array.isArray(g.sub)?g.sub:[],g.bk&&typeof g.bk==='object'?Object.keys(g.bk):[]));ids.delete(saved.cid);jo.restore=[...ids].filter(Boolean)}   // a save from before seat keys
   const c=PEER?cxOpen(code,jo,saved):null;
   try{const room=await lobbyNs.join('mj-'+code.toLowerCase(),c?Object.assign({},jo,{on:(k,s,i)=>cxEv(c,k,s,i),ctl:c.ctl}):jo);
     if(c){if(cx!==c){try{room.leave()}catch(e){}return}clearInterval(cxTm);cx=null;$('rmCx').hidden=true;$('rmMain').hidden=false}
