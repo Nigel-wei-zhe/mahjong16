@@ -599,7 +599,6 @@ input::placeholder{color:#f3e9d255;letter-spacing:2px;font-size:15px}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&display=swap&text=%E5%90%83%E7%A2%B0%E6%A7%93%E8%83%A1%E8%87%AA%E6%91%B8%E6%B5%81%E5%B1%80%E4%B8%80%E5%9C%88%E5%B0%87%E7%B5%90%E6%9D%9F%E5%86%A0%E8%BB%8D%E5%A2%8A%E5%BA%95%E9%80%A3%E8%8E%8A%E7%89%8C%E5%8F%B0%E6%B4%97%E7%99%BC%E8%A3%9C%E8%8A%B1" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=DotGothic16&family=Noto+Sans+TC:wght@500;700&family=Noto+Serif+TC:wght@600&display=swap" media="print" onload="this.media='all'">
-<link rel="preload" href="avatars.js" as="script"><link rel="preload" href="voices.js" as="script">
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 <style>
 #boot{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at 50% 40%,#3a1119,#0e0508 75%);color:#f3e9d2;font-family:"Noto Serif TC","Songti TC",serif;transition:opacity .5s}
@@ -1739,15 +1738,18 @@ input::placeholder{color:#f3e9d255;letter-spacing:2px;font-size:15px}
 .ork.rdy .fc{border-color:#ff8ad8!important;box-shadow:0 0 0 1.5px #07050c,0 0 9px #ff2fae!important}
 .ork .ordy{margin-left:8px;font:900 11px/1 var(--ng);font-style:normal;color:var(--pkc);text-shadow:0 0 5px var(--pk)}
 /* 遊戲還沒載完（2026-11-20 按需載入） */
-#gload{position:absolute;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:#07050C}
+#gload{position:absolute;inset:0;z-index:9;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;background:#07050C}
+#gload small{font:500 11px/1 var(--ui);letter-spacing:.12em;color:#6f6880}
 #gload.hide{display:none}
-#gload b{font:900 18px/1 var(--ng);letter-spacing:.3em;text-indent:.3em;color:#fff6fc;text-shadow:0 0 3px #fff,0 0 10px #ff2fae,0 0 22px #ff2fae88}
+#gload b,#prof .pvld b{font:900 18px/1 var(--ng);letter-spacing:.3em;text-indent:.3em;color:#fff6fc;text-shadow:0 0 3px #fff,0 0 10px #ff2fae,0 0 22px #ff2fae88}
+#prof .pvld{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#07050C}   /* the profile while avatars.js is on its way: same look as #gload */
+#prof .pvv.ld{opacity:.5;cursor:progress}   /* ▶ pressed before voices.js arrived */
 </style>
 </head>
 <body>
 <div id="boot"><div class="bl">今夜有局</div><div class="bs" style="margin-top:-8px">夜未央・包廂營業中</div><div class="bt"><i></i><i></i><i></i><i></i></div><div class="bb"><b id="bootBar"></b><i id="bootHead"></i></div><div class="brow"><span id="bootMsg">進站中…</span><span id="bootPct">0%</span></div><div id="bootSlow" hidden>網路較慢，請稍候</div></div>
-<script>/* loading bar: stages are weighted by download size (avatars.js and voices.js are preloaded together, so the art stage covers most of both); the big stages' pace scales with how long the small ones took (number <20 = multiple of elapsed time); between checkpoints the bar eases toward the next one (never reaching it) so it keeps moving, then bootDone() runs it to 100% */
-(function(){var W={peer:5,art:90,voice:96,init:99},cur=0,tF=0,from=0,to=3,t0=performance.now(),tau=600,shown=0,done=0,raf=0;
+<script>/* loading bar: stages are weighted by download size (2026-12-04: only PeerJS and the main script are left before the menu; avatars.js and voices.js load after it, see artLoad / voicesLoad); the big stages' pace scales with how long the small ones took (number <20 = multiple of elapsed time); between checkpoints the bar eases toward the next one (never reaching it) so it keeps moving, then bootDone() runs it to 100% */
+(function(){var W={peer:70,init:96},cur=0,tF=0,from=0,to=3,t0=performance.now(),tau=600,shown=0,done=0,raf=0;
 var bar=document.getElementById('bootBar'),head=document.getElementById('bootHead'),pct=document.getElementById('bootPct');
 function paint(){var t=performance.now(),k;
   if(done){shown+=Math.max(.6,(100-shown)*.18);if(shown>100)shown=100}
@@ -1871,15 +1873,11 @@ setTimeout(function(){var m=document.getElementById('bootSlow'),b=document.getEl
       <p class="qtxt" id="quitTxt"></p><div class="qrow"><button class="big alt" data-go="main">取消</button><button class="big" id="quitGo">離開</button></div></section>
   </div></div>
   <div id="netBan" class="hide">與房主的連線中斷，正在重新連線…</div>
-  <div id="gload" class="hide"><b>整理牌桌…</b></div>
+  <div id="gload" class="hide"><b>整理牌桌…</b><small hidden>網路較慢，請稍候</small></div>
   <div class="panel hide" id="result"><div class="card wide res" id="resCard"></div></div>
 </div>
 <script>bootStep('準備牌桌…','peer',500)</script>
 <script src="lib/peerjs.min.js"></script>
-<script>bootStep('她們正在梳妝打扮…','art',.45)</script>
-<script src="avatars.js"></script>
-<script>bootStep('調好麥克風…','voice',.15)</script>
-<script src="voices.js"></script>
 <script>bootStep('點亮招牌…','init',500)</script>
 <script>
 'use strict';
@@ -1903,8 +1901,10 @@ const CFG0={r:1,b:100,t:20,s:30},TMAP={100:20,300:50,500:100};
      places()                          （可省）整場結束時每座位的名次 [1–4]（例：德州淘汰賽的淘汰名次）；戰績的名次與頭像依它排。沒提供＝依本場輸贏排
      buyIn(c)  histCfg(c)  histStats(seat)  histRow(e)   入座門檻、戰績存的規則與個人統計、戰績列顯示的規則文字與統計 HTML
      cfgKey cfgFix(c,key) cfgPill(c) cfgSheet()          房間設定：存檔鍵、改一項後連動（例：底決定台）、房間頁規則膠囊、設定小窗內容（用 seg()）
-     files  onLoad()                   按需載入的檔案（依序；{src,mod:1} 用 import() 載 ES module），載完呼叫 onLoad
-   按需載入（2026-11-20）：開站只載共用的（立繪、語音、PeerJS）；遊戲的程式與素材在進店、開桌、收到房主的牌局時由 loadGame(id) 下載。
+     files  onLoad()                   按需載入的檔案（依序；{src,mod:1} 用 import() 載 ES module；{src,bg:1,then} 在立繪到了之後才開始下載、不等它，載完呼叫 then），載完呼叫 onLoad
+   按需載入（2026-11-20）：開站只載共用的 PeerJS；遊戲的程式與素材在進店、開桌、收到房主的牌局時由 loadGame(id) 下載。
+   立繪與語音（2026-12-04）：avatars.js 在主選單出來後就在背景下載（artLoad()，到了 artOk＝true 並跑 artInit()）；loadGame() 一併等它，所以遊戲裡不用判斷立繪在不在。
+   voices.js 只有麻將（files 裡的 bg 項目）與角色介紹的 ▶ 用到，用到才載（voicesLoad()）；還沒到時 voice() 不出聲、不報錯。
    新遊戲：在這裡登記一個只有 id name sub files 的空殼，其餘欄位寫在 games/<id>/ 的檔案裡（Object.assign(GAMES.<id>,{…})）。
    遊戲沒載完：大廳以外的畫面顯示「整理牌桌…」（#gload）並等它；麻將的程式寫在本檔，所以它的大廳不用等。
    設定面板裡屬於某款遊戲的按鈕加 data-g="<id>"，只在那款遊戲的牌桌出現 */
@@ -1917,9 +1917,20 @@ GAMES.liar={id:'liar',name:'吹牛',sub:'骰盅鬥膽',files:[{src:'games/liar/g
 let curGame=GAME0;   // the game picked in the shop: a new table (practice or a room) is that game
 const gameOf=g=>GAMES[(g&&g.game)||GAME0]||GAMES[GAME0];
 const gm=()=>gameOf(typeof G!=='undefined'?G:null);
-const gLoad={};
+const gLoad={},sLoad={};let sBusy=0;
+// a classic script, once per src (a failed one is forgotten so the next ask tries again); low = fetchpriority low (the menu's own images and fonts go first)
+function loadScript(src,low){return sLoad[src]||(sLoad[src]=new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;if(low)e.fetchPriority='low';sBusy++;
+  e.onload=()=>{sBusy--;ok()};e.onerror=()=>{sBusy--;e.remove();delete sLoad[src];no(new Error(src))};document.head.appendChild(e)}))}
+window.loadsBusy=()=>sBusy>0;   // the service worker waits for this before it installs (it would fetch the same big files a second time)
+/* 立繪（avatars.js，數 MB）不擋主選單（2026-12-04，docs/latefiles-report.md）：主選單出來就在背景下載，artOk＝到了。
+   需要立繪的畫面（房間、牌桌、角色介紹）在它到之前顯示「整理牌桌…」／「她們正在梳妝打扮…」，失敗顯示「載入失敗，請重新整理」；店內的瑟琳先用夜街的 img/serin.webp */
+let artOk=Array.isArray(window.AVATARS),artBad=false,artP=null;
+function artLoad(){if(artOk)return Promise.resolve();
+  return artP||(artP=loadScript('avatars.js',1).catch(()=>new Promise(r=>setTimeout(r,1500)).then(()=>loadScript('avatars.js')))   // one quiet retry
+    .then(()=>{if(!Array.isArray(window.AVATARS))throw new Error('avatars.js');artOk=true;artBad=false;artInit()},e=>{artP=null;artBad=true;console.warn('artLoad',e);artFail();throw e}))}
 function loadGame(id){const g=GAMES[id];if(!g)return Promise.reject(new Error('no game '+id));if(g.ready)return Promise.resolve(g);
-  return gLoad[id]||(gLoad[id]=(g.files||[]).reduce((p,f)=>p.then(()=>f.mod?import('./'+f.src):new Promise((ok,no)=>{const e=document.createElement('script');e.src=f.src;e.onload=ok;e.onerror=()=>no(new Error(f.src));document.head.appendChild(e)})),Promise.resolve())
+  if(!gLoad[id])for(const f of g.files||[])if(f.bg)artLoad().catch(()=>{}).then(()=>loadScript(f.src,1)).then(()=>{if(f.then)f.then()},()=>{});   // not waited for (voices.js): starts once the art is in, so they don't split the bandwidth
+  return gLoad[id]||(gLoad[id]=Promise.all([artLoad(),(g.files||[]).filter(f=>!f.bg).reduce((p,f)=>p.then(()=>f.mod?import('./'+f.src):loadScript(f.src)),Promise.resolve())])
     .then(()=>{g.ready=true;if(g.onLoad)g.onLoad();return g},e=>{delete gLoad[id];throw e}))}
 // a hand's money: d[seat] (sums to 0) goes into this match's score and the host's ledger G.bk (see walSync); every game settles through this
 // G.bkv counts every settle: a wallet squares itself with the ledger whenever this moves (walSync), whatever screen it is on
@@ -1929,12 +1940,14 @@ function gCfg(id){const g=GAMES[id]||GAMES[GAME0];return g.loadCfg?g.loadCfg():O
 // the shell's view of a table whose game is not loaded (redact has nothing to hide with): only the shell's own fields go out
 function shellView(g){const o={};for(const k of ['st','game','v','gid','seats','nm','cfg','score','bk','bkv','chs','lchs','rdy','pz','sub','co'])if(g[k]!==undefined)o[k]=g[k];return o}
 let gloadErr='';
-function gloadShow(on){const e=$('gload');if(!e)return;e.classList.toggle('hide',!on);e.querySelector('b').textContent=gloadErr||'整理牌桌…'}
+let gloadT=0;
+function gloadShow(on){const e=$('gload');if(!e)return;const was=!e.classList.contains('hide');e.classList.toggle('hide',!on);const bad=gloadErr||(artBad?'載入失敗，請重新整理':'');e.querySelector('b').textContent=bad||'整理牌桌…';
+  const sl=e.querySelector('small');if(!on||bad){clearTimeout(gloadT);sl.hidden=true}else if(!was){clearTimeout(gloadT);gloadT=setTimeout(()=>{sl.hidden=false},8000)}}   // same hint as the loading screen's #bootSlow
 const gWait={};   // one redraw hook per load, however many renders ask while it is on its way
 function gNeed(id){if(gWait[id])return;gWait[id]=1;loadGame(id).then(()=>{gloadErr='';dirty=true},e=>{delete gWait[id];console.warn('loadGame',e);gloadErr='牌桌載入失敗，請重新整理';gloadShow(true)})}
 GAMES.mahjong={id:'mahjong',name:'麻將',sub:'台灣十六張',cfg0:CFG0,loadCfg:()=>mjLoadCfg(),
   timers:()=>hostTimers(),
-  files:[{src:'tiles.js'},{src:'games/mahjong/table3d.js',mod:1}],
+  files:[{src:'tiles.js'},{src:'games/mahjong/table3d.js',mod:1},{src:'voices.js',bg:1,then:()=>loadVoices()}],
   onLoad:()=>setTimeout(()=>{if(!window.T3)$('glmsg').classList.remove('hide')},12000),   // three.js never came up
   cfgKey:'mjCfg',cfgFix:(c,key)=>{if(key==='b')c.t=TMAP[c.b]||20},
   cfgPill:c=>`<span>${c.r===4?'一將':'一圈'}</span><i>·</i><span>底</span><b>${c.b}</b><span>台</span><b>${c.t}</b><i>·</i><b>${c.s}</b><span>秒</span>`,
@@ -2771,8 +2784,9 @@ let pfSeat=-1;
 /* 角色介紹的台詞＝她的吃、碰、胡語音（▶ 可點，直接用 voices.js 的鍵）：VS[角色]={chi,pon,hu}，文字要跟語音一致（使用者 2026-11-20）。
    CV（2026-11-20）：聲線名＝定聲音時選中的描述，AI 合成；換新聲音的角色才加 */
 const VS=[{"chi": "這麼甜的牌，我就吃了喔。", "pon": "親愛的，這張讓給我吧。", "hu": "胡了……抱歉，這局是我的。"}, {"chi": "這張給姊，謝啦！", "pon": "碰！這張是姊的，別搶！", "hu": "胡啦！來，乾杯！"}, {"chi": "這張我吃掉囉，謝謝你餵小貓，喵～", "pon": "碰～這張是我先看上的，喵。", "hu": "胡了喵～陪我再玩一局嘛。"}, {"chi": "這張我吃，都在計算之內。", "pon": "碰，跟我預料的一樣。", "hu": "胡了，這張我等很久了。"}, {"chi": "這張我吃，動作快一點。", "pon": "碰！這張不准過。", "hu": "胡了！雙手舉起來。"}, {"chi": "這張呀，我就收下當供品了。", "pon": "碰～緣分到了，躲也躲不掉呢。", "hu": "胡了呢，三百年可不是白修的。"}, {"chi": "主人，這張我就收下囉～", "pon": "主人，這張……可以讓我碰嗎？", "hu": "主人，我胡了！謝謝惠顧～"}, {"chi": "吃！先熱個身。", "pon": "碰！節奏跟上啊！", "hu": "胡啦！這把夠炸吧！"}],CVN=['慵懶耳語','得意起鬨','難以捉摸','勝券在握','執法威嚴','狡黠巫女','甜美女僕','派對女王'];
-function openProf(c,seat){const A=window.AVATARS||[];if(!A[c])return;pfC=c;pfArt.c=-1;pfSeat=seat>=0?seat:-1;renderProf();$('prof').classList.remove('hide');try{sfx('pick')}catch(_){}}   // 不自動播語音，玩家自己點 ▶（使用者 2026-11-20）
+function openProf(c,seat){const A=window.AVATARS||[];if(artOk&&!A[c])return;if(!artOk)artLoad().catch(()=>{});pfC=c;pfArt.c=-1;pfSeat=seat>=0?seat:-1;renderProf();$('prof').classList.remove('hide');try{sfx('pick')}catch(_){}}   // 不自動播語音，玩家自己點 ▶（使用者 2026-11-20）
 function renderProf(){const c=pfC,A=window.AVATARS||[],a=A[c]||{},col=CCOL[c]||CCOL[0],el=$('pfBody'),gi=gameInfo(c,pfGame),cv=CVN[c],vs=VS[c]||{},ks=Object.keys(vs);
+  if(!artOk){el.innerHTML=`<div class="pvld"><b>${artBad?'載入失敗，請重新整理':'她們正在梳妝打扮…'}</b></div>`;return}   // the art is still on its way (artLoad): artInit draws her when it lands
   /* 角色介紹 v2（2026-11-20 使用者選「電影海報＋頭像列」）：立繪靠右，左＝名字／CV／BIO／台詞字幕（▶ 吃碰胡，點了才播），左下＝牌風一行＋頭像列（角色多了就橫向捲動） */
   $('prof').style.setProperty('--c1',col[0]);$('prof').style.setProperty('--c2',col[1]);
   const games=Object.keys(GAME_AI),seatBtn=pfSeat>=0&&G&&canSw(pfSeat)?(()=>{const L=G.lchs||[];return L[pfSeat]===c?'<button class="pfgo" disabled>就是她</button>':L.includes(c)&&seatHuman(L.indexOf(c))?'<button class="pfgo" disabled>已入座</button>':'<button class="pfgo" data-pfgo="1">讓她入座</button>'})():'';
@@ -2787,10 +2801,12 @@ function renderProf(){const c=pfC,A=window.AVATARS||[],a=A[c]||{},col=CCOL[c]||C
    `<div class="pvh">${A.map((x,n)=>`<button class="${n===c?'on':''}" data-pfh="${n}" style="background-image:url(${x.a||''})" aria-label="${esc(BOTS[n]||'')}"></button>`).join('')}</div>`;
   el.classList.remove('in');void el.offsetWidth;el.classList.add('in');
   const o=el.querySelector('.pvh .on');if(o)o.scrollIntoView({inline:'nearest',block:'nearest'})}
-function stepProf(d){const n=(window.AVATARS||[]).length||8;pfC=(pfC+d+n)%n;renderProf()}
+function stepProf(d){if(!artOk)return;const n=(window.AVATARS||[]).length||8;pfC=(pfC+d+n)%n;renderProf()}
 $('prof').addEventListener('click',e=>{const t=e.target;if(t.closest('[data-pfx]')||t.id==='prof'){$('prof').classList.add('hide');return}
   if(t.closest('[data-pfgo]')){pickChr(pfSeat,pfC);$('prof').classList.add('hide');return}
-  {const v=t.closest('[data-pfv]');if(v){try{voiceC(pfC,v.dataset.pfv,1.4)}catch(_){}const sb=$('pfBody').querySelector('.pvsub');if(sb)sb.textContent='「'+((VS[pfC]||{})[v.dataset.pfv]||'')+'」';$('pfBody').querySelectorAll('.pvv').forEach(b=>b.classList.toggle('on',b===v));return}}
+  {const v=t.closest('[data-pfv]');if(v){if(window.VOICES){try{voiceC(pfC,v.dataset.pfv,1.4)}catch(_){}}
+      else{const c=pfC,k=v.dataset.pfv;v.classList.add('ld');voicesLoad().then(()=>{v.classList.remove('ld');if(pfC===c&&v.isConnected&&v.classList.contains('on')&&!$('prof').classList.contains('hide'))try{voiceC(c,k,1.4)}catch(_){}},()=>v.classList.remove('ld'))}   // voices.js comes on the first ▶ (or with the mahjong table)
+      const sb=$('pfBody').querySelector('.pvsub');if(sb)sb.textContent='「'+((VS[pfC]||{})[v.dataset.pfv]||'')+'」';$('pfBody').querySelectorAll('.pvv').forEach(b=>b.classList.toggle('on',b===v));return}}
   {const h=t.closest('[data-pfh]');if(h){pfC=+h.dataset.pfh;renderProf();return}}
   {const g=t.closest('[data-pfg]');if(g){pfGame=g.dataset.pfg;renderProf();return}}});
 {let x0=null;$('prof').addEventListener('pointerdown',e=>{x0=e.clientX},{passive:true});$('prof').addEventListener('pointerup',e=>{if(x0==null)return;const dx=e.clientX-x0;x0=null;if(Math.abs(dx)>60)stepProf(dx<0?1:-1)},{passive:true})}
@@ -2801,9 +2817,14 @@ function kvCycle(){const kv=$('kv');if(!kv||!pzOn){kvT=setTimeout(kvCycle,3000);
 $('roomBtn').onclick=()=>{cxClose();pwClose();$('rmodal').classList.remove('hide')};$('rmx').onclick=()=>{cxClose();$('rmodal').classList.add('hide')};$('rmodal').onclick=e=>{if(e.target.id==='rmodal'){cxClose();$('rmodal').classList.add('hide')}};
 let warmGid=null;   // effect art is decoded when a table starts (see render), not in the menu: all eight casts cost ~60MB decoded
 addEventListener('resize',()=>{resize();if(!inMenu)try{render()}catch(e){}});resize();root.classList.add('art');
-{const st=document.createElement('style');st.textContent=(window.AVATARS||[]).map((a,i)=>a&&(a.a||a.t)?`.fc.c${i}{background-image:url(${a.a||a.t})}`:'').join('');document.head.appendChild(st);
-  setTimeout(kvBuild,0);   // after BOTS / esc further down are defined
-  if(window.BG){document.documentElement.style.setProperty('--bgi','url('+window.BG+')');$('menu').style.backgroundImage=$('lobby').style.backgroundImage='url('+window.BG+')'}}
+/* the art is in (artLoad): head shots (.fc.c*), the pause overlay's cast, the old backdrop window.BG, and whatever screen was waiting for it */
+function artInit(){if(artInit.done)return;artInit.done=1;const st=document.createElement('style');st.textContent=(window.AVATARS||[]).map((a,i)=>a&&(a.a||a.t)?`.fc.c${i}{background-image:url(${a.a||a.t})}`:'').join('');document.head.appendChild(st);
+  kvBuild();
+  if(window.BG){document.documentElement.style.setProperty('--bgi','url('+window.BG+')');$('menu').style.backgroundImage=$('lobby').style.backgroundImage='url('+window.BG+')'}
+  if(!$('prof').classList.contains('hide'))renderProf();
+  dirty=true}
+function artFail(){dirty=true;if(!$('prof').classList.contains('hide'))renderProf();if(!inMenu)gloadShow(true)}
+setTimeout(()=>{if(artOk)artInit();else kvBuild()},0);   // after BOTS / esc further down are defined; a page that already has the art (a test harness) sets it up at once
 const show=(id,on)=>$(id).classList.toggle('hide',!on);
 // Anything that comes from another machine (the host's G, the seat table) is untrusted: a hostile host can put markup in any field,
 // also in the ones we draw as numbers without esc(). Swap the characters that can open a tag or close an attribute for full-width
@@ -2816,7 +2837,7 @@ function safeG(v,d){d=d||0;if(typeof v==='string')return /[&<>"'`]/.test(v)?v.re
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const BOTS=['瑟琳','蕾歐','薇拉','蜜雅','凜','白音','艾莉絲','露娜'];
 /* the four characters are dealt to the four seats at random when a game starts; nobody picks */
-function dealChs(){const n=Math.min(BOTS.length,(window.AVATARS||[]).length||4),p=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math.random()*(i+1)|0;[p[i],p[j]]=[p[j],p[i]]}return p.slice(0,4)}   // four of the cast at the table
+function dealChs(){const n=Math.min(BOTS.length,(window.AVATARS||[]).length||BOTS.length),p=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math.random()*(i+1)|0;[p[i],p[j]]=[p[j],p[i]]}return p.slice(0,4)}   // four of the cast at the table
 function chr(seat){return G&&G.chs?G.chs[seat]|0:seat&3}
 let myName='';try{myName=localStorage.getItem('mjName')||''}catch(e){}
 function rndName(){const A=['放槍專業戶','相公王','自摸靠信仰','聽牌聽到睡著','十三不靠譜','海底撈不到','過水仙人','只差一張','槓上開不了花','牌品比牌技好','摸牌先洗手','今天有拜拜','穿紅內褲中','換位子轉運','手氣借我','運氣存款不足','財神在路上','明天請假了','再一圈就睡','天亮才回家','老婆以為我加班','宵夜錢輸光','凌晨三點的我','珍奶配一圈','雞排加辣','阿嬤的雀友','巷口雀神','騎車來打牌','一番賞手氣','專收你的錢','別讓我聽牌','莊家我坐定了','胡你沒商量','紅中發財白板'];return A[Math.random()*A.length|0]}
@@ -3024,6 +3045,8 @@ function decodeVoice(vi,k,then){
   try{const b=atob(d.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
     SND.ctx.decodeAudioData(u.buffer,buf=>{VB[vi][k]=buf;if(then)then(buf)},()=>{VB[vi][k]=null})}catch(e){VB[vi][k]=null}}
 function loadVoices(){if(!SND.ctx||!G||G.st!=='play'||(G.game||'mahjong')!=='mahjong'||!G.chs)return;for(const vi of G.chs)if(VB[vi])for(const k of ['chi','pon','kan','hu','zimo'])decodeVoice(vi,k)}
+// voices.js is not loaded at boot (2026-12-04): the mahjong table starts it (GAMES.mahjong.files, bg) and so does the profile's first ▶; until then voice() stays quiet
+function voicesLoad(){return window.VOICES?Promise.resolve():loadScript('voices.js',1).then(()=>loadVoices())}
 function voice(seat,k,gain){if(seat<0||seat>3)return;voiceC(chr(seat),k,gain)}
 function voiceC(vi,k,gain){
   if(!SND.on||!VB[vi])return;const c=audio();if(!c||c.state!=='running')return;
@@ -3064,7 +3087,7 @@ function sfx(name){
     case 'hit':[1319,1760,2093].forEach((f,i)=>tone(t+i*.045,f,.42,.15,'triangle'));noise(t,.32,7500,.7,.1,'highpass');break
     case 'miss':tone(t,392,.18,.16,'triangle',370);tone(t+.17,311,.42,.16,'triangle',233);break}}catch(e){}}
 function sndBtn(){const b=$('snd');b.classList.toggle('off',!SND.on);b.textContent=SND.on?'開':'關'}
-const VER='2026.1204.2134';document.querySelectorAll('.verv').forEach(e=>e.textContent=VER);
+const VER='2026.1204.2205';document.querySelectorAll('.verv').forEach(e=>e.textContent=VER);
 function setPage(pg){document.querySelectorAll('#setm section').forEach(x=>x.hidden=x.dataset.p!==pg);
   if(pg==='net')netShow();
   if(pg==='quit')$('quitTxt').textContent=R?(isHost?'你是房主，離開後包廂會解散，其他人也無法繼續。':'離開後回到主選單，你的位子會改成託管。'):'這一場的進度不會保存，確定回到主選單？'}
@@ -3192,7 +3215,7 @@ function readPick(){if(!R||!isHost||G.st!=='lobby')return;
 function nNarrow(a){return !!a.n&&!(a.nx||[]).includes('n')}
 function lobRedraw(){lobbyHTML='';renderLobby()}
 function balTag(b){if(typeof b!=='number')return '';b=walClamp(b);const no=b<buyIn();return `<div class="rm-bal${no?' no':''}">餘額<b>${money(b)}</b>${no?'<em>不足</em>':''}</div>`}
-function renderLobby(){
+function renderLobby(){if(!artOk)return;
   if(isHost&&!(G.lchs&&G.lchs.length===4)){G.lchs=G.chs&&G.chs.length===4?G.chs.slice():dealChs();G.v=(G.v|0)+1;dirty=true}
   if(lobS[0]==='p'&&!canSw(+lobS.slice(1)))lobS='';
   const L=G.lchs||[],A=window.AVATARS||[],settling=R&&performance.now()-joinedAt<1800,c=cfg();
@@ -3664,9 +3687,10 @@ function bankOpen(){histShow(false);$('st-bankm').classList.add('on');bankPaint(
 function bankTake(id){const b=bankState();
   if(id!=='red'&&id!=='help')return;let ok=false;walDo(w=>{const st=(W=w,bankState());if(id==='red'&&st.red){w.bal+=WRED;w.red=walDay();ok=true}else if(id==='help'&&st.help){w.bal=Math.max(w.bal,WMIN);w.help=Date.now();ok=true}return ok});if(!ok){bankPaint();return}sfx('pick');const bb=$('bkBal').parentNode;bb.classList.remove('pop');void bb.offsetWidth;bb.classList.add('pop')}
 function render(){
-  if(G&&G.st==='play'&&G.gid!==warmGid){warmGid=G.gid;setTimeout(warmArt,300)}
   if(G.v!==lastV){lastV=G.v;pending=false;sel=-1;phaseStart=performance.now()}
   walSync();
+  if(!artOk){if(!artBad)artLoad().catch(()=>{});show('lobby',false);gloadShow(true);return}   // every screen past the menu shows the cast: wait for avatars.js (artInit sets dirty)
+  if(G&&G.st==='play'&&G.gid!==warmGid){warmGid=G.gid;setTimeout(warmArt,300)}
   if(G.ev&&lastEv>=0&&G.ev.n>lastEv+1)fxOff=Math.max(fxOff,performance.now()+80);   // events were missed (reconnect, frozen page): draw the latest state, replay nothing
   const st=G.st,g=gm();
   if(!g.ready){gNeed(g.id);if(!g.newGame){show('lobby',false);gloadShow(true);return}}   // its code has not arrived: not even the lobby (it shows the game's rules)
@@ -3874,6 +3898,7 @@ if(/[?&]perf=1/.test(location.search))(function(){
 })();
 if(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||location.protocol==='file:')window.__dbg={G:()=>G,set:(k,v)=>{if(k==='AUTO')AUTO=v;if(k==='SPEED')SPEED=v;if(k==='SIDEK')SIDEK=v;if(k==='PZA')PZ_AUTO=v},hostTick,canWin,cnt,shanten,calcTai,act,mySeat,setG:g=>{G=g}};
 bootDone();
+artLoad().catch(()=>{});   // the cast's art starts right behind the menu (it used to block it: 3.9 MB before the street showed)
 </script>
 <script>
 /* offline cache (2026-11-21): GitHub Pages only (not the claude.ai artifact; localhost only with ?sw=1). sw.js serves everything from one
@@ -3892,7 +3917,9 @@ bootDone();
       b.onclick=()=>{b.disabled=true;b.lastChild.textContent='更新中…';fn()};m.appendChild(b)};show()}
   const viaWorker=w=>ask(()=>{reload=true;w.postMessage('skip');setTimeout(()=>location.reload(),4000)});
   const onLoad=f=>document.readyState==='complete'?f():addEventListener('load',f);
-  onLoad(()=>setTimeout(()=>SW.register('sw.js').then(reg=>{
+  // 3 s after load, and not while the page itself is still pulling avatars.js / voices.js (the install would fetch them a second time)
+  const idle=f=>window.loadsBusy&&loadsBusy()?setTimeout(()=>idle(f),2000):f();
+  onLoad(()=>setTimeout(()=>idle(()=>SW.register('sw.js').then(reg=>{
     const watch=w=>w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&SW.controller)viaWorker(w)});
     if(reg.waiting&&SW.controller)viaWorker(reg.waiting);watch(reg.installing);
     reg.addEventListener('updatefound',()=>watch(reg.installing));
@@ -3901,7 +3928,7 @@ bootDone();
     Promise.all([fetch('./',{method:'HEAD',cache:'no-store'}).then(r=>r.headers.get('etag')),caches.match('./').then(r=>r&&r.headers.get('etag'))]).then(([live,mine])=>{
       if(!live||!mine||live===mine)return;reg.update().catch(()=>{});
       setTimeout(()=>{if(!asked&&!reg.installing&&!reg.waiting)ask(()=>wipe().finally(()=>location.reload()))},12000)}).catch(()=>{})
-  }).catch(()=>{}),3000))})();
+  }).catch(()=>{})),3000))})();
 </script>
 <script>
 /* night-street lobby */
