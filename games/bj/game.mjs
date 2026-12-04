@@ -80,7 +80,7 @@ let tick0=0;const settledIn=()=>!R||!G.seats||G.seats.every((id,s)=>!gone(s));
 const sureFive=s=>{const h=G.bjHands[s]||[];return h.length===4&&score(h).lo<=11};
 Object.assign(B,{
  cfg0:{r:2,b:20,s:15},cfgKey:'bjCfg',loadCfg(){try{return rules(JSON.parse(localStorage.getItem('bjCfg')||'null'))}catch{return rules()}},cfgFix(c){Object.assign(c,rules(c))},
- cfgPill:c=>`<span>二十一點</span><i>·</i><span>每人當莊</span><b>${c.r}</b><span>局</span><i>·</i><span>底</span><b>${c.b}</b><i>·</i><b>${c.s}</b><span>秒</span>`,
+ cfgPill:c=>`<span>莊</span><b>${c.r}</b><span>局</span><i>·</i><span>底</span><b>${c.b}</b><i>·</i><b>${c.s}</b><span>秒</span>`,   // values only, like 德州: the 755 LAN room top row has no room for the game's name or 每人當 (review M11)
  cfgSheet:()=>`<div class="opt"><span>當莊</span>${seg('r',[[2,'快打','每人 2 局'],[4,'續攤','每人 4 局']])}</div><div class="opt"><span>底</span>${seg('b',[[20,'小玩','20'],[50,'中注','50'],[100,'豪賭','100']])}</div><div class="opt"><span>行動</span>${seg('s',[[10,'快手','10 秒'],[15,'標準','15 秒'],[20,'悠閒','20 秒']])}</div>`,
  buyIn:c=>c.b*60,
  // The public presence of an old claude.ai room cannot keep the deck and the dealer's face-down card private.
@@ -110,7 +110,8 @@ Object.assign(B,{
  redact:privateView,
  handKey:()=>(G.gid||'x')+':bj:'+G.hand,delta:()=>G.ph==='end'&&G.bjD?G.bjD.map(x=>x*cfg().b):null,
  histCfg:c=>[c.b,c.r,c.s],histStats:s=>(G.stat?.[s]||[0,0,0,0]).slice(0,4),
- histRow:e=>{const st=e.s||[];return{rule:`每人當莊 ${e.c?.[1]||2} 局・底 ${e.c?.[0]||20}`,stats:`黑傑克<b>${st[0]||0}</b>次・過五關<b>${st[1]||0}</b>次・當莊<b>${fmt(st[2]||0)}</b>・單局最多贏<b>${fmt(st[3]||0)}</b>`}},
+ // stats: whole items only (review M13): each item is one box; style.css wraps what does not fit onto a hidden second line, so a row never ends in half a word
+ histRow:e=>{const st=e.s||[],it=(t,v,i)=>`<span class="bj-hs">${i?'・':''}${t}<b>${v}</b></span>`;return{rule:`莊 ${e.c?.[1]||2} 局・底 ${e.c?.[0]||20}`,stats:[st[0]?['黑傑克',st[0]]:0,st[1]?['過五關',st[1]]:0,['當莊',fmt(st[2]||0)],['單局最多贏',fmt(st[3]||0)]].filter(Boolean).map((x,i)=>it(x[0],x[1],i)).join('')}},   // 0 黑傑克 / 過五關 left out (L8)
  render:renderBJ,frame:frameBJ,
  ...(LOCAL?{testDeck(seq){rig=Array.isArray(seq)&&seq.every(c=>Number.isInteger(c)&&c>=0&&c<52)&&new Set(seq).size===seq.length?seq.slice():null}}:{})
 });
@@ -119,7 +120,7 @@ Object.assign(B,{
 const ui={key:'',ev:-1,seen:[0,0,0,0],dealEnd:0,pend:false,flip:'',autoOff:'',want:null,wantV:-1,retryAt:0,off:0,nowSeen:null,endKey:'',endSeen:0};
 function mount(){let el=$('bj-game');if(el)return el;el=document.createElement('div');el.id='bj-game';
  el.innerHTML=`<div class="bj-felt"></div><header class="bj-head"><b>二十一點</b><div class="bj-tools"><button id="bj-auto">託管</button><button id="bj-set">設定</button></div></header>`+
-  `<div id="bj-seats"></div><section id="bj-mid"><small id="bj-prog"></small><b id="bj-say"></b><span id="bj-sub"></span></section>`+
+  `<div id="bj-seats"></div><section id="bj-mid"><span id="bj-spec" hidden>你在旁觀・下一局入座</span><small id="bj-prog"></small><b id="bj-say"></b><span id="bj-sub"></span></section>`+
   `<div id="bj-me"></div><div id="bj-mine"></div><div id="bj-btns"></div><div id="bj-fx"></div><section id="bj-res" hidden></section>`;
  root.appendChild(el);el.addEventListener('click',onClick);return el}
 function put(id,html){const e=$(id);if(e&&e._h!==html){e._h=html;e.innerHTML=html}}
@@ -142,22 +143,43 @@ function cardsHTML(s,big){const h=G.bjHands?.[s]||[],D=G.bjDealer,n0=ui.seen[s],
 function wlTag(o){if(!o)return'';const k=o.k;
  if(k==='bj')return'<em class="bj-hot">黑傑克</em>';if(k==='five')return'<em class="bj-hot">過五關</em>';if(k==='bust')return'<em class="bj-bust">爆</em>';
  if(G.ph!=='end')return'';return `<em class="bj-wl bj-wl-${k==='win'?'w':k==='lose'?'l':'p'}">${k==='win'?'勝':k==='lose'?'負':'和'}</em>`}
-// points, bet, result for one seat (the dealer: her total once the hand is over)
-function infoHTML(s){const h=G.bjHands?.[s]||[],D=G.bjDealer,me=mySeat(),end=G.ph==='end'&&settled(),b=cfg().b;
- const pts=h.length?`<span class="bj-pts${score(h).t>21?' bj-over':''}">${showScore(h)}</span>`:'';
- const bt=s!==D&&G.bjBets?.[s]?`<span class="bj-bet"><small>注</small><i>${money(G.bjBets[s]*b)}</i>${G.bjDbl?.[s]?'<s>加倍</s>':''}</span>`:s!==D&&G.bjPh==='bet'?`<span class="bj-bet bj-wait"><small>${s===me?'':'下注中'}</small></span>`:'';
+// who is counting down right now: the player acting, or (betting) every player who has not bet yet. Her clock sits on her own name plate,
+// in every phase and for every seat (review H3: 資訊要有歸屬)
+const ticking=s=>G.st==='play'&&G.ph==='play'&&s>=0&&(G.bjPh==='act'?G.bjTurn===s:G.bjPh==='bet'&&s!==G.bjDealer&&!G.bjBets?.[s]);
+// one name plate, the same for all four seats: name (cut short, never wrapped), her clock ("15" + a small 秒: not to be read as points, review M1);
+// 託管 sits on the plate's top edge so it never pushes the name or the portrait (review M2)
+function plateHTML(s,cid){return `${autoTag(s)?'<em class="bj-au">託管</em>':''}<b>${esc(nameOf(s))}</b>${ticking(s)?`<em class="bj-clock" id="${cid}"></em>`:''}`}
+// one seat's hand info, in parts: the 莊 badge "莊 1/2" (which of her deals this is: not 第…局, that is the table's count in the middle, review2 H1),
+// points (the dealer's hidden card shows as "6＋?", a lone ace as "A＋?" not "1／11＋?", review2 H2), bet, result
+function parts(s){const h=G.bjHands?.[s]||[],D=G.bjDealer,me=mySeat(),end=G.ph==='end'&&settled(),b=cfg().b,r=cfg().r;
+ const hole=s===D&&G.bjHole!=null&&h.length===1;
+ const dz=s===D&&G.st==='play'?`<span class="bj-dz">莊<i>${G.hand%r+1}/${r}</i></span>`:'';
+ const pts=h.length?`<span class="bj-pts${score(h).t>21?' bj-over':''}">${hole&&score(h).t===11?'A':showScore(h)}${hole?'<u>＋?</u>':''}</span>`:'';
+ const bt=s!==D&&G.bjBets?.[s]?`<span class="bj-bet"><small>注</small><i>${money(G.bjBets[s]*b)}</i>${G.bjDbl?.[s]?'<s>加倍</s>':''}</span>`:s!==D&&G.bjPh==='bet'&&s!==me?`<span class="bj-bet bj-wait"><small>下注中</small></span>`:'';
  const o=!settled()?'':s!==D?wlTag(G.bjOut?.[s]):G.bjDbj?'<em class="bj-hot">黑傑克</em>':score(h).t>21?'<em class="bj-bust">爆</em>':'';
  const amt=end&&G.bjD?`<strong class="${G.bjD[s]<0?'bj-neg':''}">${fmt(G.bjD[s]*b)}</strong>`:'';
- return `<div class="bj-info">${pts}${bt}</div><div class="bj-out">${o}${amt}</div>`}
+ return{dz,pts,bt,o,amt}}
+function infoHTML(s){const x=parts(s);return `<div class="bj-info">${x.dz}${x.pts}${x.bt}</div><div class="bj-out">${x.o}${x.amt}</div>`}
 function seats(){const me=mySeat(),pov=Math.max(0,me);return [1,2,3].map(rel=>{const s=(pov+rel)%4,on=G.ph==='play'&&G.bjPh==='act'&&G.bjTurn===s,D=s===G.bjDealer;
- return `<div class="bj-seat bj-pos${rel}${on?' bj-on':''}${D?' bj-dl':''}" data-bj-seat="${s}"><div class="bj-who">${portrait(s,G.ph==='end'&&settled()&&G.bjD?.[s]>0&&G.bjOut?.[s]?'n2':'n')}<div class="bj-plate">${autoTag(s)?'<em class="bj-au">託管</em>':''}<b>${esc(nameOf(s))}</b>${D?'<em class="bj-dtag">莊</em>':''}${on?`<em class="bj-clock" id="bj-clock${s}"></em>`:''}</div></div>`+
+ return `<div class="bj-seat bj-pos${rel}${on?' bj-on':''}${D?' bj-dl':''}" data-bj-seat="${s}"><div class="bj-who">${portrait(s,G.ph==='end'&&settled()&&G.bjD?.[s]>0&&G.bjOut?.[s]?'n2':'n')}<div class="bj-plate">${plateHTML(s,'bj-clock'+s)}</div></div>`+
   `<div class="bj-zone"><div class="bj-cards">${cardsHTML(s,false)}</div>${infoHTML(s)}</div></div>`}).join('')}
+// what my finished hand came to, said plainly (review M3)
+function doneLine(me){const h=G.bjHands?.[me]||[],k=G.bjOut?.[me]?.k,t=score(h).t;
+ return k==='bust'?'你爆了':k==='five'?'你過五關了':k==='bj'?'你拿到黑傑克':G.bjDbl?.[me]?`你加倍了，停在 ${t}`:`你停在 ${t}`}
+const SENT={hit:'要牌',stand:'停牌',dbl:'加倍'};
+// a move sent and not yet in the host's state (a guest; the host's own moves land at once): the middle says what is on its way (review M4)
+function sending(){const{turn}=myView();return turn&&(pending||!!(ui.want&&wanted()))}
+// the result: my own money is the biggest thing on the table, with the green / red / grey tube; 本局結算 is the small line above (review M6)
+function myResult(me){const d=(G.bjD?.[me]||0)*cfg().b,k=d>0?'w':d<0?'l':'p';
+ return `<em class="bj-wl bj-wl-${k}">${d>0?'勝':d<0?'負':'和'}</em><strong class="bj-rv${d<0?' bj-neg':''}">${d===0?'±0':fmt(d)}</strong>`}
 function status(me){const D=G.bjDealer,P=G.pz;
  if(G.st!=='play')return['',''];
  if(P)return['牌局暫停',''];
- if(G.ph==='end'){if(!settled())return['發牌…',''];const dbj=G.bjDbj?'莊家黑傑克':'本局結算';const sub=`<i id="bj-nx"></i> 秒後下一局${!R&&!myAuto&&!AUTO?'・點一下馬上發':''}`;return[dbj,sub]}
- if(G.bjPh==='bet'){if(me===D)return['你是莊家','等閒家下注… <i class="bj-cd" id="bj-cd"></i>'];if(me>=0&&!G.bjBets[me])return['下注','選 1–3 個底 <i class="bj-cd" id="bj-cd"></i>'];return['等其他人下注…','<i class="bj-cd" id="bj-cd"></i>']}
- if(G.bjPh==='act'){if(!settled())return['發牌…',''];if(me===D)return['你是莊家',`等閒家… ${who(G.bjTurn)}`];if(G.bjTurn===me)return['輪到你','要牌・停牌・加倍'];return[`等 ${who(G.bjTurn)}…`,me>=0&&G.bjDone[me]?'你已經停了':'']}
+ if(G.ph==='end'){if(!settled())return['發牌…',''];const sub=`<i id="bj-nx"></i> 秒後下一局${!R&&!myAuto&&!AUTO?'・點一下馬上發':''}`;return[me>=0&&G.bjD?myResult(me):'本局結算',sub]}
+ if(G.bjPh==='bet'){if(me===D)return['你是莊家','等閒家下注…'];if(me>=0&&!G.bjBets[me])return['下注','選 1–3 個底'];return['等其他人下注…','']}
+ if(G.bjPh==='act'){if(!settled())return['發牌…',''];if(me===D)return['你是莊家',`等閒家… ${who(G.bjTurn)}`];
+  if(G.bjTurn===me){if(sending())return[(SENT[ui.want?.t]||'送出')+'…',''];return['輪到你','']}   // no 要牌・停牌・加倍 line: the buttons say it (review L2)
+  return[`等 ${who(G.bjTurn)}…`,me>=0&&me!==D&&G.bjDone[me]?doneLine(me):'']}
  if(G.bjPh==='dealer')return[me===D?'你是莊家':'莊家開牌',G.bjHole!=null?'翻開蓋牌…':'16 點以下補牌、17 點以上停'];return['','']}
 function renderBJ(){
  const el=mount(),on=G.game==='bj'&&(G.st==='play'||G.st==='over');el.hidden=!on;if(!on)return;
@@ -168,25 +190,31 @@ function renderBJ(){
  $('bj-res').hidden=!over;el.classList.toggle('bj-resOn',over);if(over)renderRes();
  if(over&&R&&myAuto&&me>=0&&ui.autoOff!==G.gid){ui.autoOff=G.gid;setTimeout(()=>{if(G.st==='over'&&myAuto)$('auto').click()},0)}   // 託管 ends with the match, so 再來一場 counts this player
  $('bj-auto').textContent=myAuto?'取消託管':'託管';
- const r=cfg().r,h=Math.min(G.hand,total()-1);
- $('bj-prog').textContent=G.st==='play'?`第 ${h+1}／${total()} 局・${D===me?'你':nameOf(D)}的莊（第 ${h%r+1}／${r} 局）`:'';
- let[say,sub]=status(me);if(me<0&&G.st==='play'&&!G.pz)sub=`旁觀中・下一局入座${sub?'　'+sub:''}`;put('bj-say',say);put('bj-sub',sub);$('bj-mid').classList.toggle('bj-midme',say==='輪到你'||say==='下注');
+ const h=Math.min(G.hand,total()-1),endUp=G.ph==='end'&&settled();
+ // the middle: only the table's own progress; whose deal it is lives on the dealer (her plate and her hand, review M7); the result label once it is up
+ put('bj-prog',G.st!=='play'?'':`第 ${h+1}／${total()} 局${endUp?(G.bjDbj?'・莊家黑傑克':'・本局結算'):''}`);
+ const spec=me<0&&G.st==='play';$('bj-spec').hidden=!spec;   // the spectator's own note: in the middle, never in somebody else's plate (review H5)
+ const[say,sub]=status(me);put('bj-say',say);put('bj-sub',sub);
+ $('bj-mid').classList.toggle('bj-midme',say==='輪到你'||say==='下注');$('bj-mid').classList.toggle('bj-midres',endUp&&me>=0&&!!G.bjD);
  put('bj-seats',seats());
- // me
- // a spectator (not seated: joined mid-match) sees seat 0 where her own seat would be: small cards, no buttons (review M1)
- const spec=me<0&&G.st==='play',on0=spec&&G.ph==='play'&&G.bjPh==='act'&&G.bjTurn===0;
- put('bj-me',spec?`${autoTag(0)?'<em class="bj-au">託管</em>':''}<b>${esc(nameOf(0))}</b>${D===0?'<em class="bj-dtag">莊</em>':''}${on0?'<em class="bj-clock" id="bj-clock0"></em>':''}<span class="bj-bal">旁觀中</span>`:
-  me<0?'':`${autoTag(me)?'<em class="bj-au">託管</em>':''}<b>${esc(nameOf(me))}</b>${me===D?'<em class="bj-dtag">莊</em>':''}${turn?'<em class="bj-clock" id="bj-clockme"></em>':''}<span class="bj-bal">餘額 <i>${money(G.bk?.[meId()]??W.bal)}</i></span>`);
- $('bj-me').classList.toggle('bj-on',!!turn||on0);
- put('bj-mine',G.st!=='play'?'':spec?`<div class="bj-cards">${cardsHTML(0,false)}</div>${infoHTML(0)}`:me<0?'':`<div class="bj-cards bj-big">${cardsHTML(me,true)}</div>${infoHTML(me)}`);
- $('bj-mine').classList.toggle('bj-dl',(spec?0:me)===D);
+ // me. A spectator (not seated: joined mid-match) sees seat 0 where her own seat would be: small cards, seat 0's own small plate beside them,
+ // no plate bottom left and no buttons (review M1, H5)
+ const betNow=G.st==='play'&&G.ph==='play'&&G.bjPh==='bet'&&me>=0&&me!==D&&!G.bjBets[me];
+ put('bj-me',me<0?'':`${plateHTML(me,'bj-clockme')}<span class="bj-bal">餘額 <i>${money(G.bk?.[meId()]??W.bal)}</i></span>`);
+ $('bj-me').classList.toggle('bj-on',!!turn||betNow);
+ // my hand sits on the table's middle line, under the felt's rim; points / bet / result stand to its left (review M5, L7)
+ const sx=spec?0:me,x=G.st==='play'&&sx>=0?parts(sx):null,on0=spec&&G.ph==='play'&&G.bjPh==='act'&&G.bjTurn===0;
+ put('bj-mine',!x?'':`<div class="bj-cards${spec?'':' bj-big'}">${cardsHTML(sx,!spec)}</div><div class="bj-mside">${x.dz}${x.pts}${x.bt}${x.o||x.amt?`<div class="bj-out">${x.o}${x.amt}</div>`:''}</div>`+
+  (spec?`<div class="bj-splate${on0?' bj-on':''}">${plateHTML(0,'bj-clock0')}</div>`:''));
+ $('bj-mine').classList.toggle('bj-dl',sx===D);$('bj-mine').classList.toggle('bj-spc',spec);
  if(G.ph==='end'&&settled()&&ui.endKey!==key){ui.endKey=key;ui.endSeen=Date.now()}   // the result is on screen from now (a tap may skip it 0.5 s later)
- // buttons: betting (1/2/3 底 with the amount), acting (加倍・停牌・要牌; 要牌 is always the pink one — no hint which move is right)
+ // buttons: betting (1/2/3 底 with the amount), acting (加倍 with its cost ・ 停牌 ・ 要牌). All three the same neutral tube: none is pink, so none
+ // reads as the move to make (review H2); one that cannot be pressed is plainly unlit. 加倍 stands apart from the other two (H1).
  let bh='';const b=cfg().b;
  if(me>=0&&G.st==='play'&&G.ph==='play'){
   if(G.bjPh==='bet'&&me!==D){const cb=canBet();bh=BETS.map(x=>`<button data-bj-bet="${x}" ${cb?'':'disabled'}>${x} 底<i>${money(x*b)}</i></button>`).join('')}
   else if(G.bjPh==='act'&&me!==D&&!G.bjDone[me]){const ok=canAct()&&!!L&&settled();
-   bh=`<button id="bj-dbl" ${ok&&L.dbl?'':'disabled'}>加倍</button><button id="bj-stand" ${ok?'':'disabled'}>停牌</button><button id="bj-hit" class="bj-primary" ${ok?'':'disabled'}>要牌</button>`}}
+   bh=`<button id="bj-dbl" ${ok&&L.dbl?'':'disabled'}>加倍<i>+${money((G.bjBets[me]||1)*b)}</i></button><button id="bj-stand" ${ok?'':'disabled'}>停牌</button><button id="bj-hit" ${ok?'':'disabled'}>要牌</button>`}}
  put('bj-btns',bh);
  for(let s=0;s<4;s++)ui.seen[s]=(G.bjHands?.[s]||[]).length;
  frameBJ()}
@@ -196,20 +224,22 @@ function events(){const e=G.ev;if(!e)return;if(ui.ev<0||e.n<ui.ev){ui.ev=e.n;ret
  if(e.t==='bj:bet')snd('pick');
  else if(e.t==='bj:deal'||e.t==='bj:dbj'){ui.opening=true;const ms=dealMs();ui.dealEnd=Date.now()+ms;if(!q)for(let i=0;i<8;i++)snd('clack',i*120+60);
   setTimeout(()=>{ui.opening=false;renderBJ();
-   if(e.t==='bj:dbj')cutIn(G.bjDealer,'莊家黑傑克','閒家都輸，同是黑傑克的退回');
-   else{const bj=players(G.bjDealer).filter(s=>G.bjOut?.[s]?.k==='bj');if(bj.length)cutIn(bj[0],'黑傑克！',`${bj.map(who).join('、')} 贏 1.5 倍`)}
+   if(e.t==='bj:dbj')cutIn(G.bjDealer,'莊家黑傑克','','閒家都輸，同是黑傑克的退回');
+   else{const bj=players(G.bjDealer).filter(s=>G.bjOut?.[s]?.k==='bj');if(bj.length)cutIn(bj[0],'黑傑克！',bj.map(who).join('、'),'贏 1.5 倍')}
    if(e.t==='bj:dbj')snd(me>=0&&G.bjD?.[me]<0?'lose':me===G.bjDealer?'win':'other',300);
    else if(G.bjPh==='act'&&G.bjTurn===me&&me>=0)snd('turn',200)},ms)}
  else if(e.t==='bj:hit'||e.t==='bj:flip'||e.t==='bj:draw'){snd('clack');if(e.t==='bj:flip')ui.flip=ui.key}
  else if(e.t==='bj:stand')snd('tick');
  else if(e.t==='bj:dbl')snd('chi');
  else if(e.t==='bj:bust'){snd('clack');snd(e.s===me?'lose':'pick',220)}
- else if(e.t==='bj:five'){snd('clack');snd('pon',200);cutIn(e.s,'過五關！',`${who(e.s)} 五張沒爆，贏 2 倍`)}
+ else if(e.t==='bj:five'){snd('clack');snd('pon',200);cutIn(e.s,'過五關！',who(e.s),'五張沒爆，贏 2 倍')}
  else if(e.t==='bj:end'){const d=G.bjD?.[me];snd(me<0?'other':d>0?'win':d<0?'lose':'other',300)}
  if(e.t!=='bj:deal'&&e.t!=='bj:dbj'&&G.ph==='play'&&G.bjPh==='act'&&G.bjTurn===me&&me>=0&&e.s!==me)snd('turn',220)}
-// 黑傑克／過五關: her `p` art and big neon words, once (~1.2 s)
-function cutIn(s,big,small){if(quick()||s==null||s<0)return;const a=window.AVATARS?.[chr(s)]||{},d=document.createElement('div');d.className='bj-cut';
- d.innerHTML=`${a.p?`<img alt="" src="${a.p}">`:''}<b>${big}</b><span>${small}</span>`;$('bj-fx').appendChild(d);setTimeout(()=>d.remove(),calm()?900:1250)}
+// 黑傑克／過五關: her `p` art and big neon words, once (~1.2 s). The banner stays between the side seats (their points and bets stay in view,
+// review M10 / L4) and her art comes in from her own side of the table (me: from below), next to her name in big letters
+function cutIn(s,big,names,small){if(quick()||s==null||s<0)return;const a=window.AVATARS?.[chr(s)]||{},d=document.createElement('div'),me=mySeat(),pov=Math.max(0,me);
+ d.className='bj-cut bj-from'+((s-pov+4)%4);
+ d.innerHTML=`${a.p?`<img alt="" src="${a.p}">`:''}<div class="bj-cutt">${names?`<em>${names}</em>`:''}<b>${big}</b><span>${small}</span></div>`;$('bj-fx').appendChild(d);setTimeout(()=>d.remove(),calm()?900:1250)}
 function renderRes(){
  const el=$('bj-res'),k=G.gid+':'+G.st+':'+(G.rdy||[]).join('')+':'+myAuto;if(el.dataset.key===k)return;el.dataset.key=k;
  const me=mySeat(),hum=R&&humans().length>1,order=ids.slice().sort((a,b)=>G.score[b]-G.score[a]);
@@ -217,18 +247,18 @@ function renderRes(){
  const short=me>=0&&G.bk&&G.bk[meId()]<B.buyIn(cfg());
  const head=`<header class="bj-rh"><div><small>整場結束・共 ${total()} 局</small><h2>今晚的勝負</h2></div><div><span class="bj-hbal">你的餘額 <i>${money(G.bk?.[meId()]??W.bal)}</i></span>${ready}`+
   (me<0?'':short?`<button data-bj-bank class="bj-primary">餘額不足・去錢莊</button>`:`<button data-bj-next class="bj-primary" ${R&&G.rdy?.[me]?'disabled':''}>${R&&G.rdy?.[me]?'已準備':'再來一場'}</button>`)+`<button data-bj-leave>離開</button></div></header>`;   // a spectator has nothing to be ready for
- const person=(s,note)=>`<button class="bj-person" data-bj-prof="${s}">${portrait(s)}<b>${esc(nameOf(s))}${s===me?'<s>你</s>':''}</b><small>${note}</small></button>`;
+ const person=(s,note)=>`<button class="bj-person" data-bj-prof="${s}">${portrait(s)}<b>${esc(nameOf(s))}${s===me?'<s>你</s>':''}</b>${note?`<small>${note}</small>`:''}</button>`;
  const art=window.AVATARS?.[chr(order[0])]||{},wsrc=art.W||(art.Wp&&art.Wp[0])||art.n||'';
  const rows=order.map(s=>{const rank=order.findIndex(p=>G.score[p]===G.score[s])+1,st=G.stat?.[s]||[0,0,0,0];
-  return `<div class="bj-row${s===me?' bj-mine':''}"><span class="bj-rank">${rank}</span>${person(s,hum&&G.rdy?.[s]?'已準備':'')}<div class="bj-ostat">黑傑克 <i>${st[0]}</i>・過五關 <i>${st[1]}</i>・當莊 <i class="${st[2]<0?'bj-neg':''}">${fmt(st[2])}</i></div><strong class="${G.score[s]<0?'bj-neg':''}">${fmt(G.score[s])}</strong></div>`}).join('');
+  return `<div class="bj-row${s===me?' bj-mine':''}"><span class="bj-rank">${rank}</span>${person(s,hum&&G.rdy?.[s]?'已準備':'')}<div class="bj-ostat">${[st[0]?`黑傑克 <i>${st[0]}</i>`:'',st[1]?`過五關 <i>${st[1]}</i>`:'',st[2]?`當莊 <i class="${st[2]<0?'bj-neg':''}">${fmt(st[2])}</i>`:''].filter(Boolean).join('・')}</div><strong class="${G.score[s]<0?'bj-neg':''}">${fmt(G.score[s])}</strong></div>`}).join('');
  el.innerHTML=head+`<div class="bj-rbody"><div class="bj-rart">${wsrc?`<img alt="" src="${wsrc}">`:''}</div><div class="bj-rows">${rows}</div></div>`}
 function frameBJ(){
  const el=$('bj-game');if(!el||el.hidden)return;
  if(G.pz&&G.ph==='play'&&isHost)clock();   // host: note the pause so the step restarts with a full clock
  if(pending!==ui.pend){ui.pend=pending;renderBJ();return}   // the shell drops pending after 2.5 s without telling the game: redraw the controls
  if(ui.dealEnd&&settled()&&ui.dealEnd!==ui.drawnEnd){ui.drawnEnd=ui.dealEnd;renderBJ();return}
- const t=secs(G.bjDeadline),hot=t<=3&&!G.pz,txt=G.pz?'暫停':String(t);
- for(const c of el.querySelectorAll('.bj-clock,.bj-cd'))if(c.textContent!==txt||c.classList.contains('bj-low')!==hot){c.textContent=txt;c.classList.toggle('bj-low',hot)}   // not bj-hot: that is the 黑傑克 tag (review L4)
+ const t=secs(G.bjDeadline),hot=t<=5&&!G.pz,txt=G.pz?'暫停':String(t);
+ for(const c of el.querySelectorAll('.bj-clock'))if(c.textContent!==txt||c.classList.contains('bj-low')!==hot){c.textContent=txt;c.classList.toggle('bj-low',hot);c.classList.toggle('bj-pz',!!G.pz)}   // not bj-hot: that is the 黑傑克 tag (review L4)
  resend();
  const nx=$('bj-nx');if(nx){const v=String(secs(G.bjNextAt));if(nx.textContent!==v)nx.textContent=v}}
 // Review H2: the shell takes a guest's action only if it carries the host's current state version; betting is simultaneous, so another bet

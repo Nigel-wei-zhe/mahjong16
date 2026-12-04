@@ -1,40 +1,63 @@
 /* 二十一點 (bj-). Neon rules: pink = main / you / 莊, cyan = info, amber DotGothic = numbers, red = losing money and 爆, green/red tubes = win/lose only. */
-#bj-game{--bj-mw:26px;--bj-bw:50px;position:absolute;inset:0;z-index:5;background:radial-gradient(ellipse at 50% 35%,#231c3c,#0b0713 85%);color:#fff6fc;font-family:var(--ui);overflow:hidden;-webkit-user-select:none;user-select:none}
+#bj-game{--bj-mw:26px;--bj-bw:50px;--bj-pw:104px;position:absolute;inset:0;z-index:5;background:radial-gradient(ellipse at 50% 35%,#231c3c,#0b0713 85%);color:#fff6fc;font-family:var(--ui);overflow:hidden;-webkit-user-select:none;user-select:none}
 #bj-game[hidden],#bj-game [hidden]{display:none!important}
 #bj-game button{font:700 11px var(--ng);color:#e9ddeb;border:1px solid #9a7da94d;border-radius:8px;padding:0 12px 1px;height:30px;background:#160e20;cursor:pointer;letter-spacing:.08em;touch-action:manipulation}
 #bj-game button:disabled{opacity:.4;cursor:default}
+/* table controls (bet / 加倍 停牌 要牌): one neutral lit tube, white words, no pink one (review H2); unlit glass when it cannot be pressed */
+#bj-btns button{color:#fff6fc;border-color:#cdb8dd99;background:linear-gradient(180deg,#ffffff12,#ffffff00 60%),#1b1227;box-shadow:inset 0 0 0 1px #ffffff0d,0 0 8px #cdb8dd22}
+#bj-btns button:active:not(:disabled){border-color:#fff6fc;background:#2a1d3a}
+#bj-btns button:disabled{opacity:1;color:#5f5470;border-color:#3a3146;background:#0d0912;box-shadow:none}
+#bj-btns button:disabled i{color:#5f5470}
 #bj-game button:focus-visible{outline:2px solid #7fe9ff;outline-offset:2px}
 #bj-game .bj-primary{color:#fff6fc;border-color:#ff8ad8;background:#46132f;box-shadow:0 0 13px #ff2fae55,inset 0 0 8px #ff2fae44;text-shadow:0 0 6px #ff2fae}
 #bj-game .bj-primary:disabled{color:#c7a9bd;border-color:#6a4a62;background:#1c1020;box-shadow:none;text-shadow:none;opacity:1}
 .bj-felt{position:absolute;left:calc(var(--edge) + 70px);right:calc(var(--edge) + 70px);top:40px;bottom:96px;border-radius:120px;border:8px solid #170d21;background:radial-gradient(ellipse at 50% 42%,#2b3062,#10112a 78%);box-shadow:0 0 0 2px #a33476,0 0 24px #ff2fae22,inset 0 0 70px #0007;pointer-events:none}
 .bj-head{position:absolute;top:8px;left:var(--edge);right:var(--edge);display:flex;justify-content:space-between;align-items:flex-start;z-index:3;pointer-events:none}
 .bj-head>*{pointer-events:auto}
-.bj-head>b{font:900 20px/1 var(--ng);letter-spacing:4px;color:#fff6fc;text-shadow:0 0 3px #fff,0 0 12px #ff2fae;pointer-events:none}
+.bj-head>b{font:900 16px/1 var(--ng);letter-spacing:4px;color:#6f6480;text-shadow:0 1px 0 #000;margin-top:7px;pointer-events:none}
 .bj-tools{display:flex;gap:8px}
 /* seats: 下家 right, 對家 top, 上家 left. Each: portrait + plate (bj-who), then the card zone toward the middle */
 .bj-seat{position:absolute;inset:0;pointer-events:none}
-.bj-who{position:absolute;display:flex;flex-direction:column;align-items:center;gap:4px;z-index:2}
+.bj-who{position:absolute;display:flex;flex-direction:column;align-items:center;gap:4px;z-index:2;width:var(--bj-pw)}
 .bj-pos3 .bj-who{left:var(--edge);top:58px}
 .bj-pos1 .bj-who{right:var(--edge);top:58px}
-.bj-pos2 .bj-who{right:calc(50% + 8px);top:6px;flex-direction:row}
+.bj-pos2 .bj-who{right:calc(50% + 8px);top:6px;flex-direction:row;width:auto}
 .bj-win{position:relative;width:80px;height:88px;border-radius:12px;overflow:hidden;background:linear-gradient(#31213e88,#100919);border:1px solid #8f629b66;flex-shrink:0}
 .bj-win:after{content:'';position:absolute;inset:auto 0 0;height:16px;background:linear-gradient(transparent,#100919cc);pointer-events:none}
 .bj-win img{position:absolute;top:0;left:0;width:100%;height:auto;pointer-events:none}
 .bj-win.bj-wide img{width:160%;left:-30%}
 .bj-pos2 .bj-win{width:56px;height:62px}
 .bj-on .bj-win{border-color:#ff8ad8;box-shadow:0 0 0 1px #ff2fae,0 0 16px #ff2fae77}
-.bj-plate{position:relative;min-width:84px;max-width:120px;padding:3px 8px 6px;background:#120a1ae6;border-radius:8px;box-shadow:inset 0 0 0 1px #4a4458;text-align:center;display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap}
+.bj-plate{position:relative;box-sizing:border-box;width:var(--bj-pw);height:26px;padding:0 6px 3px;background:#120a1ae6;border-radius:8px;box-shadow:inset 0 0 0 1px #4a4458;display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:nowrap}
 .bj-plate:after,#bj-me:after{content:'';position:absolute;left:10px;right:10px;bottom:2px;height:2px;border-radius:2px;background:#4a4458}
 .bj-on .bj-plate:after,#bj-me.bj-on:after{background:#ff8ad8;box-shadow:0 0 6px #ff2fae,0 0 12px #ff2fae}
-.bj-plate b{font:600 11px/15px var(--ui);max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bj-dtag{font:900 10px/1 var(--ng);font-style:normal;color:#fff6fc;padding:2px 4px 3px;border-radius:4px;background:#46132f;box-shadow:inset 0 0 0 1px #ff8ad8,0 0 8px #ff2fae88;text-shadow:0 0 5px #ff2fae}
-.bj-au{font:700 10px/1 var(--ng);font-style:normal;color:#7fe9ff;padding:2px 3px;border-radius:3px;box-shadow:inset 0 0 0 1px #7fe9ff77}
-.bj-clock{font:normal 15px/16px var(--led);font-style:normal;color:#ffc35a;margin-left:2px}
-.bj-clock.bj-low,.bj-cd.bj-low,#bj-sub i.bj-low{color:#ff4d5e}
+.bj-plate b,#bj-me b,.bj-splate b{flex:0 1 auto;min-width:0;font:600 11px/15px var(--ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bj-plate>em,#bj-me>em,.bj-splate>em{flex:none}
+/* the 莊 badge, one per seat, inside her hand's frame: 莊 + which of her deals, dot digits (review2 H1, M2) */
+.bj-dz{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font:900 10px/1 var(--ng);color:#fff6fc;padding:2px 5px 3px;border-radius:4px;background:#46132f;box-shadow:inset 0 0 0 1px #ff8ad8,0 0 8px #ff2fae88;text-shadow:0 0 5px #ff2fae}
+.bj-dz i{font:normal 12px/1 var(--led);font-style:normal;color:#ffc35a;text-shadow:none}
+/* 託管 rides on the plate's top edge: it never pushes the name or the portrait (M2) */
+.bj-au{position:absolute!important;top:-9px;left:6px;font:700 10px/1 var(--ng);font-style:normal;color:#7fe9ff;padding:2px 4px;border-radius:4px;background:#07050c;box-shadow:inset 0 0 0 1px #7fe9ff77}
+/* her clock: smaller dot digits with a small 秒, no box (points have a box): seconds never read as points (M1) */
+.bj-clock{font:normal 13px/16px var(--led);font-style:normal;color:#ffc35a;margin-left:1px;white-space:nowrap}
+.bj-clock:not(:empty):not(.bj-pz):after{content:'秒';font:500 10px var(--ui);color:#a899ba;margin-left:1px}
+.bj-clock.bj-low,#bj-sub i.bj-low{color:#ff4d5e}
 /* card zones */
 .bj-zone{position:absolute;display:flex;flex-direction:column;gap:3px;z-index:2}
-.bj-pos3 .bj-zone{left:calc(var(--edge) + 92px);top:64px;align-items:flex-start}
-.bj-pos1 .bj-zone{right:calc(var(--edge) + 92px);top:64px;align-items:flex-end}
+.bj-pos3 .bj-zone{left:calc(var(--edge) + var(--bj-pw) + 8px);top:70px;align-items:flex-start}
+.bj-pos1 .bj-zone{right:calc(var(--edge) + var(--bj-pw) + 8px);top:70px;align-items:flex-end}
+/* the dealer's hand: a thin pink frame around cards + 莊 badge + points, the same on all four seats, from the betting on (H4, review2 M1/M2) */
+.bj-dl .bj-out:empty{display:none}
+.bj-dl .bj-zone{margin-top:-5px;padding:4px 6px 2px;border-radius:8px;box-shadow:inset 0 0 0 1px #ff8ad8aa,0 0 10px #ff2fae33;background:#ff2fae0a}
+.bj-pos2.bj-dl .bj-zone{margin-top:0}
+.bj-dl .bj-cards:not(:has(.bj-c)){display:none}
+/* bottom seat (me as dealer, or seat 0 for a spectator): the frame wraps the side column too; the cards stay on the middle line */
+#bj-mine.bj-dl{--bj-sw:92px;padding:5px 6px 4px calc(var(--bj-sw) + 14px);transform:translateX(calc(-50% - (var(--bj-sw) + 8px) / 2));border-radius:10px;box-shadow:inset 0 0 0 1px #ff8ad8aa,0 0 10px #ff2fae33;background:#ff2fae0a}
+#bj-mine.bj-dl .bj-mside{right:auto;left:8px;bottom:5px;width:var(--bj-sw)}
+#bj-mine.bj-dl.bj-spc{padding-top:12px}   /* small cards: room for badge + points above */
+/* betting, no cards yet: the frame holds just the badge */
+#bj-mine.bj-dl:not(:has(.bj-c)){padding:4px 6px;transform:translateX(-50%)}
+#bj-mine.bj-dl:not(:has(.bj-c)) .bj-mside{position:static;width:auto}
 .bj-pos2 .bj-zone{left:calc(50% + 8px);top:6px;align-items:flex-start}
 .bj-cards{display:flex;min-height:calc(var(--bj-mw) * 1.42)}
 .bj-c{display:block;width:var(--bj-mw);margin-left:calc(var(--bj-mw) * -.38)}
@@ -51,8 +74,9 @@
 @keyframes bj-flip{from{transform:scaleX(0)}to{transform:none}}
 .bj-info{display:flex;align-items:center;gap:6px;min-height:18px;white-space:nowrap}
 .bj-pts{font:normal 15px/18px var(--led);color:#ffc35a;padding:0 5px;border-radius:4px;background:#0b0710cc;box-shadow:inset 0 0 0 1px #ffc35a44}
+.bj-pts u{text-decoration:none;color:#a899ba;font-size:.8em;margin-left:1px}
 .bj-pts.bj-over{color:#ff4d5e;box-shadow:inset 0 0 0 1px #ff4d5e66}
-.bj-bet{display:flex;align-items:center;gap:3px;font-size:10px;color:#a899ba}
+.bj-bet{display:flex;align-items:center;gap:3px;font-size:10px;color:#a899ba;padding:1px 5px;border-radius:4px;background:#0b0710cc;box-shadow:inset 0 0 0 1px #6a5f7a}
 .bj-bet small{font-size:10px}
 .bj-bet i{font:normal 13px var(--led);color:#ffc35a}
 .bj-bet s{text-decoration:none;font:700 10px/1 var(--ng);color:#7fe9ff;padding:2px 3px;border-radius:3px;box-shadow:inset 0 0 0 1px #7fe9ff88}
@@ -70,32 +94,54 @@
 #bj-prog{font:500 10px/1.3 var(--ui);color:#7fe9ff;letter-spacing:.06em}
 #bj-say{font:900 20px/1.1 var(--ng);letter-spacing:.14em;text-indent:.14em;color:#e9fbff;text-shadow:0 0 3px #fff,0 0 10px #14c8ff}
 #bj-mid.bj-midme #bj-say{color:#fff6fc;text-shadow:0 0 3px #fff,0 0 10px #ff2fae,0 0 20px #ff2fae}
+/* the hand's result: my own money, big (M6) */
+#bj-mid.bj-midres #bj-say{display:flex;align-items:center;gap:10px;text-indent:0;letter-spacing:0}
+#bj-say .bj-wl{font-size:14px;padding:4px 6px}
+.bj-rv{font:normal 32px/1 var(--led);color:#ffc35a;text-shadow:0 0 10px #ff8a0066;animation:bj-pop .3s ease-out both}
+.bj-rv.bj-neg{color:#ff4d5e;text-shadow:0 0 10px #ff2d4855}
+/* a spectator's own note (H5) */
+#bj-spec{font:700 10px/1 var(--ng);letter-spacing:.12em;color:#7fe9ff;padding:4px 9px 5px;border-radius:10px;box-shadow:inset 0 0 0 1px #7fe9ff88;background:#07131acc}
 #bj-sub{font:500 11px/1.4 var(--ui);color:#b9a8c8}
 #bj-sub i{font:normal 15px var(--led);font-style:normal;color:#ffc35a;margin:0 2px}
 /* me: plate bottom left, my cards in the middle, buttons bottom right */
-#bj-me{position:absolute;left:var(--edge);bottom:12px;max-width:170px;display:flex;align-items:center;flex-wrap:wrap;gap:3px 6px;padding:5px 10px 8px;background:#120a1ae6;border-radius:8px;box-shadow:inset 0 0 0 1px #4a4458;z-index:3}
+#bj-me{position:absolute;left:var(--edge);bottom:12px;box-sizing:border-box;width:150px;display:flex;align-items:center;flex-wrap:wrap;gap:3px 5px;padding:5px 10px 8px;background:#120a1ae6;border-radius:8px;box-shadow:inset 0 0 0 1px #4a4458;z-index:3}
 #bj-me:empty{display:none}
-#bj-me b{font:600 11px var(--ui);max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bj-bal{flex-basis:100%;font-size:10px;color:#a899ba;white-space:nowrap}
 .bj-bal i{font:normal 13px var(--led);font-style:normal;color:#ffc35a;margin-left:3px}
-#bj-mine{position:absolute;left:calc(var(--edge) + 182px);right:calc(var(--edge) + 270px);bottom:8px;display:flex;flex-direction:column-reverse;align-items:center;gap:3px;z-index:3}
-#bj-mine .bj-info,#bj-mine .bj-out{justify-content:center}
-#bj-btns{position:absolute;right:var(--edge);bottom:12px;display:flex;gap:6px;z-index:3}
-#bj-btns button{height:38px;padding:0 12px 1px;font-size:13px}
+#bj-mine{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:3}
+.bj-mside{position:absolute;right:calc(100% + 10px);bottom:0;display:flex;flex-direction:column;align-items:flex-end;gap:4px;white-space:nowrap}
+.bj-mside:empty{display:none}
+#bj-mine .bj-out{justify-content:flex-end;min-height:0}
+#bj-mine:not(.bj-spc) .bj-pts{font-size:24px;line-height:28px;padding:0 7px;border-radius:6px;box-shadow:inset 0 0 0 1px #ffc35a66}
+#bj-mine:not(.bj-spc) .bj-pts.bj-over{box-shadow:inset 0 0 0 1px #ff4d5e88}
+#bj-mine:not(.bj-spc) .bj-bet i{font-size:15px}
+.bj-splate{position:absolute;left:calc(100% + 10px);bottom:0;box-sizing:border-box;width:var(--bj-pw);height:26px;padding:0 6px 3px;display:flex;align-items:center;justify-content:center;gap:4px;background:#120a1ae6;border-radius:8px;box-shadow:inset 0 0 0 1px #4a4458}
+.bj-splate:after{content:'';position:absolute;left:10px;right:10px;bottom:2px;height:2px;border-radius:2px;background:#4a4458}
+.bj-splate.bj-on:after{background:#ff8ad8;box-shadow:0 0 6px #ff2fae,0 0 12px #ff2fae}
+#bj-btns{position:absolute;right:var(--edge);bottom:12px;display:flex;gap:12px;z-index:3}
+#bj-game #bj-btns button{height:48px;min-width:64px;padding:0 10px 1px;font-size:14px;border-radius:10px;line-height:1.15}
+#bj-btns #bj-stand{margin-left:10px}
 #bj-btns button i{display:block;font:normal 11px/1 var(--led);font-style:normal;color:#ffc35a;margin-top:2px;letter-spacing:0}
-#bj-btns button[data-bj-bet]{height:44px;min-width:70px;line-height:1.2}
+#bj-game #bj-btns button[data-bj-bet]{min-width:70px}
 /* 黑傑克／過五關 cut-in (once, no loop) */
 #bj-fx{position:absolute;inset:0;pointer-events:none;z-index:6}
-.bj-cut{position:absolute;left:0;right:0;top:calc(50% - 64px);height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:linear-gradient(90deg,transparent,#2a0a22ee 22%,#2a0a22ee 78%,transparent);border-top:2px solid #ff8ad8;border-bottom:2px solid #ff8ad8;box-shadow:0 0 18px #ff2fae66;animation:bj-cut 1.25s ease-out both}
-.bj-cut img{position:absolute;left:calc(50% - 240px);bottom:-2px;height:140px;width:auto;filter:drop-shadow(0 0 10px #ff2fae66)}
-.bj-cut b{font:900 40px/1 var(--ng);letter-spacing:.15em;text-indent:.15em;color:#fff6fc;text-shadow:0 0 4px #fff,0 0 14px #ff2fae,0 0 30px #ff2fae}
-.bj-cut span{font:600 12px var(--ui);color:#7fe9ff;letter-spacing:.1em}
+.bj-cut{position:absolute;left:calc(var(--edge) + var(--bj-pw) + 8px);right:calc(var(--edge) + var(--bj-pw) + 8px);top:calc(50% - 30px);height:92px;display:flex;align-items:center;justify-content:center;gap:14px;border-radius:12px;background:#1c0818;border:1px solid #ff8ad8;box-shadow:0 0 18px #ff2fae55,inset 0 0 14px #ff2fae33;animation:bj-cut 1.25s ease-out both}
+.bj-cut.bj-from1{flex-direction:row-reverse}
+#bj-game:has(.bj-cut) #bj-mid{visibility:hidden}   /* no half-covered title under the banner (L4) */
+.bj-cut img{align-self:flex-end;height:120px;width:auto;margin-bottom:-1px;filter:drop-shadow(0 0 10px #ff2fae66);animation:bj-cin .45s cubic-bezier(.2,.8,.3,1) both}
+.bj-from0 img{--fx:0px;--fy:44px}.bj-from1 img{--fx:44px;--fy:0px}.bj-from2 img{--fx:0px;--fy:-44px}.bj-from3 img{--fx:-44px;--fy:0px}
+@keyframes bj-cin{from{opacity:0;transform:translate(var(--fx),var(--fy))}to{opacity:1;transform:none}}
+.bj-cutt{display:flex;flex-direction:column;align-items:center;gap:4px}
+.bj-cutt em{font:900 15px/1 var(--ng);font-style:normal;letter-spacing:.1em;color:#fff6fc;text-shadow:0 0 6px #ff2fae}
+.bj-cut b{font:900 34px/1 var(--ng);letter-spacing:.12em;text-indent:.12em;color:#fff6fc;text-shadow:0 0 4px #fff,0 0 14px #ff2fae,0 0 30px #ff2fae}
+.bj-cut span{font:600 12px var(--ui);color:#7fe9ff;letter-spacing:.06em}
 @keyframes bj-cut{0%{opacity:0;transform:scaleY(.2)}14%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
 /* match over: the table steps out */
 #bj-game.bj-resOn :is(.bj-felt,.bj-head,#bj-seats,#bj-mid,#bj-fx,#bj-me,#bj-mine,#bj-btns){visibility:hidden}
 #bj-res{position:absolute;top:8px;bottom:8px;left:var(--edge);right:var(--edge);z-index:7;padding:10px 14px;display:flex;flex-direction:column;background:#110a1b;border:1px solid #b778a866;border-radius:13px;box-shadow:0 0 24px #000a;overflow:hidden}
 .bj-rh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-shrink:0;margin-bottom:6px}
-.bj-rh>div:last-child{display:flex;gap:8px;align-items:center}
+.bj-rh>div:last-child{display:flex;gap:12px;align-items:center}
+#bj-game .bj-rh button{height:44px;min-width:76px;padding:0 14px 1px;font-size:13px;border-radius:10px}
 .bj-rh small{font-size:10px;color:#7fe9ff;letter-spacing:2px}
 .bj-rh h2{font:900 18px var(--ng);letter-spacing:2px;margin:2px 0 0;color:#fff6fc;text-shadow:0 0 3px #fff,0 0 12px #ff2fae}
 .bj-hbal{font-size:10px;color:#ad94bd;white-space:nowrap}
@@ -112,6 +158,7 @@
 .bj-person .bj-win{width:34px;height:38px;border-radius:8px;grid-row:1 / span 2}
 .bj-person b{font:600 11px var(--ui);color:#fff6fc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:0}
 .bj-person b s{text-decoration:none;font:900 10px var(--ng);color:#ff8ad8;margin-left:4px;text-shadow:0 0 6px #ff2fae}
+.bj-person b:last-child{grid-row:1 / span 2}
 .bj-person small{font:10px var(--ui);color:#7fe9ff;min-height:12px;letter-spacing:0}
 .bj-rank{font:22px var(--led);color:#ffc35a;text-align:center}
 .bj-ostat{font-size:11px;color:#d8c8e3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -120,3 +167,6 @@
 .bj-row>strong{font:normal 17px var(--led);color:#ffc35a;text-align:right}
 .bj-row>strong.bj-neg{color:#ff4d5e}
 @media(prefers-reduced-motion:reduce){#bj-game *,#bj-game *:before,#bj-game *:after{animation-duration:.01s!important;transition:none!important}}
+/* history row (shell's 近期戰績): whole items only; what does not fit wraps onto a hidden second line, never cut mid-word (review M13) */
+#st-bankm .hs-p em:has(.bj-hs){flex:1;min-width:0;display:flex;flex-wrap:wrap;height:14px;align-items:center;overflow:hidden}
+.bj-hs{white-space:nowrap;line-height:14px}
