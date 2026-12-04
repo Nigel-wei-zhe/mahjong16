@@ -6,20 +6,29 @@
 import {score,classOf,legal} from './engine.mjs';
 import {PCT,EQR,BUCKETS,PF} from './tables.mjs';
 const S4=[0,1,2,3];
+// Post-flop knobs (tuned with simulate.mjs against the 算牌機器人 and the break-test bots; docs/holdem-oddsbot.md). Sizes are pot fractions
+// [low, high] (one random size per spot); vt* = equity vs the estimated range needed to bet for value, by 1 / 2 / 3 opponents.
+export const K={szD:[.33,.5],szW:[.6,.75],szT:[.33,.5],szWT:[.7,.9],szR:[.55,.9],vt:[.5,.58,.64],vtT:[.55,.62,.68],vtR:[.6,.64,.7],
+ slow:.22,semi:.32,air:.17,airR:.3,rb:.6,mw:[1,.45,.2],semiR:.1,rivM:.04,floorK:.78,floor:[.05,.15],bk:.5,
+ wide:[1.1,.95,.8],margin:[.03,.01,-.015],pfc:.05};
 // Character → play. agg: raise rather than call; risk: how light it calls and shoves; pat: how tight it starts; bluff: how often it bluffs;
 // whim: chance of an off move, bounded (never folds a strong hand, never calls an all-in with a weak one).
 export function profileFor(t={}){const agg=t.agg??1,risk=t.risk??1,pat=t.pat??1,bluff=t.bluff??1,whim=t.whim??0;
- return {agg,risk,pat,bluff,whim,wide:[1.25,1,.8][pat],raiseP:[.3,.5,.72][agg],margin:[.035,0,-.035][risk],shove:[.9,1,1.12][risk],bluffM:[.55,1,1.45][bluff],dev:[0,.035,.08][whim],
+ return {agg,risk,pat,bluff,whim,wide:K.wide[pat],raiseP:[.3,.5,.72][agg],margin:K.margin[risk],shove:[.9,1,1.12][risk],bluffM:[.55,1,1.45][bluff],dev:[0,.035,.08][whim],
   st:whim>=2?'隨性':pat>=2&&agg>=1?'緊兇':pat>=2?'穩守':agg>=2&&risk>=2?'狂攻':agg>=2?'鬆兇':bluff>=2?'愛詐唬':'均衡'}}
 /* ---------- the host's notes on each seat (host-only, never sent) ---------- */
-export function newNotes(){return S4.map(()=>({h:0,vp:0,pf:0,fb:0,ff:0,ag:0,pa:0,ai:0}))}
-export function noteHand(notes,h){
+// sb / sw: showdowns this seat reached after betting or raising after the flop, and how many of those hands were nothing (no pair with a
+// hole card): from the cards shown at showdown, which everyone sees. `holes` is read only for seats in h.res.show.
+export function newNotes(){return S4.map(()=>({h:0,vp:0,pf:0,fb:0,ff:0,ag:0,pa:0,ai:0,sb:0,sw:0}))}
+export function noteHand(notes,h,holes){
  for(const s of S4){if(!h.inH[s])continue;const n=notes[s],L=h.log.filter(e=>e.s===s&&e.a!=='sb'&&e.a!=='bb');n.h++;
   if(L.some(e=>e.st===0&&(e.a==='call'||e.a==='raise')))n.vp++;if(L.some(e=>e.st===0&&e.a==='raise'))n.pf++;if(L.some(e=>e.ai&&e.a!=='fold'))n.ai++;
-  for(const e of L){if(e.ow){n.fb++;if(e.a==='fold')n.ff++}if(e.st>0){n.pa++;if(e.a==='raise')n.ag++}}}}
-// rates with a light prior, so a few hands already move them
+  for(const e of L){if(e.ow){n.fb++;if(e.a==='fold')n.ff++}if(e.st>0){n.pa++;if(e.a==='raise')n.ag++}}
+  const shown=h.res&&!h.res.fold&&h.res.show.includes(s)&&!h.fold[s]&&holes&&holes[s]&&h.board.length===5;
+  if(shown&&L.some(e=>e.st>0&&e.a==='raise')){n.sb=(n.sb||0)+1;const b=h.board;if(madeClass(score([...holes[s],...b]),score(b),b,holes[s])===0)n.sw=(n.sw||0)+1}}}
+// rates with a light prior, so a few hands already move them. bl = share of the shown post-flop bets that were nothing.
 export function rates(n){n=n||{h:0,vp:0,pf:0,fb:0,ff:0,ag:0,pa:0,ai:0};
- return {vpip:(n.vp+.3*6)/(n.h+6),pfr:(n.pf+.18*6)/(n.h+6),ftb:(n.ff+.45*5)/(n.fb+5),af:(n.ag+.35*5)/(n.pa+5),air:(n.ai+.04*6)/(n.h+6)}}
+ return {vpip:(n.vp+.3*6)/(n.h+6),pfr:(n.pf+.18*6)/(n.h+6),ftb:(n.ff+.45*5)/(n.fb+5),af:(n.ag+.35*5)/(n.pa+5),air:(n.ai+.04*6)/(n.h+6),bl:((n.sw||0)+.25*3)/((n.sb||0)+3),sb:n.sb||0}}
 /* ---------- preflop helpers ---------- */
 const ramp=(p,x)=>p<=x?1:Math.max(0,1-(p-x)/(.25*x+.04));
 function eqVs(k,x){const e=EQR[k];x=Math.max(BUCKETS[0],Math.min(1,x));for(let i=1;i<BUCKETS.length;i++)if(x<=BUCKETS[i]){const t=(x-BUCKETS[i-1])/(BUCKETS[i]-BUCKETS[i-1]);return e[i-1]+(e[i]-e[i-1])*t}return e[e.length-1]}
@@ -37,7 +46,7 @@ function preRange(h,o,notes){
  if(last.a==='call'){const facedRaise=h.log.slice(0,h.log.indexOf(last)).some(e=>e.st===0&&e.a==='raise');return Math.min(1,Math.max(facedRaise?.25:.5,r.vpip*(facedRaise?.8:1)))}
  return 1}
 /* ---------- board reading ---------- */
-function draws(hole,board){
+export function draws(hole,board){
  if(board.length>=5||board.length<3)return 0;const all=[...hole,...board];let fd=0,sd=0;
  for(let s=0;s<4;s++){const n=all.filter(c=>(c&3)===s).length;if(n===4&&hole.some(c=>(c&3)===s))fd=1}
  let m=0;for(const c of all)m|=1<<(c>>2);const w=(m<<1)|((m>>12)&1);let hm=0;for(const c of hole)hm|=1<<((c>>2)+1);if(hole.some(c=>c>>2===12))hm|=1;
@@ -54,7 +63,7 @@ function rangeLists(h,seat,hole,board,notes){
  const combos=[];for(let a=0;a<52;a++){if(dead.has(a))continue;for(let b=a+1;b<52;b++){if(dead.has(b))continue;const k=classOf(a,b);let mc=0,dr=0;
   if(board.length){mc=madeClass(score([a,b,...board]),boardSc,board,[a,b]);dr=draws([a,b],board)}combos.push([a,b,PCT[k],mc,dr])}}
  return opp.map(o=>{const x=preRange(h,o,notes),r=rates(notes&&notes[o]),post=h.log.filter(e=>e.s===o&&e.st>0),bets=Math.min(2,post.filter(e=>e.a==='raise').length),calls=post.filter(e=>e.a==='call').length;
-  const bluffKeep=Math.max(.12,Math.min(.9,r.af*.8)),weakCall=Math.max(.2,Math.min(1,1.25-r.ftb*1.6));
+  const bkAf=Math.max(.12,Math.min(.9,r.af*K.bk)),bkSd=Math.max(.06,Math.min(.9,r.bl/(1.6*(1-r.bl)))),wS=r.sb/(r.sb+3),bluffKeep=bkAf*(1-wS)+bkSd*wS,weakCall=Math.max(.2,Math.min(1,1.25-r.ftb*1.6));
   const cum=new Float64Array(combos.length);let acc=0;
   for(let i=0;i<combos.length;i++){const c=combos[i];let w=ramp(c[2],x);
    if(w>0&&board.length){for(let b=0;b<bets;b++)w*=c[3]===2?1:c[4]?.65:c[3]===1?.45:bluffKeep;if(calls&&c[3]===0&&!c[4])w*=weakCall}
@@ -134,7 +143,7 @@ export function decide(v,P=profileFor(),rng=Math.random,iters=500){
    if(pct<=x*.3&&rng()<.85)return out(raiseTo(h.cur*(inPos?3:3.8)));
    if(pct>x&&pct<=x*1.6+.03&&rng()<.12*P.bluffM*Math.min(2.5,pv.ftb/.45))return out(raiseTo(h.cur*(inPos?3:3.8)));
    const impl=(eff>40&&((k/13|0)===k%13||((k/13|0)>k%13&&(k/13|0)-k%13<=2)))?.05:0;
-   return out(callOr(e>=need+P.margin-(inPos?.03:0)-impl+.02*behind))}
+   return out(callOr(e>=need+P.margin+K.pfc-(inPos?.03:0)-impl+.02*behind))}
   if(raises===2){
    if(pct<=Math.max(.012,x*.35))return out(raiseTo(h.cur*2.3));
    return out(callOr(e>=need+P.margin-.02+.02*behind&&eff>25))}
@@ -142,25 +151,32 @@ export function decide(v,P=profileFor(),rng=Math.random,iters=500){
   return out(callOr(e>=need+P.margin+.02*behind))}
  // after the flop
  const board=h.board,e=equity(h,s,hole,board,notes,iters,rng);eqHolder.e=e;
- const nOpp=opp.length,dr=draws(hole,board),river=h.street===3;
+ const nOpp=opp.length,dr=draws(hole,board),river=h.street===3,W=wet(board),ni=Math.min(3,nOpp)-1;
  const ftbs=opp.map(o=>rates(notes&&notes[o]).ftb),foldRate=ftbs.reduce((a,b)=>a+b,0)/Math.max(1,nOpp),station=Math.min(...ftbs)<.25;
- const fr=river?.55+rng()*.35:wet(board)?.6+rng()*.15:.33+rng()*.17;
+ // one size distribution per spot, for value and bluffs alike (the amount tells nothing): bigger where draws are around, so a draw has no
+ // price to call (a flush draw on the turn needs about 1 in 5; a ¾-pot bet asks 3 in 10)
+ const [s0,s1]=river?K.szR:W?(h.street===2?K.szWT:K.szW):(h.street===2?K.szT:K.szD),fr=s0+rng()*(s1-s0);
  const betTo=()=>raiseTo(Math.max(bb,R(pot*(fr+(P.agg-1)*.05),1)));eqHolder.size=()=>betTo().amt;
- const valueThr=[.5,.58,.64][Math.min(3,nOpp)-1]-(station?.05:0);
+ const valueThr=(river?K.vtR:h.street===2?K.vtT:K.vt)[ni]-(station?.05:0);
+ const fq=Math.pow(Math.max(.05,foldRate)/.45,1.6);
  if(L.check){
   if(!L.canRaise)return out({a:'check'});
-  if(e>=valueThr){const slow=e>.9&&!wet(board)&&rng()<.22;return out(!slow&&rng()<.72+.1*P.agg?betTo():{a:'check'})}
-  let bp=.17*P.bluffM*Math.pow(Math.max(.05,foldRate)/.45,1.6)*[1,1,.45,.2][Math.min(3,nOpp)];
-  if(dr&&!river)bp*=1.9;else if(e>=.3)bp*=.3;
+  if(e>=valueThr){const slow=e>.88&&!W&&!river&&rng()<K.slow;return out(!slow&&rng()<.72+.1*P.agg?betTo():{a:'check'})}
+  let bp=0;
+  if(river){   // river: bluff only with hands that cannot win a showdown, about as often as makes a call break even for this size
+   if(e<K.airR){const sz=fr+(P.agg-1)*.05;bp=K.rb*sz/(1+sz)*P.bluffM*Math.min(1.6,fq)*K.mw[ni]}}
+  else if(dr)bp=K.semi*P.bluffM*Math.min(2.5,fq)*K.mw[ni];
+  else if(e<.3)bp=K.air*P.bluffM*Math.min(2.5,fq)*K.mw[ni];
   return out(rng()<Math.min(.95,bp)?betTo():{a:'check'})}
  const need=callPrice(h,s,owe),allinCall=owe>=h.stack[s],impl=dr&&!river&&!allinCall?.05:0;
- const thr=need+P.margin-impl;
+ const pot0=pot-h.bet.reduce((a,b)=>a+b,0),size=h.cur/Math.max(bb,pot0);
+ const thr=need+P.margin-impl+(river?K.rivM*Math.min(1.5,size):0);
  if(L.canRaise&&e>=Math.max(.74,valueThr+.16)&&rng()<P.raiseP)return out(raiseTo(h.cur+(pot+owe)*.8));
- if(L.canRaise&&dr&&!river&&rng()<.1*P.bluffM*Math.min(2,foldRate/.45))return out(raiseTo(h.cur+(pot+owe)*.8));
+ if(L.canRaise&&dr&&!river&&rng()<K.semiR*P.bluffM*Math.min(2,foldRate/.45))return out(raiseTo(h.cur+(pot+owe)*.8));
  if(e>=thr)return out({a:'call'});
  // floor of defence: some bluff-catching against bets that come often
  const bettor=h.aggr>=0?rates(notes&&notes[h.aggr]):null;
- if(!allinCall&&e>=need*.78&&rng()<(bettor&&bettor.af>.5?.45:.18))return out({a:'call'});
+ if(!allinCall&&e>=need*K.floorK&&rng()<(bettor&&bettor.af>.5?K.floor[1]:K.floor[0]))return out({a:'call'});
  return out(passive())}
 // An off move now and then (whim), bounded so it never folds a strong hand or calls off with a weak one.
 function finish(x,v,P,rng,L,eh){

@@ -51,8 +51,14 @@ export function startName(a,b){const ra=a>>2,rb=b>>2,h=Math.max(ra,rb),l=Math.mi
  return '雜牌'}
 
 /* ---------- blinds ---------- */
+// Two tourney paces (G.hdPace, chosen in the room settings): 0 快速 = 1,000 chips, 25/50, a level every 5 hands (the original, and what a
+// save or a host without the field plays); 1 標準 = 1,500 chips, 10/20, a level every 6 hands (75 big blinds deep at the start).
 export const LEVELS=[[25,50],[50,100],[75,150],[100,200],[150,300],[200,400],[300,600],[500,1000]];
-export const levelOf=hand=>Math.min(LEVELS.length-1,Math.floor(hand/5));
+export const LEVELS_STD=[[10,20],[15,30],[25,50],[40,80],[60,120],[100,200],[150,300],[250,500],[400,800],[600,1200],[1000,2000]];
+export const PACES=[{lv:LEVELS,per:5,chips:1000},{lv:LEVELS_STD,per:6,chips:1500}];
+export const paceOf=p=>PACES[p===1?1:0];
+export const levelOf=(hand,pace)=>{const P=paceOf(pace);return Math.min(P.lv.length-1,Math.floor(hand/P.per))};
+export const blindsAt=(hand,pace)=>paceOf(pace).lv[levelOf(hand,pace)];
 export function shuffled(rng=Math.random){const d=Array.from({length:52},(_,i)=>i);for(let i=51;i>0;i--){const j=rng()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}return d}
 
 /* ---------- one hand: betting state machine ----------
@@ -172,7 +178,7 @@ export const PRIZE=fee=>[0,2*fee,0,-fee,-fee];   // by place (index 1..4)
 /* ---------- what one seat may see (whitelist; unknown fields never leave the host) ----------
    No deck, no board card still to come (only h.board, the dealt ones), no other hole cards unless they reached a showdown or an all-in run-out
    (h.show); folded hands are never shown. Host-only fields (bot clock, opponent notes) are not in the list. */
-const KEEP=['st','game','v','ev','gid','seats','nm','cfg','score','bk','chs','lchs','rdy','pz','sub','co','hand','ph','stat','hdChips','hdBtn','hdPlace','hdDeadline','hdNextAt','hdTop','hdLv','hdFast','hdOver','hdRoster','hdD','hdEsc'];
+const KEEP=['st','game','v','ev','gid','seats','nm','cfg','score','bk','chs','lchs','rdy','pz','sub','co','hand','ph','stat','hdChips','hdBtn','hdPlace','hdDeadline','hdNextAt','hdTop','hdLv','hdFast','hdOver','hdRoster','hdD','hdEsc','hdPace'];
 // the hand object field by field (nested objects too): a private field added to h, res, the log or a pot later stays on the host
 const HKEEP=['btn','sbS','bbS','sb','bb','stack','bet','tot','fold','allin','inH','street','turn','cur','minR','full','acted','fullAt','facedAt','stepAt','n','board','show','phase','raises','aggr','start','refund'];
 const pickOf=(o,keys)=>{if(!o||typeof o!=='object')return o??null;const r={};for(const k of keys)if(o[k]!==undefined)r[k]=JSON.parse(JSON.stringify(o[k]));return r};

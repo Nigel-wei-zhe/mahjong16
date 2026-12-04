@@ -1,4 +1,4 @@
-import {RANKS,label,score,handName,startName,newHand,legal,apply,dealStreet,showdown,pots,chipsAfter,levelOf,LEVELS,bustOrder,PRIZE,nextButton,redact as privateView} from './engine.mjs';
+import {RANKS,label,score,handName,startName,newHand,legal,apply,dealStreet,showdown,pots,chipsAfter,levelOf,paceOf,blindsAt,bustOrder,PRIZE,nextButton,redact as privateView} from './engine.mjs';
 import {profileFor,decide,newNotes,noteHand} from './ai.mjs';
 import {cardFace} from '../c13/cards.mjs';
 import {MEASURED} from './stats.mjs';
@@ -9,8 +9,10 @@ const ai=TRAIT.map((t,i)=>({...profileFor(t),g:MEASURED[i].grade}));
 GAME_AI.holdem={name:'德州撲克',ai,stat:MEASURED.map(x=>[x.vpip,+(100-x.sdw).toFixed(1)]),lab:['入池率','攤牌輸率'],styd:{
  均衡:'照牌力和位置打，該下注就下注，該放就放。',緊兇:'起手挑得嚴，可是一進場就積極加注，偶爾演一手詐唬。',穩守:'只玩好牌，很少詐唬，被大注推就收手。',
  狂攻:'很多手都想玩，加注、全下都不手軟。',鬆兇:'常常進場，喜歡主動下注搶底池。',愛詐唬:'牌不好也敢下注演戲，讓人猜不透。',隨性:'偶爾不照最好的打，讓牌局多一點變數。'}};
-// room rules: mode 0 淘汰賽 / 1 現金桌 (numbers: the shell stores every option as a number)
-function rules(c){const p=(k,list,d)=>list.includes(+c?.[k])?+c[k]:d;return{mode:p('mode',[0,1],0),fee:p('fee',[500,1000,2000],500),b:p('b',[20,50,100],20),r:p('r',[10,20,30],20),s:p('s',[15,20,30],20)}}
+// room rules: mode 0 淘汰賽 / 1 現金桌; pace (tourney) 1 標準 (1,500 chips, 10/20, a level every 6 hands) / 0 快速 (1,000, 25/50, every 5).
+// The numbers: the shell stores every option as a number. A match plays the pace kept in G.hdPace (set at its start; missing = 快速, so an
+// old save or an old host's table keeps the old blinds).
+function rules(c){const p=(k,list,d)=>list.includes(+c?.[k])?+c[k]:d;return{mode:p('mode',[0,1],0),pace:p('pace',[0,1],1),fee:p('fee',[500,1000,2000],500),b:p('b',[20,50,100],20),r:p('r',[10,20,30],20),s:p('s',[15,20,30],20)}}
 const cash=()=>cfg().mode===1;
 function quick(){return(typeof SPEED!=='undefined'&&SPEED>50)||AUTO||!!G.hdFast}
 function calm(){return typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches}
@@ -37,7 +39,7 @@ function deal(){
  const c=cfg(),cs=c.mode===1;
  if(cs)for(const s of ids)if(G.hdChips[s]<=0){G.hdChips[s]=100*c.b;G.hdTop[s]=G.hand}   // empty stack: topped back up to 100 big blinds
  const alive=s=>G.hdChips[s]>0;G.hdBtn=G.hand===0?(alive(G.hdBtn)?G.hdBtn:nextAlive(G.hdBtn,alive)):nextButton(G.hdChips,G.hdBtn,G.hdBB);   // heads-up begins: last big blind does not pay it twice
- const [sb,bb]=cs?[c.b/2,c.b]:LEVELS[levelOf(G.hand)];G.hdLv=cs?-1:levelOf(G.hand);
+ const [sb,bb]=cs?[c.b/2,c.b]:blindsAt(G.hand,G.hdPace);G.hdLv=cs?-1:levelOf(G.hand,G.hdPace);
  const {h,holes,deck}=newHand({chips:G.hdChips,btn:G.hdBtn,sb,bb});
  G.hdH=h;G.hdHole=holes;G.hdDeck=deck;G.hdBB=h.bbS;G.hdD=null;G.ph='play';G.rdy=[0,0,0,0];G.hdNextAt=0;G.res=null;
  turnStart(quick()?0:900);if(!autoSteps())bump({s:G.hdBtn,t:'hd:deal'})}
@@ -53,7 +55,7 @@ function move(s,a,amt){const h=G.hdH;if(G.st!=='play'||G.ph!=='play'||!h)return 
  const wasRun=h.phase==='run';G.hdRunAt=0;if(h.phase==='bet')turnStart();   // same street, next seat (a new street restarts the clock in autoSteps)
  const ai=a!=='fold'&&h.last[s]&&h.last[s].ai;if(!autoSteps())bump({s,t:ai?'hd:allin':h.street!==st0||wasRun?'hd:street':'hd:act'});return true}
 function handEnd(){
- const h=G.hdH,res=h.res,c=cfg(),cs=c.mode===1,after=chipsAfter(h);noteHand(G.hdOpp,h);
+ const h=G.hdH,res=h.res,c=cfg(),cs=c.mode===1,after=chipsAfter(h);noteHand(G.hdOpp,h,G.hdHole);   // hole cards: only the ones shown at showdown are read
  const pot=h.tot.reduce((a,b)=>a+b,0);
  for(const s of ids){if(!h.inH[s])continue;const st=G.stat[s];if(res.w.includes(s)){st[0]++;st[1]=Math.max(st[1],res.won[s])}if(h.log.some(e=>e.s===s&&e.ai&&e.a!=='fold'))st[2]++}   // st[1]: the most she collected in one hand
  if(cs){settle(res.d);G.hdD=res.d;if(G.hand+1>=c.r)G.hdOver=1}
@@ -83,17 +85,18 @@ function finishFast(){
   const s=h.turn,m=decide({seat:s,hole:G.hdHole[s],h,notes:G.hdOpp},ai[chr(s)],Math.random,150);if(!m||!move(s,m.a,m.amt))move(s,legal(h,s).check?'check':'fold')}}
 const ACTS=['fold','check','call','raise'];
 Object.assign(B,{
- cfg0:{mode:0,fee:500,b:20,r:20,s:20},cfgKey:'holdemCfg',loadCfg(){try{return rules(JSON.parse(localStorage.getItem('holdemCfg')||'null'))}catch{return rules()}},cfgFix(c){Object.assign(c,rules(c))},
- cfgPill:c=>c.mode===1?`<span>現金桌</span><i>·</i><span>盲注</span><b>${c.b/2}/${c.b}</b><i>·</i><b>${c.r}</b><span>手</span><i>·</i><b>${c.s}</b><span>秒</span>`
-  :`<span>淘汰賽</span><i>·</i><span>進場</span><b>${money(c.fee)}</b><i>·</i><b>${c.s}</b><span>秒</span>`,
+ cfg0:{mode:0,pace:1,fee:500,b:20,r:20,s:20},cfgKey:'holdemCfg',loadCfg(){try{return rules(JSON.parse(localStorage.getItem('holdemCfg')||'null'))}catch{return rules()}},cfgFix(c){Object.assign(c,rules(c))},
+ // short: a network room's code and 邀請 share the 755-wide top bar (the labels 盲注 / 進場 dropped; the numbers say it)
+ cfgPill:c=>c.mode===1?`<span>現金桌</span><i>·</i><b>${c.b/2}/${c.b}</b><i>·</i><b>${c.r}</b><span>手</span><i>·</i><b>${c.s}</b><span>秒</span>`
+  :`<span>淘汰賽</span><i>·</i><span>${c.pace===0?'快速':'標準'}</span><i>·</i><b>${money(c.fee)}</b><i>·</i><b>${c.s}</b><span>秒</span>`,
  cfgSheet:()=>{const c=cfg();return `<div class="opt"><span>賽制</span>${seg('mode',[[0,'淘汰賽','打到剩一人'],[1,'現金桌','籌碼就是錢']])}</div>`+
   (c.mode===1?`<div class="opt"><span>盲注</span>${seg('b',[[20,'小玩','10/20'],[50,'中注','25/50'],[100,'豪賭','50/100']])}</div><div class="opt"><span>手數</span>${seg('r',[[10,'快打','10 手'],[20,'標準','20 手'],[30,'續攤','30 手']])}</div>`
-   :`<div class="opt"><span>進場費</span>${seg('fee',[[500,'小玩','$500'],[1000,'中注','$1,000'],[2000,'豪賭','$2,000']])}</div>`)+
+   :`<div class="opt"><span>節奏</span>${seg('pace',[[1,'標準','1,500 籌碼'],[0,'快速','1,000 籌碼']])}</div><div class="opt"><span>進場費</span>${seg('fee',[[500,'小玩','$500'],[1000,'中注','$1,000'],[2000,'豪賭','$2,000']])}</div>`)+
   `<div class="opt"><span>出牌</span>${seg('s',[[15,'快手','15 秒'],[20,'標準','20 秒'],[30,'悠閒','30 秒']])}</div>`},
  buyIn:c=>(c.mode===1?200*c.b:c.fee),
  // The public presence of an old claude.ai room cannot keep hole cards private.
  newGame(){if(R&&!R.setG){G.st='lobby';flashMsg('德州撲克需要私密連線，請使用網路或 TURN 包廂。',true);bump();return}
-  const c=cfg();G.hand=0;G.stat=ids.map(()=>[0,0,0]);G.hdChips=ids.map(()=>c.mode===1?100*c.b:1000);G.hdPlace=[0,0,0,0];G.hdTop=[-1,-1,-1,-1];
+  const c=cfg();G.hand=0;G.stat=ids.map(()=>[0,0,0]);G.hdPace=c.mode===1?0:c.pace;G.hdChips=ids.map(()=>c.mode===1?100*c.b:paceOf(G.hdPace).chips);G.hdPlace=[0,0,0,0];G.hdTop=[-1,-1,-1,-1];
   G.hdBtn=Math.random()*4|0;G.hdOpp=newNotes();G.hdOver=0;G.hdFast=0;G.hdRunAt=0;G.hdBB=-1;G.hdPaid=[0,0,0,0];G.hdEsc=[0,0,0,0];G.hdGrant='';
   G.hdRoster=c.mode===1?null:G.seats.slice();deal()},   // the tourney's four entrants, fixed for the whole match
  // a bet: {t:'bet',gid,hand,at,a,amt} (at = the hand's action count; not `n`, which the shell's transport uses for its own message number).
@@ -130,11 +133,11 @@ Object.assign(B,{
  redactPresence(p,sender,recipient){if(sender===recipient||p?.a?.t!=='bet')return p;const c={...p};delete c.a;return c},
  handKey:()=>(G.gid||'x')+':holdem:'+G.hand,
  delta:()=>G.ph==='end'&&G.hdD?G.hdD:null,   // what this hand settled: cash — every hand; tourney — the places that became final
- histCfg:c=>[c.mode,c.mode===1?c.b:c.fee,c.r,c.s],
+ histCfg:c=>[c.mode,c.mode===1?c.b:c.fee,c.r,c.s,c.mode===1?0:(G.hdPace===1?1:0)],   // [4] the pace this match played (no G.hdPace = an old host: 快速); rows saved before it have none
  histStats:s=>[...(G.stat?.[s]||[0,0,0]).slice(0,3),cash()?G.hand+1:(G.hdEsc?.[s]?4:G.hdPlace?.[s]||0)],
  histRow:e=>{const c=e.c||[],st=e.s||[];if(c[0]===0&&st[3]>=1&&st[3]<=4)e.n=st[3];   // tourney: the badge is the finishing place (the shell ranks by money: 3rd and 4th tie)
   const big=c[0]===1?money(st[1]||0):(st[1]||0).toLocaleString('en-US');
-  return {rule:c[0]===1?`現金桌・盲注 ${(c[1]||20)/2}/${c[1]||20}・${st[3]||c[2]||20} 手`:`淘汰賽・進場 ${money(c[1]||500)}・第 ${st[3]||e.n||0} 名`,
+  return {rule:c[0]===1?`現金桌・盲注 ${(c[1]||20)/2}/${c[1]||20}・${st[3]||c[2]||20} 手`:`淘汰賽・${c[4]===1?'標準 ':c[4]===0?'快速 ':'進場 '}${money(c[1]||500)}・第 ${st[3]||e.n||0} 名`,
    stats:`贏<b>${st[0]||0}</b>手・最大一手<b>${big}</b>`}},   // the history row is narrow: all-ins stay on the match-over screen
  render:renderHd,frame:frameHd
 });
@@ -186,7 +189,7 @@ function potHTML(){const h=H();if(!h)return'';const tot=potTotal(h);
  return `<span>底池 <i>${fmtc(tot)}</i></span>`}
 function lvHTML(){const h=H();if(!h)return'';const c=cfg();
  if(c.mode===1)return `<span>盲注 <i>${fmtc(h.sb)}/${fmtc(h.bb)}</i>・第 <i>${G.hand+1}</i>／${c.r} 手</span>`;
- const lv=levelOf(G.hand),left=5-G.hand%5;return `<span>盲注 <i>${h.sb}/${h.bb}</i></span><span>第 <i>${lv+1}</i> 級・${lv>=LEVELS.length-1?'盲注到頂':`再 <i>${left}</i> 手升盲`}</span>`}
+ const P=paceOf(G.hdPace),lv=levelOf(G.hand,G.hdPace),left=P.per-G.hand%P.per;return `<span>盲注 <i>${h.sb}/${h.bb}</i></span><span>第 <i>${lv+1}</i> 級・${lv>=P.lv.length-1?'盲注到頂':`再 <i>${left}</i> 手升盲`}</span>`}
 function tipText(me,h){
  if(me<0||!h)return'';if(out(me))return '你出局了，留下來看結果';const hole=shownHole(me);if(!hole||!h.inH[me])return'';
  if(h.fold[me])return '已棄牌，等下一手';
@@ -201,7 +204,7 @@ function renderHd(){
  $('hd-res').hidden=!over;el.classList.toggle('hd-resOn',over);if(over)renderRes();
  // the match is over: 託管 ends with it, so the shell counts this player again when everyone presses 再來一場 (it skips seats on 託管)
  if(over&&R&&myAuto&&me>=0&&ui.autoOff!==G.gid){ui.autoOff=G.gid;setTimeout(()=>{if(G.st==='over'&&myAuto)$('auto').click()},0)}
- const c=cfg();$('hd-info').textContent=c.mode===1?`現金桌・盲注 ${fmtc(c.b/2)}/${fmtc(c.b)}`:`淘汰賽・進場 ${money(c.fee)}`;
+ const c=cfg();$('hd-info').textContent=c.mode===1?`現金桌・盲注 ${fmtc(c.b/2)}/${fmtc(c.b)}`:`淘汰賽・${G.hdPace===1?'標準':'快速'}・進場 ${money(c.fee)}`;
  $('hd-auto').textContent=myAuto?'取消託管':'託管';$('hd-fin').hidden=!(G.hdFast&&G.st==='play'&&me>=0);
  put('hd-seats',seats());
  const bh=boardHTML();put('hd-board',bh);ui.boardShown=h?h.board.length:0;
