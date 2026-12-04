@@ -170,8 +170,10 @@ const SENT={hit:'要牌',stand:'停牌',dbl:'加倍'};
 // a move sent and not yet in the host's state (a guest; the host's own moves land at once): the middle says what is on its way (review M4)
 function sending(){const{turn}=myView();return turn&&(pending||!!(ui.want&&wanted()))}
 // the result: my own money is the biggest thing on the table, with the green / red / grey tube; 本局結算 is the small line above (review M6)
+// review2 M7: with its subject (你, or 你當莊: the dealer's net for the hand), so it never reads as the table's or the dealer's; the money is said
+// here only, my hand at the bottom keeps just its tag
 function myResult(me){const d=(G.bjD?.[me]||0)*cfg().b,k=d>0?'w':d<0?'l':'p';
- return `<em class="bj-wl bj-wl-${k}">${d>0?'勝':d<0?'負':'和'}</em><strong class="bj-rv${d<0?' bj-neg':''}">${d===0?'±0':fmt(d)}</strong>`}
+ return `<span class="bj-rwho">${me===G.bjDealer?'你當莊':'你'}</span><em class="bj-wl bj-wl-${k}">${d>0?'勝':d<0?'負':'和'}</em><strong class="bj-rv${d<0?' bj-neg':''}">${d===0?'±0':fmt(d)}</strong>`}
 function status(me){const D=G.bjDealer,P=G.pz;
  if(G.st!=='play')return['',''];
  if(P)return['牌局暫停',''];
@@ -195,16 +197,18 @@ function renderBJ(){
  put('bj-prog',G.st!=='play'?'':`第 ${h+1}／${total()} 局${endUp?(G.bjDbj?'・莊家黑傑克':'・本局結算'):''}`);
  const spec=me<0&&G.st==='play';$('bj-spec').hidden=!spec;   // the spectator's own note: in the middle, never in somebody else's plate (review H5)
  const[say,sub]=status(me);put('bj-say',say);put('bj-sub',sub);
- $('bj-mid').classList.toggle('bj-midme',say==='輪到你'||say==='下注');$('bj-mid').classList.toggle('bj-midres',endUp&&me>=0&&!!G.bjD);
+ $('bj-mid').classList.toggle('bj-midme',say==='下注');$('bj-mid').classList.toggle('bj-midturn',say==='輪到你');   // my turn: the lit buttons are the brightest thing, the words step down (review2 M4)$('bj-mid').classList.toggle('bj-midres',endUp&&me>=0&&!!G.bjD);
  put('bj-seats',seats());
  // me. A spectator (not seated: joined mid-match) sees seat 0 where her own seat would be: small cards, seat 0's own small plate beside them,
  // no plate bottom left and no buttons (review M1, H5)
  const betNow=G.st==='play'&&G.ph==='play'&&G.bjPh==='bet'&&me>=0&&me!==D&&!G.bjBets[me];
- put('bj-me',me<0?'':`${plateHTML(me,'bj-clockme')}<span class="bj-bal">餘額 <i>${money(G.bk?.[meId()]??W.bal)}</i></span>`);
+ // my plate: the face of the one I play as (the same art the 黑傑克／過五關 banner brings in for me, review2 M9), name + clock, balance
+ const face=me<0?'':window.AVATARS?.[chr(me)]?.a;
+ put('bj-me',me<0?'':`<span class="bj-mface">${face?`<img alt="${esc(BOTS[chr(me)]||'')}" src="${face}" draggable="false">`:''}</span><div class="bj-mtxt"><div class="bj-ml1">${plateHTML(me,'bj-clockme')}</div><span class="bj-bal">餘額 <i>${money(G.bk?.[meId()]??W.bal)}</i></span></div>`);
  $('bj-me').classList.toggle('bj-on',!!turn||betNow);
  // my hand sits on the table's middle line, under the felt's rim; points / bet / result stand to its left (review M5, L7)
  const sx=spec?0:me,x=G.st==='play'&&sx>=0?parts(sx):null,on0=spec&&G.ph==='play'&&G.bjPh==='act'&&G.bjTurn===0;
- put('bj-mine',!x?'':`<div class="bj-cards${spec?'':' bj-big'}">${cardsHTML(sx,!spec)}</div><div class="bj-mside">${x.dz}${x.pts}${x.bt}${x.o||x.amt?`<div class="bj-out">${x.o}${x.amt}</div>`:''}</div>`+
+ put('bj-mine',!x?'':`<div class="bj-cards${spec?'':' bj-big'}">${cardsHTML(sx,!spec)}</div><div class="bj-mside">${x.dz}${x.pts}${x.bt}${x.o||(spec&&x.amt)?`<div class="bj-out">${x.o}${spec?x.amt:''}</div>`:''}</div>`+
   (spec?`<div class="bj-splate${on0?' bj-on':''}">${plateHTML(0,'bj-clock0')}</div>`:''));
  $('bj-mine').classList.toggle('bj-dl',sx===D);$('bj-mine').classList.toggle('bj-spc',spec);
  if(G.ph==='end'&&settled()&&ui.endKey!==key){ui.endKey=key;ui.endSeen=Date.now()}   // the result is on screen from now (a tap may skip it 0.5 s later)
@@ -214,8 +218,8 @@ function renderBJ(){
  if(me>=0&&G.st==='play'&&G.ph==='play'){
   if(G.bjPh==='bet'&&me!==D){const cb=canBet();bh=BETS.map(x=>`<button data-bj-bet="${x}" ${cb?'':'disabled'}>${x} 底<i>${money(x*b)}</i></button>`).join('')}
   else if(G.bjPh==='act'&&me!==D&&!G.bjDone[me]){const ok=canAct()&&!!L&&settled();
-   bh=`<button id="bj-dbl" ${ok&&L.dbl?'':'disabled'}>加倍<i>+${money((G.bjBets[me]||1)*b)}</i></button><button id="bj-stand" ${ok?'':'disabled'}>停牌</button><button id="bj-hit" ${ok?'':'disabled'}>要牌</button>`}}
- put('bj-btns',bh);
+   bh=`<button id="bj-dbl" ${ok&&L.dbl?'':'disabled'}>加倍<i>+${money((G.bjBets[me]||1)*b)}</i></button><span class="bj-pair"><button id="bj-stand" ${ok?'':'disabled'}>停牌</button><button id="bj-hit" ${ok?'':'disabled'}>要牌</button></span>`}}
+ put('bj-btns',bh);$('bj-btns').classList.toggle('bj-act',bh.includes('bj-dbl'));
  for(let s=0;s<4;s++)ui.seen[s]=(G.bjHands?.[s]||[]).length;
  frameBJ()}
 // Sounds and the cut-ins follow the host's events (G.ev); a tab that missed events just draws the latest state.
