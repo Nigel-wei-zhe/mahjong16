@@ -598,7 +598,7 @@ input::placeholder{color:#f3e9d255;letter-spacing:2px;font-size:15px}
 #prof .pfgo:disabled{opacity:.45;cursor:default}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&display=swap&text=%E5%90%83%E7%A2%B0%E6%A7%93%E8%83%A1%E8%87%AA%E6%91%B8%E6%B5%81%E5%B1%80%E4%B8%80%E5%9C%88%E5%B0%87%E7%B5%90%E6%9D%9F%E5%86%A0%E8%BB%8D%E5%A2%8A%E5%BA%95%E9%80%A3%E8%8E%8A%E7%89%8C%E5%8F%B0%E6%B4%97%E7%99%BC%E8%A3%9C%E8%8A%B1" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=DotGothic16&family=Noto+Sans+TC:wght@500;700&family=Noto+Serif+TC:wght@600&family=Hachi+Maru+Pop&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=DotGothic16&family=Noto+Sans+TC:wght@500;700&family=Noto+Serif+TC:wght@600&display=swap" media="print" onload="this.media='all'">
 <link rel="preload" href="avatars.js" as="script"><link rel="preload" href="voices.js" as="script">
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 <style>
@@ -1807,7 +1807,7 @@ setTimeout(function(){var m=document.getElementById('bootSlow'),b=document.getEl
     <div class="st-meta"><span>版本 <b class="verv">dev</b></span><span class="st-web"><a href="https://mahjong.nigel-lee.com/" target="_blank" rel="noopener">mahjong.nigel-lee.com</a><button class="st-sh" id="st-share" aria-label="分享網站"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M6 11H5v9h14v-9h-1"/></svg></button><em id="st-shm"></em></span></div>
     <div class="st-cr"><div><b>製作人</b><span>Nigel Lee</span></div><div><b>企劃</b><span>Nigel Lee</span></div><div><b>美術指導</b><span>Nigel Lee</span></div><div><b>聲線設計</b><span>Nigel Lee</span></div><div><b>劇本</b><span>Nigel Lee、Claude Opus</span></div><div><b>程式</b><span>Claude Opus<small>Anthropic</small>、Codex<small>OpenAI</small></span></div><div><b>UI 設計</b><span>Codex<small>OpenAI</small></span></div></div>
     <h3>素材授權</h3>
-    <div class="st-lic"><p><i>牌面</i>Cangjie6 等（維基共享資源）・CC BY-SA 4.0</p><p><i>語音</i>AI 合成・VoxCPM2（OpenBMB，Apache 2.0）</p><p><i>字型</i>Zen Maru Gothic・Noto Sans TC・Noto Serif TC<br>DotGothic16・Hachi Maru Pop・LXGW WenKai TC<br>SIL OFL 1.1</p><p><i>圖示</i>Noto Emoji（Google，Apache 2.0）</p><p><i>程式庫</i>three.js・PeerJS（MIT）</p></div>
+    <div class="st-lic"><p><i>牌面</i>Cangjie6 等（維基共享資源）・CC BY-SA 4.0</p><p><i>語音</i>AI 合成・VoxCPM2（OpenBMB，Apache 2.0）</p><p><i>字型</i>Zen Maru Gothic・Noto Sans TC・Noto Serif TC<br>DotGothic16・LXGW WenKai TC<br>SIL OFL 1.1</p><p><i>圖示</i>Noto Emoji（Google，Apache 2.0）</p><p><i>程式庫</i>three.js・PeerJS（MIT）</p></div>
     <h3>聲明</h3>
     <p class="st-note">本作為免費網頁遊戲。遊戲中的金錢是虛擬點數，<br>不能儲值或兌換，不涉及真實金錢輸贏。<br>角色、店家與故事均為虛構，角色皆為成年人。</p>
     <p class="st-cp">© 2026 Nigel Lee. All rights reserved.<br>上列素材依各自授權條款使用。</p>
@@ -2736,7 +2736,7 @@ function kvBuild(){
   kv.onclick=e=>{const ib=e.target.closest('.kvi');if(ib){openProf(+ib.dataset.c);return}const g=e.target.closest('.g');if(g){kvFront(g);setTimeout(()=>kvSay(g,true),700);try{sfx('pick')}catch(_){}}};
   clearTimeout(kvT);kvT=setTimeout(kvCycle,2400)}
 function kvFront(g){const n=$('kv').querySelectorAll('.g').length,i=+g.dataset.i;kvTarget=-i*2*Math.PI/n}
-{let last=performance.now(),vis=false;const tick=now=>{requestAnimationFrame(tick);const dt=Math.min(50,now-last);last=now;const kv=$('kv');vis=pzOn;if(!kv||!vis)return;   // #kv is only on screen on the pause overlay (hidden in the menu); offsetParent here forced a layout every frame
+{let last=performance.now(),vis=false;const tick=now=>{if(!pzOn){vis=false;setTimeout(()=>requestAnimationFrame(tick),400);return}requestAnimationFrame(tick);const dt=Math.min(50,now-last);last=now;const kv=$('kv');vis=pzOn;if(!kv||!vis)return;   // #kv is only on screen on the pause overlay (hidden in the menu); offsetParent here forced a layout every frame
   const gs=[...kv.querySelectorAll('.g')],n=gs.length;if(!n)return;
   if(kvTarget!=null){const d=((kvTarget-kvAng)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI;if(Math.abs(d)<.002){kvAng=kvTarget;kvTarget=null;kvHold=now+5000}else kvAng+=d*Math.min(1,dt*.006)}
   else if(now>kvHold&&!kv.classList.contains('focus')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)kvAng+=dt*.00012;
@@ -2799,7 +2799,7 @@ function kvCycle(){const kv=$('kv');if(!kv||!pzOn){kvT=setTimeout(kvCycle,3000);
   const g=[...kv.querySelectorAll('.g')].sort((a,b)=>(+b.style.zIndex)-(+a.style.zIndex))[0];if(g)kvSay(g,false)}
 // 包廂 modal and a nickname that is never empty
 $('roomBtn').onclick=()=>{cxClose();pwClose();$('rmodal').classList.remove('hide')};$('rmx').onclick=()=>{cxClose();$('rmodal').classList.add('hide')};$('rmodal').onclick=e=>{if(e.target.id==='rmodal'){cxClose();$('rmodal').classList.add('hide')}};
-setTimeout(warmArt,1200);   // decode the effect art while the player is still in the menu
+let warmGid=null;   // effect art is decoded when a table starts (see render), not in the menu: all eight casts cost ~60MB decoded
 addEventListener('resize',()=>{resize();if(!inMenu)try{render()}catch(e){}});resize();root.classList.add('art');
 {const st=document.createElement('style');st.textContent=(window.AVATARS||[]).map((a,i)=>a&&(a.a||a.t)?`.fc.c${i}{background-image:url(${a.a||a.t})}`:'').join('');document.head.appendChild(st);
   setTimeout(kvBuild,0);   // after BOTS / esc further down are defined
@@ -3023,7 +3023,7 @@ function decodeVoice(vi,k,then){
   const d=window.VOICES&&window.VOICES[vi]&&window.VOICES[vi][k];if(!d||VB[vi][k])return;VB[vi][k]='pending';
   try{const b=atob(d.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
     SND.ctx.decodeAudioData(u.buffer,buf=>{VB[vi][k]=buf;if(then)then(buf)},()=>{VB[vi][k]=null})}catch(e){VB[vi][k]=null}}
-function loadVoices(){if(!SND.ctx)return;for(let vi=0;vi<VB.length;vi++)for(const k of ['chi','pon','kan','hu','zimo'])decodeVoice(vi,k)}
+function loadVoices(){if(!SND.ctx||!G||G.st!=='play'||(G.game||'mahjong')!=='mahjong'||!G.chs)return;for(const vi of G.chs)if(VB[vi])for(const k of ['chi','pon','kan','hu','zimo'])decodeVoice(vi,k)}
 function voice(seat,k,gain){if(seat<0||seat>3)return;voiceC(chr(seat),k,gain)}
 function voiceC(vi,k,gain){
   if(!SND.on||!VB[vi])return;const c=audio();if(!c||c.state!=='running')return;
@@ -3064,7 +3064,7 @@ function sfx(name){
     case 'hit':[1319,1760,2093].forEach((f,i)=>tone(t+i*.045,f,.42,.15,'triangle'));noise(t,.32,7500,.7,.1,'highpass');break
     case 'miss':tone(t,392,.18,.16,'triangle',370);tone(t+.17,311,.42,.16,'triangle',233);break}}catch(e){}}
 function sndBtn(){const b=$('snd');b.classList.toggle('off',!SND.on);b.textContent=SND.on?'開':'關'}
-const VER='2026.1204.2056';document.querySelectorAll('.verv').forEach(e=>e.textContent=VER);
+const VER='2026.1204.2100';document.querySelectorAll('.verv').forEach(e=>e.textContent=VER);
 function setPage(pg){document.querySelectorAll('#setm section').forEach(x=>x.hidden=x.dataset.p!==pg);
   if(pg==='net')netShow();
   if(pg==='quit')$('quitTxt').textContent=R?(isHost?'你是房主，離開後包廂會解散，其他人也無法繼續。':'離開後回到主選單，你的位子會改成託管。'):'這一場的進度不會保存，確定回到主選單？'}
@@ -3495,7 +3495,8 @@ const CUT={'吃':1,'碰':1,'槓':1,'胡':2,'自摸':2},CCOL=[['#8a55c9','#2a1248
 /* art used by effects is decoded once up front and kept referenced, so an effect never starts before its picture can show */
 const ARTC={};
 function warmArt(){
-  (window.AVATARS||[]).forEach(a=>{if(!a||typeof a!=='object')return;for(const k of ['c','p','w','t','tS','tL','n','n2','n3','nS','nL']){const src=a[k];if(src&&!ARTC[src]){const im=new Image();im.decoding='async';im.src=src;ARTC[src]=im.decode().then(()=>im,()=>im)}}});
+  if(!G||G.st!=='play'||(G.game||'mahjong')!=='mahjong'||!G.chs)return;
+  const A=window.AVATARS||[];G.chs.map(c=>A[c]).forEach(a=>{if(!a||typeof a!=='object')return;for(const k of ['c','p','w','t','tS','tL','n','n2','n3','nS','nL']){const src=a[k];if(src&&!ARTC[src]){const im=new Image();im.decoding='async';im.src=src;ARTC[src]=im.decode().then(()=>im,()=>im)}}});
   try{document.fonts&&document.fonts.load('700 60px "LXGW WenKai TC"','吃碰槓胡自摸')}catch(e){}}
 // run fn once every src is decoded, or after ms at the latest
 function whenArt(srcs,ms,fn){let done=false;const go=()=>{if(!done){done=true;fn()}};
@@ -3663,6 +3664,7 @@ function bankOpen(){histShow(false);$('st-bankm').classList.add('on');bankPaint(
 function bankTake(id){const b=bankState();
   if(id!=='red'&&id!=='help')return;let ok=false;walDo(w=>{const st=(W=w,bankState());if(id==='red'&&st.red){w.bal+=WRED;w.red=walDay();ok=true}else if(id==='help'&&st.help){w.bal=Math.max(w.bal,WMIN);w.help=Date.now();ok=true}return ok});if(!ok){bankPaint();return}sfx('pick');const bb=$('bkBal').parentNode;bb.classList.remove('pop');void bb.offsetWidth;bb.classList.add('pop')}
 function render(){
+  if(G&&G.st==='play'&&G.gid!==warmGid){warmGid=G.gid;setTimeout(warmArt,300)}
   if(G.v!==lastV){lastV=G.v;pending=false;sel=-1;phaseStart=performance.now()}
   walSync();
   if(G.ev&&lastEv>=0&&G.ev.n>lastEv+1)fxOff=Math.max(fxOff,performance.now()+80);   // events were missed (reconnect, frozen page): draw the latest state, replay nothing
@@ -3956,7 +3958,7 @@ document.getElementById('st-prof').onclick=()=>{try{openProf(0)}catch(e){}};
   // a frame only copies the visible slice, and only when the text has moved one column (20/s)
   let S=null,last=-1;const strip=()=>{const n=loop+C;S=document.createElement('canvas');S.width=Math.ceil((4+n*P)*dpr);S.height=H*dpr;const y=S.getContext('2d');y.setTransform(dpr,0,0,dpr,0,0);
     for(let r=0;r<R;r++)for(let c=0;c<n;c++){const on=g.a[r*g.w+c];y.fillStyle=on?'#ffc35a':'#2a1608';y.shadowColor=on?'#ff8a00':'transparent';y.shadowBlur=on?2:0;y.beginPath();y.arc(2+c*P+P/2,2+r*P,on?.55:.35,0,6.283);y.fill()}};
-  const t0=performance.now();(function f(now){requestAnimationFrame(f);if(typeof inMenu!=='undefined'&&!inMenu||window.stIdle||window.stIn){last=-1;return}if(!g){if(last!==-2){last=-2;x.setTransform(1,0,0,1,0,0);x.fillStyle='#0a0406';x.fillRect(0,0,cv.width,cv.height)}return}
+  const t0=performance.now();(function f(now){if(typeof inMenu!=='undefined'&&!inMenu||window.stIdle||window.stIn||document.hidden){last=-1;setTimeout(()=>requestAnimationFrame(f),500);return}requestAnimationFrame(f);if(!g){if(last!==-2){last=-2;x.setTransform(1,0,0,1,0,0);x.fillStyle='#0a0406';x.fillRect(0,0,cv.width,cv.height)}return}
     if(!S)strip();const off=Math.floor((now-t0)/1000*20)%loop;if(off===last)return;last=off;
     x.setTransform(1,0,0,1,0,0);x.imageSmoothingEnabled=false;x.fillStyle='#0a0406';x.fillRect(0,0,cv.width,cv.height);x.drawImage(S,Math.round(off*P*dpr),0,cv.width,cv.height,0,0,cv.width,cv.height)})(t0);
 })();
