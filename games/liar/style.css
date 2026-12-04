@@ -25,7 +25,7 @@
 .lr-d.lr-hit{filter:drop-shadow(0 0 4px #ff2fae) drop-shadow(0 0 8px #ff2fae99);animation:lr-pop .25s ease-out both}
 .lr-d.lr-wild rect{fill:#dff8ff;stroke:#14c8ff;stroke-width:3}
 .lr-d.lr-wild{filter:drop-shadow(0 0 4px #14c8ff) drop-shadow(0 0 8px #14c8ff99);animation:lr-pop .25s ease-out both}
-.lr-open .lr-d:not(.lr-hit):not(.lr-wild),.lr-big.lr-rv .lr-d:not(.lr-hit):not(.lr-wild){opacity:.72}
+.lr-open .lr-d:not(.lr-hit):not(.lr-wild){opacity:.72}
 /* bids: "7 個 [die]", amber digits */
 .lr-bid{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
 .lr-bid i{font:normal 16px/1 var(--led);font-style:normal;color:#ffc35a}
@@ -91,7 +91,6 @@
 #lr-mid{position:absolute;left:calc(var(--edge) + 222px);right:calc(var(--edge) + 222px);top:max(96px,calc(50% - 104px));height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;z-index:1;pointer-events:none;text-align:center}
 .lr-prog{font:500 10px/1.3 var(--ui);color:#7fe9ff;letter-spacing:.06em}
 .lr-say{font:900 22px/1.1 var(--ng);letter-spacing:.14em;text-indent:.14em;color:#e9fbff;text-shadow:0 0 3px #fff,0 0 10px #14c8ff}
-.lr-say.lr-catch,.lr-say.lr-hold{color:#fff6fc;text-shadow:0 0 3px #fff,0 0 10px #ff2fae,0 0 20px #ff2fae}
 .lr-now{line-height:1;display:flex;align-items:center;gap:9px;position:relative}
 .lr-face{width:34px;height:34px;border-radius:50%;overflow:hidden;flex-shrink:0;background:#1c1226;box-shadow:0 0 0 1px #ff8ad8,0 0 10px #ff2fae66}
 .lr-face img{width:100%;height:100%;object-fit:cover;object-position:50% 15%;display:block}
@@ -166,7 +165,7 @@
 #lr-ctl .lr-st{width:32px;height:36px;padding:0 0 2px;font:700 18px/1 var(--ui);color:#7fe9ff}
 .lr-n{display:inline-flex;align-items:baseline;justify-content:center;gap:2px;min-width:46px}
 .lr-bsec{min-width:22px;text-align:right;font:normal 16px/1 var(--led);font-style:normal;color:#ffc35a}
-.lr-bsec.lr-hot{color:#ff4d5e;text-shadow:0 0 8px #ff2d48;animation:lr-tickb .5s ease-out infinite alternate}
+.lr-bsec.lr-hot{color:#ff4d5e;text-shadow:0 0 8px #ff2d48;animation:lr-tickb .5s ease-out 10 alternate}   /* the last 5 s only: finite */
 @keyframes lr-tickb{from{transform:scale(1.25)}to{transform:none}}
 .lr-n i{font:normal 26px/1 var(--led);font-style:normal;color:#ffc35a}
 .lr-n small{font:500 10px var(--ui);color:#cdbfdc}
@@ -214,4 +213,4 @@
 .lr-ostat i{font:normal 13px var(--led);font-style:normal;color:#ffc35a}
 .lr-row2>strong{font:normal 17px var(--led);color:#ffc35a;text-align:right}
 .lr-row2>strong.lr-neg{color:#ff4d5e}
-@media(prefers-reduced-motion:reduce){#lr-game *,#lr-game *:before,#lr-game *:after{animation-duration:.01s!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){#lr-game *,#lr-game *:before,#lr-game *:after{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}#lr-game .lr-bsec.lr-hot{animation:none!important}}

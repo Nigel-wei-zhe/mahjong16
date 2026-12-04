@@ -47,7 +47,7 @@ export const revealOrder=r=>[1,2,3,4].map(i=>(r.bidder+i)%4);
 /* ---------- what one seat may see (whitelist; unknown fields never leave the host) ----------
    Before the cups open: only your own five dice (the others' are five zeros = "five dice, unseen"). The bids are public. After the call: all. */
 const KEEP=['st','game','v','gid','seats','nm','cfg','score','bk','bkv','chs','lchs','rdy','pz','sub','co','ph','stat',
- 'lrPh','lrTurn','lrStart','lrBid','lrBids','lrWild','lrRes','lrD','lrHandNo','lrDeadline','lrNextAt','lrFast'];
+ 'lrPh','lrTurn','lrStart','lrBid','lrBids','lrWild','lrRes','lrD','lrHandNo','lrDeadline','lrNextAt','lrFast','lrNow'];
 const EVK=['n','s','t','f'];
 const pick=(o,keys)=>{const r={};for(const k of keys)if(o[k]!==undefined)r[k]=JSON.parse(JSON.stringify(o[k]));return r};
 export function redact(g,seat){const out=pick(g,KEEP);if(g.ev)out.ev=pick(g.ev,EVK);

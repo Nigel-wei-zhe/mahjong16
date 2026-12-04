@@ -12,19 +12,29 @@ function rules(c){const p=(k,list,d)=>list.includes(+c?.[k])?+c[k]:d;return{r:p(
 const BET_S=10,FREEZE=5000;
 const total=()=>4*cfg().r;
 const dealerOf=h=>Math.floor(h/cfg().r)%4;
-// everyone human is on 託管 (or there is none): the computers play fast
-function fastAll(){return G.st==='play'&&!humans().length}
+// every seated person turned 託管 on herself (practice: me on 託管): the computers play on, briskly. A player who dropped out and is played for
+// by the host (G.sub, or simply away) does not count as 託管 here: the table keeps its normal pace for her (review M2).
+function fastAll(){if(G.st!=='play'||!G.seats)return false;if(AUTO)return true;
+ for(const id of G.seats){if(!id)continue;if(!R||id===myPeer){if(!myAuto)return false;continue}
+  const q=plist.find(x=>x.id===id);if(!q||!q.pr.au)return false}
+ return true}
+// test hooks only on a local test server (review L2)
+const LOCAL=typeof location!=='undefined'&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 function quick(){return(typeof SPEED!=='undefined'&&SPEED>50)||AUTO||!!G.bjFast}
 function calm(){return typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches}
-const dealMs=()=>quick()||calm()?0:1300;   // the opening deal on screen: the first turn's clock starts after it
+const dealMs=()=>quick()||calm()?0:1300;   // the opening deal on screen (this tab's own setting)
+// the deal's grace on the host's clock: online every guest may be watching the deal, whatever the host's own reduced-motion setting is (review L2)
+const hostDealMs=()=>quick()?0:R?1300:calm()?0:1300;
+const QSTEP=()=>fastAll()?300:100;   // a quick step: 託管 for the whole table still shows each card for a moment (review L6)
 /* ---------- host ---------- */
-function think(){return (fastAll()?120:500+Math.random()*1300)*SPEED}
+function think(){return (fastAll()?300+Math.random()*200:500+Math.random()*1300)*SPEED}
 const expired=(now=Date.now())=>now>=G.bjDeadline;   // one test for both ways in: an action arriving and the host's timeout (big2 review M3)
 function turnStart(extra=0){const now=Date.now();G.bjDeadline=now+extra+cfg().s*1000;G.bjClockAt=now;if(G.bjTurn>=0)G.bjBotAt[G.bjTurn]=now+extra+think()}
 // Absolute deadline. A full clock again only when a pause (G.pz) ends, or once per step after a long freeze (> 5 s between host ticks, e.g. the
 // host's tab in the background): a host that keeps ticking slowly does not keep resetting it.
 let pzSeen=false;
-function clock(){if(G.ph!=='play')return;const now=Date.now();if(G.pz){pzSeen=true;G.bjClockAt=now;return}
+// G.bjNow: the host's clock at the last state it sent; a guest counts down from what was left then, by her own clock (review L7)
+function clock(){G.bjNow=Date.now();if(G.ph!=='play')return;const now=Date.now();if(G.pz){pzSeen=true;G.bjClockAt=now;return}
  if(G.bjPh!=='bet'&&G.bjPh!=='act'){G.bjClockAt=now;return}
  const key=G.hand+':'+G.bjPh+':'+G.bjAt,grant=()=>{G.bjDeadline=now+(G.bjPh==='bet'?BET_S:cfg().s)*1000;G.bjBotAt=G.bjBotAt.map(t=>Math.max(t||0,now+600))};
  if(pzSeen){pzSeen=false;grant()}else if(now-(G.bjClockAt||now)>FREEZE&&G.bjGrant!==key){G.bjGrant=key;grant()}
@@ -37,24 +47,37 @@ function betNow(s,x){if(!placeBetT(G,s,x))return false;if(allBet(G))dealNow();el
 // players then the face-down card, then the cards drawn after); the rest of the deck is shuffled behind them. Host page only, used once.
 let rig=null;
 function rigged(){if(!rig)return undefined;const seq=rig,used=new Set(seq);rig=null;return [...[...Array(52).keys()].filter(x=>!used.has(x)).sort(()=>Math.random()-.5),...seq.slice().reverse()]}
-function dealNow(){const D=G.bjDealer,ex=dealMs();dealT(G,Math.random,rigged());
+function dealNow(){const D=G.bjDealer,ex=hostDealMs();dealT(G,Math.random,rigged());
  for(const s of players(D))if(G.bjOut[s]?.k==='bj')G.stat[s][0]++;
  if(G.bjPh==='end'){handEnd('bj:dbj',ex);return}
- if(G.bjPh==='act')turnStart(ex);else G.bjStepAt=Date.now()+ex+(quick()?100:700);   // every player has blackjack: straight to the dealer
+ if(G.bjPh==='act')turnStart(ex);else G.bjStepAt=Date.now()+ex+(quick()?QSTEP():700);   // every player has blackjack: straight to the dealer
  bump({s:D,t:'bj:deal'})}
 function move(s,a){if(!actT(G,s,a))return false;
  const o=G.bjOut[s],k=o?.k==='five'?'bj:five':o?.k==='bust'?'bj:bust':'bj:'+a;if(o?.k==='five')G.stat[s][1]++;
- if(G.bjPh==='act')turnStart();else if(G.bjPh==='dealer')G.bjStepAt=Date.now()+(quick()?100:(o?.k==='five'?1300:700));
+ if(G.bjPh==='act')turnStart();else if(G.bjPh==='dealer')G.bjStepAt=Date.now()+(quick()?QSTEP():(o?.k==='five'?1300:700));
  bump({s,t:k});return true}
 function stepDealer(){const k=dealerStep(G);if(!k)return;if(k==='end'){handEnd('bj:end',0);return}
- G.bjStepAt=Date.now()+(quick()?100:850);bump({s:G.bjDealer,t:'bj:'+k})}
+ G.bjStepAt=Date.now()+(quick()?QSTEP():850);bump({s:G.bjDealer,t:'bj:'+k})}
 // the hand's money: G.bjD (in 底) × 底, one settle(d) per hand; stat per seat [blackjacks, 過五關, net as the dealer, best single hand]
 function handEnd(ev,extra){const b=cfg().b,d=G.bjD.map(x=>x*b),D=G.bjDealer;
  if(d.reduce((x,y)=>x+y,0)!==0)throw Error('bj non-zero settlement');
  settle(d);G.stat[D][2]+=d[D];for(const s of ids)G.stat[s][3]=Math.max(G.stat[s][3]||0,d[s]);
  G.bjLast=G.bjD.slice();G.ph='end';G.rdy=[0,0,0,0];
- G.bjNextAt=Date.now()+(quick()?(fastAll()?350:600):4000+extra);bump({s:D,t:ev})}
+ G.bjNextAt=Date.now()+(quick()?(fastAll()?1500:600):4000+extra);bump({s:D,t:ev})}
 const view=s=>({cards:G.bjHands[s],up:G.bjHands[G.bjDealer][0],canDbl:legal(G,s).dbl});
+// a seated person who is not connected and not on the host's 託管 list (G.sub)
+const gone=s=>{const id=G.seats?.[s];return !!(R&&id&&id!==myPeer&&!present().has(id)&&!(G.sub||[]).includes(id))};
+// Review H1: a seat that needs nobody right now (seatIdle) does not pause the table when she drops, so she never reached G.sub, and the next
+// hand's assignSeats() emptied her seat (the hand went to a seatless computer: no ledger, dodge the deal). Before seats are dealt again,
+// whoever is seated but away goes on the host's 託管 list: the seat and the ledger stay hers, the computer plays for her, and the shell takes
+// her off the list the moment she is back (pauseCheck).
+function keepAway(){if(!R||!G.seats)return;const sub=Array.isArray(G.sub)?G.sub.slice():[];let n=0;
+ for(let s=0;s<4;s++)if(gone(s)){sub.push(G.seats[s]);n++}
+ if(n)G.sub=sub}
+// a host page that just came back (refresh) waits a moment for the guests to reconnect before it deals the next hand
+let tick0=0;const settledIn=()=>!R||!G.seats||G.seats.every((id,s)=>!gone(s));
+// four cards that cannot bust (aces as 1 make 11 or less): the fifth card is a sure 過五關, so the timeout takes it (review L5)
+const sureFive=s=>{const h=G.bjHands[s]||[];return h.length===4&&score(h).lo<=11};
 Object.assign(B,{
  cfg0:{r:2,b:20,s:15},cfgKey:'bjCfg',loadCfg(){try{return rules(JSON.parse(localStorage.getItem('bjCfg')||'null'))}catch{return rules()}},cfgFix(c){Object.assign(c,rules(c))},
  cfgPill:c=>`<span>二十一點</span><i>·</i><span>每人當莊</span><b>${c.r}</b><span>局</span><i>·</i><span>底</span><b>${c.b}</b><i>·</i><b>${c.s}</b><span>秒</span>`,
@@ -72,27 +95,28 @@ Object.assign(B,{
  timers:clock,
  hostTick(){
   const before=G.bjDeadline;clock();if(before!==G.bjDeadline)bump();const now=Date.now(),f=fastAll()?1:0;if(G.bjFast!==f){G.bjFast=f;bump()}
-  if(G.ph==='end'){if(now>=G.bjNextAt)B.nextHand();return}
+  if(!tick0)tick0=now;
+  if(G.ph==='end'){if(now>=G.bjNextAt&&(now-tick0>=6000||settledIn()))B.nextHand();return}
   if(G.ph!=='play')return;
   if(G.bjPh==='bet'){for(const s of players(G.bjDealer)){if(G.bjPh!=='bet')break;if(G.bjBets[s])continue;
-    if(isBot(s)){if(now>=G.bjBotAt[s]||expired(now))betNow(s,betFor(ai[chr(s)],G.bjLast[s]))}else if(expired(now))betNow(s,1)}}   // time is up: one 底 (a computer seat never holds the table up)
+    if(isBot(s)&&!gone(s)){if(now>=G.bjBotAt[s]||expired(now))betNow(s,betFor(ai[chr(s)],G.bjLast[s]))}else if(expired(now))betNow(s,1)}}   // time is up: one 底 (a computer seat never holds the table up; one who dropped while betting is treated like a slow one, review L9)
   else if(G.bjPh==='act'){const s=G.bjTurn;
-   if(isBot(s)){if(now>=G.bjBotAt[s]||expired(now))move(s,decide(view(s),ai[chr(s)]).a)}else if(expired(now))move(s,'stand')}   // time is up: stand
+   if(isBot(s)){if(now>=G.bjBotAt[s]||expired(now))move(s,decide(view(s),ai[chr(s)]).a)}else if(expired(now))move(s,sureFive(s)?'hit':'stand')}   // time is up: stand (a sure 過五關: hit)
   else if(G.bjPh==='dealer'){if(now>=G.bjStepAt)stepDealer()}},
  ended:()=>G.ph==='end',
- nextHand(){if(G.ph!=='end')return;G.hand++;if(G.hand>=total()){G.st='over';G.ph='';G.rdy=[0,0,0,0];bump();return}assignSeats();startBet()},
- // the dealer never acts; a player who has bet (betting) or finished (acting) needs nobody: her drop does not stop the table
- seatIdle:s=>G.ph!=='play'||s===G.bjDealer||G.bjPh==='dealer'||(G.bjPh==='bet'&&G.bjBets?.[s]>0)||(G.bjPh==='act'&&!!G.bjDone?.[s]),
+ nextHand(){if(G.ph!=='end')return;G.hand++;if(G.hand>=total()){G.st='over';G.ph='';G.rdy=[0,0,0,0];bump();return}keepAway();assignSeats();startBet()},
+ // the dealer never acts; betting never waits for anybody (10 s, then one 底); a player who finished (acting) needs nobody: her drop does not stop the table
+ seatIdle:s=>G.ph!=='play'||s===G.bjDealer||G.bjPh==='dealer'||G.bjPh==='bet'||(G.bjPh==='act'&&!!G.bjDone?.[s]),
  redact:privateView,
  handKey:()=>(G.gid||'x')+':bj:'+G.hand,delta:()=>G.ph==='end'&&G.bjD?G.bjD.map(x=>x*cfg().b):null,
  histCfg:c=>[c.b,c.r,c.s],histStats:s=>(G.stat?.[s]||[0,0,0,0]).slice(0,4),
- histRow:e=>{const st=e.s||[];return{rule:`每人當莊 ${e.c?.[1]||2} 局・底 ${e.c?.[0]||20}`,stats:`黑傑克<b>${st[0]||0}</b>次・過五關<b>${st[1]||0}</b>次・當莊<b>${fmt(st[2]||0)}</b>`}},
+ histRow:e=>{const st=e.s||[];return{rule:`每人當莊 ${e.c?.[1]||2} 局・底 ${e.c?.[0]||20}`,stats:`黑傑克<b>${st[0]||0}</b>次・過五關<b>${st[1]||0}</b>次・當莊<b>${fmt(st[2]||0)}</b>・單局最多贏<b>${fmt(st[3]||0)}</b>`}},
  render:renderBJ,frame:frameBJ,
- testDeck(seq){rig=Array.isArray(seq)&&seq.every(c=>Number.isInteger(c)&&c>=0&&c<52)&&new Set(seq).size===seq.length?seq.slice():null}
+ ...(LOCAL?{testDeck(seq){rig=Array.isArray(seq)&&seq.every(c=>Number.isInteger(c)&&c>=0&&c<52)&&new Set(seq).size===seq.length?seq.slice():null}}:{})
 });
 /* ---------- screen ---------- */
 // effect timing and what this tab has already drawn: this module only, never G
-const ui={key:'',ev:-1,seen:[0,0,0,0],dealEnd:0,pend:false,flip:'',autoOff:''};
+const ui={key:'',ev:-1,seen:[0,0,0,0],dealEnd:0,pend:false,flip:'',autoOff:'',want:null,wantV:-1,retryAt:0,off:0,nowSeen:null,endKey:'',endSeen:0};
 function mount(){let el=$('bj-game');if(el)return el;el=document.createElement('div');el.id='bj-game';
  el.innerHTML=`<div class="bj-felt"></div><header class="bj-head"><b>二十一點</b><div class="bj-tools"><button id="bj-auto">託管</button><button id="bj-set">設定</button></div></header>`+
   `<div id="bj-seats"></div><section id="bj-mid"><small id="bj-prog"></small><b id="bj-say"></b><span id="bj-sub"></span></section>`+
@@ -101,10 +125,13 @@ function mount(){let el=$('bj-game');if(el)return el;el=document.createElement('
 function put(id,html){const e=$(id);if(e&&e._h!==html){e._h=html;e.innerHTML=html}}
 function portrait(s,key='n'){const a=window.AVATARS?.[chr(s)]||{};if(!a[key])key='n';const wide=(a.nx||[]).includes(key);return `<div class="bj-win ${wide?'bj-wide':''}">${a[key]?`<img alt="${esc(BOTS[chr(s)]||'')}" src="${a[key]}" draggable="false">`:''}</div>`}
 const who=s=>s===mySeat()?'你':esc(nameOf(s));
-const secs=t=>Math.max(0,Math.ceil(((t||0)-Date.now())/1000));
+// the host's clock as this tab estimates it: a guest takes the host's stamp (G.bjNow) when a new one arrives and counts on by her own clock,
+// so a device whose clock is off still shows the right seconds (the first stamp after joining may be old, so it is only noted)
+function hostNow(){if(!R||isHost)return Date.now();const t=G.bjNow;if(typeof t==='number'&&t!==ui.nowSeen){if(ui.nowSeen!=null)ui.off=t-Date.now();ui.nowSeen=t}return Date.now()+ui.off}
+const secs=t=>Math.max(0,Math.ceil(((t||0)-hostNow())/1000));
 function myView(){const me=mySeat(),turn=G.st==='play'&&G.ph==='play'&&G.bjPh==='act'&&G.bjTurn===me&&me>=0&&!G.pz;return{me,turn,L:turn?legal(G,me):null}}
-function canAct(){return myView().turn&&!pending&&!myAuto&&!AUTO}
-function canBet(){const me=mySeat();return G.st==='play'&&G.ph==='play'&&G.bjPh==='bet'&&me>=0&&me!==G.bjDealer&&!G.bjBets[me]&&!G.pz&&!pending&&!myAuto&&!AUTO}
+function canAct(){return myView().turn&&!pending&&!myAuto&&!AUTO&&!(ui.want&&wanted())}   // a move on its way (H2) is not chosen twice
+function canBet(){const me=mySeat();return G.st==='play'&&G.ph==='play'&&G.bjPh==='bet'&&me>=0&&me!==G.bjDealer&&!G.bjBets[me]&&!G.pz&&!pending&&!myAuto&&!AUTO&&!(ui.want&&wanted())}
 const settled=()=>Date.now()>=ui.dealEnd;
 // a seat's cards: new ones slide in (the opening deal one by one, in dealing order); the dealer's face-down card is a back
 function cardsHTML(s,big){const h=G.bjHands?.[s]||[],D=G.bjDealer,n0=ui.seen[s],order=[...players(D),D].indexOf(s);let o='';
@@ -143,13 +170,17 @@ function renderBJ(){
  $('bj-auto').textContent=myAuto?'取消託管':'託管';
  const r=cfg().r,h=Math.min(G.hand,total()-1);
  $('bj-prog').textContent=G.st==='play'?`第 ${h+1}／${total()} 局・${D===me?'你':nameOf(D)}的莊（第 ${h%r+1}／${r} 局）`:'';
- const[say,sub]=status(me);put('bj-say',say);put('bj-sub',sub);$('bj-mid').classList.toggle('bj-midme',say==='輪到你'||say==='下注');
+ let[say,sub]=status(me);if(me<0&&G.st==='play'&&!G.pz)sub=`旁觀中・下一局入座${sub?'　'+sub:''}`;put('bj-say',say);put('bj-sub',sub);$('bj-mid').classList.toggle('bj-midme',say==='輪到你'||say==='下注');
  put('bj-seats',seats());
  // me
- put('bj-me',me<0?'':`${autoTag(me)?'<em class="bj-au">託管</em>':''}<b>${esc(nameOf(me))}</b>${me===D?'<em class="bj-dtag">莊</em>':''}${turn?'<em class="bj-clock" id="bj-clockme"></em>':''}<span class="bj-bal">餘額 <i>${money(G.bk?.[meId()]??W.bal)}</i></span>`);
- $('bj-me').classList.toggle('bj-on',!!turn);
- put('bj-mine',me<0||G.st!=='play'?'':`<div class="bj-cards bj-big">${cardsHTML(me,true)}</div>${infoHTML(me)}`);
- $('bj-mine').classList.toggle('bj-dl',me===D);
+ // a spectator (not seated: joined mid-match) sees seat 0 where her own seat would be: small cards, no buttons (review M1)
+ const spec=me<0&&G.st==='play',on0=spec&&G.ph==='play'&&G.bjPh==='act'&&G.bjTurn===0;
+ put('bj-me',spec?`${autoTag(0)?'<em class="bj-au">託管</em>':''}<b>${esc(nameOf(0))}</b>${D===0?'<em class="bj-dtag">莊</em>':''}${on0?'<em class="bj-clock" id="bj-clock0"></em>':''}<span class="bj-bal">旁觀中</span>`:
+  me<0?'':`${autoTag(me)?'<em class="bj-au">託管</em>':''}<b>${esc(nameOf(me))}</b>${me===D?'<em class="bj-dtag">莊</em>':''}${turn?'<em class="bj-clock" id="bj-clockme"></em>':''}<span class="bj-bal">餘額 <i>${money(G.bk?.[meId()]??W.bal)}</i></span>`);
+ $('bj-me').classList.toggle('bj-on',!!turn||on0);
+ put('bj-mine',G.st!=='play'?'':spec?`<div class="bj-cards">${cardsHTML(0,false)}</div>${infoHTML(0)}`:me<0?'':`<div class="bj-cards bj-big">${cardsHTML(me,true)}</div>${infoHTML(me)}`);
+ $('bj-mine').classList.toggle('bj-dl',(spec?0:me)===D);
+ if(G.ph==='end'&&settled()&&ui.endKey!==key){ui.endKey=key;ui.endSeen=Date.now()}   // the result is on screen from now (a tap may skip it 0.5 s later)
  // buttons: betting (1/2/3 底 with the amount), acting (加倍・停牌・要牌; 要牌 is always the pink one — no hint which move is right)
  let bh='';const b=cfg().b;
  if(me>=0&&G.st==='play'&&G.ph==='play'){
@@ -178,14 +209,14 @@ function events(){const e=G.ev;if(!e)return;if(ui.ev<0||e.n<ui.ev){ui.ev=e.n;ret
  if(e.t!=='bj:deal'&&e.t!=='bj:dbj'&&G.ph==='play'&&G.bjPh==='act'&&G.bjTurn===me&&me>=0&&e.s!==me)snd('turn',220)}
 // 黑傑克／過五關: her `p` art and big neon words, once (~1.2 s)
 function cutIn(s,big,small){if(quick()||s==null||s<0)return;const a=window.AVATARS?.[chr(s)]||{},d=document.createElement('div');d.className='bj-cut';
- d.innerHTML=`${a.p?`<img alt="" src="${a.p}">`:''}<b>${big}</b><span>${esc(small)}</span>`;$('bj-fx').appendChild(d);setTimeout(()=>d.remove(),calm()?900:1250)}
+ d.innerHTML=`${a.p?`<img alt="" src="${a.p}">`:''}<b>${big}</b><span>${small}</span>`;$('bj-fx').appendChild(d);setTimeout(()=>d.remove(),calm()?900:1250)}
 function renderRes(){
  const el=$('bj-res'),k=G.gid+':'+G.st+':'+(G.rdy||[]).join('')+':'+myAuto;if(el.dataset.key===k)return;el.dataset.key=k;
  const me=mySeat(),hum=R&&humans().length>1,order=ids.slice().sort((a,b)=>G.score[b]-G.score[a]);
  const ready=hum?`<span class="bj-ready">${humans().filter(s=>G.rdy?.[s]).length}／${humans().length} 人準備</span>`:'';
  const short=me>=0&&G.bk&&G.bk[meId()]<B.buyIn(cfg());
  const head=`<header class="bj-rh"><div><small>整場結束・共 ${total()} 局</small><h2>今晚的勝負</h2></div><div><span class="bj-hbal">你的餘額 <i>${money(G.bk?.[meId()]??W.bal)}</i></span>${ready}`+
-  `<button data-bj-next class="bj-primary" ${R&&G.rdy?.[me]||short?'disabled':''}>${short?'餘額不足':R&&G.rdy?.[me]?'已準備':'再來一場'}</button><button data-bj-leave>離開</button></div></header>`;
+  (me<0?'':short?`<button data-bj-bank class="bj-primary">餘額不足・去錢莊</button>`:`<button data-bj-next class="bj-primary" ${R&&G.rdy?.[me]?'disabled':''}>${R&&G.rdy?.[me]?'已準備':'再來一場'}</button>`)+`<button data-bj-leave>離開</button></div></header>`;   // a spectator has nothing to be ready for
  const person=(s,note)=>`<button class="bj-person" data-bj-prof="${s}">${portrait(s)}<b>${esc(nameOf(s))}${s===me?'<s>你</s>':''}</b><small>${note}</small></button>`;
  const art=window.AVATARS?.[chr(order[0])]||{},wsrc=art.W||(art.Wp&&art.Wp[0])||art.n||'';
  const rows=order.map(s=>{const rank=order.findIndex(p=>G.score[p]===G.score[s])+1,st=G.stat?.[s]||[0,0,0,0];
@@ -197,17 +228,28 @@ function frameBJ(){
  if(pending!==ui.pend){ui.pend=pending;renderBJ();return}   // the shell drops pending after 2.5 s without telling the game: redraw the controls
  if(ui.dealEnd&&settled()&&ui.dealEnd!==ui.drawnEnd){ui.drawnEnd=ui.dealEnd;renderBJ();return}
  const t=secs(G.bjDeadline),hot=t<=3&&!G.pz,txt=G.pz?'暫停':String(t);
- for(const c of el.querySelectorAll('.bj-clock,.bj-cd'))if(c.textContent!==txt){c.textContent=txt;c.classList.toggle('bj-hot',hot)}
+ for(const c of el.querySelectorAll('.bj-clock,.bj-cd'))if(c.textContent!==txt||c.classList.contains('bj-low')!==hot){c.textContent=txt;c.classList.toggle('bj-low',hot)}   // not bj-hot: that is the 黑傑克 tag (review L4)
+ resend();
  const nx=$('bj-nx');if(nx){const v=String(secs(G.bjNextAt));if(nx.textContent!==v)nx.textContent=v}}
+// Review H2: the shell takes a guest's action only if it carries the host's current state version; betting is simultaneous, so another bet
+// landing first dropped hers without a word. What she chose is kept here and sent again until the host's state shows it (or it no longer
+// applies). The host takes it once: a second bet is refused (bjBets), a second move carries an old action count (bjAt).
+function send(a){ui.want=a;ui.wantV=G.v;ui.retryAt=Date.now()+800;doAct(a)}
+function wanted(){const w=ui.want,me=mySeat();if(!w||me<0||myAuto||AUTO||G.st!=='play'||G.ph!=='play'||w.gid!==G.gid||w.hn!==G.hand)return false;
+ return w.t==='bet'?G.bjPh==='bet'&&!G.bjBets[me]:G.bjPh==='act'&&G.bjTurn===me&&G.bjAt===w.at}
+function resend(){if(!ui.want)return;if(!wanted()){ui.want=null;return}
+ if(pending||G.pz||isHost)return;if(G.v===ui.wantV&&Date.now()<ui.retryAt)return;   // as soon as a newer state shows it was not taken, else every 0.8 s
+ ui.wantV=G.v;ui.retryAt=Date.now()+800;doAct(ui.want)}
 function onClick(e){
  const b=e.target.closest('button');
- if(!b){if(G.st==='play'&&G.ph==='end'&&!R&&!e.target.closest('#bj-res'))doAct({t:'next'});return}   // practice: tap to deal the next hand now
+ if(!b){if(G.st==='play'&&G.ph==='end'&&!R&&settled()&&ui.endSeen&&Date.now()-ui.endSeen>=500&&!e.target.closest('#bj-res'))doAct({t:'next'});return}   // practice: tap to deal the next hand now (once the result has been up 0.5 s, review L3)
  if(b.id==='bj-set'){$('cfgBtn').click();return}
  if(b.id==='bj-auto'){$('auto').click();return}
  if(b.hasAttribute('data-bj-next')){doAct({t:'next'});renderBJ();return}
  if(b.hasAttribute('data-bj-leave')){leaveRoom();return}
+ if(b.hasAttribute('data-bj-bank')){try{sessionStorage.setItem('mjBank','1')}catch{}leaveRoom();return}   // the shell opens the bank on the street (as mahjong's 餘額不足・去錢莊)
  if(b.hasAttribute('data-bj-prof')){openProf(chr(+b.dataset.bjProf));return}
- if(b.hasAttribute('data-bj-bet')){if(!canBet())return;try{sfx('pick')}catch{}doAct({t:'bet',gid:G.gid,hn:G.hand,x:+b.dataset.bjBet});renderBJ();return}
+ if(b.hasAttribute('data-bj-bet')){if(!canBet())return;try{sfx('pick')}catch{}send({t:'bet',gid:G.gid,hn:G.hand,x:+b.dataset.bjBet});renderBJ();return}
  if(!canAct()||!settled())return;const{L}=myView();if(!L)return;
  const a=b.id==='bj-hit'?'hit':b.id==='bj-stand'?'stand':b.id==='bj-dbl'&&L.dbl?'dbl':'';
- if(a){doAct({t:a,gid:G.gid,hn:G.hand,at:G.bjAt});renderBJ()}}
+ if(a){send({t:a,gid:G.gid,hn:G.hand,at:G.bjAt});renderBJ()}}

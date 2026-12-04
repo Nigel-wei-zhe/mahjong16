@@ -10,11 +10,18 @@ GAME_AI.liar={name:'吹牛',ai,stat:MEASURED.map(x=>[x.callWin,x.caught]),lab:['
 function rules(c){const p=(k,list,d)=>list.includes(+c?.[k])?+c[k]:d;return{r:p('r',[8,16],8),b:p('b',[20,50,100],20),s:p('s',[10,15,20],15)}}
 const FREEZE=5000;
 const total=()=>cfg().r;
-function fastAll(){return G.st==='play'&&!humans().length}
+// every seated person turned 託管 on herself (practice: me on 託管). Someone who dropped out does not count: normal pace for her (as 二十一點 M2)
+function fastAll(){if(G.st!=='play'||!G.seats)return false;if(AUTO)return true;
+ for(const id of G.seats){if(!id)continue;if(!R||id===myPeer){if(!myAuto)return false;continue}
+  const q=plist.find(x=>x.id===id);if(!q||!q.pr.au)return false}
+ return true}
+const LOCAL=typeof location!=='undefined'&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname);   // test hooks only on a local test server (review L7)
 function quick(){return(typeof SPEED!=='undefined'&&SPEED>50)||AUTO||!!G.lrFast}
 function calm(){return typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches}
 // the opening ritual on screen: four cups shake 0.9 s, slam down (叩), my cup lifts and my five dice pop out one by one; the first turn's clock starts after it
 const CER=1450,rollMs=()=>quick()||calm()?0:CER;
+// the ritual's grace on the host's clock: online the guests may be watching it, whatever the host's own reduced-motion setting is (review L2)
+const hostRoll=()=>quick()?0:R?CER:calm()?0:CER;
 // the reveal on screen: 抓！, then the four cups one by one (the bidder last), each counted die lighting up, then the result.
 // Once the result is certain the rest open fast; if it is still open before the last cup: a pause, two heartbeats, 還差 N 顆, then that cup slowly.
 const CUT=800,STEP=850,LIT0=260,LITD=100,FSTEP=420,FL0=120,FLD=40,SUS=850,SLD=190,TAIL=250,PAUSE=4000;
@@ -25,11 +32,12 @@ function plan(r){const order=revealOrder(r),steps=[];let t=CUT,cum=0,goal=null;
   cum+=r.per[s]});
  return{steps,goal,end:t+TAIL}}
 /* ---------- host ---------- */
-function think(){return (fastAll()?120:700+Math.random()*1600)*SPEED}
+function think(){return (fastAll()?300+Math.random()*200:700+Math.random()*1600)*SPEED}   // 託管 for the whole table: still a short think (review L6)
 const expired=(now=Date.now())=>now>=G.lrDeadline;   // one test for an arriving action and for the host's timeout
 function turnStart(extra=0){const now=Date.now();G.lrDeadline=now+extra+cfg().s*1000;G.lrClockAt=now;G.lrBotAt=now+extra+think()}
 let pzSeen=false;
-function clock(){if(G.ph!=='play')return;const now=Date.now();if(G.pz){pzSeen=true;G.lrClockAt=now;return}
+// G.lrNow: the host's clock at the last state it sent; a guest counts the turn down from what was left then, by her own clock (review L3)
+function clock(){G.lrNow=Date.now();if(G.ph!=='play')return;const now=Date.now();if(G.pz){pzSeen=true;G.lrClockAt=now;return}
  if(G.lrPh!=='bid'){G.lrClockAt=now;return}
  const key=G.lrHandNo+':'+G.lrBids.length,grant=()=>{G.lrDeadline=now+cfg().s*1000;G.lrBotAt=Math.max(G.lrBotAt||0,now+600)};
  if(pzSeen){pzSeen=false;grant()}else if(now-(G.lrClockAt||now)>FREEZE&&G.lrGrant!==key){G.lrGrant=key;grant()}
@@ -48,7 +56,7 @@ const LINES=[
 const lineOf=(s,k,j)=>LINES[chr(s)]?.[k]?.[j];
 function quipFor(s,k){if(!isBot(s)||G.lrQuip[s]||Math.random()>.3)return undefined;G.lrQuip[s]=1;return Math.random()*2|0}
 let rig=null;
-function startRound(){startHand(G,G.lrStarter);if(rig){G.lrDice=rig;rig=null}const ex=rollMs();
+function startRound(){startHand(G,G.lrStarter);if(rig){G.lrDice=rig;rig=null}const ex=hostRoll();
  G.ph='play';G.rdy=[0,0,0,0];G.lrNextAt=0;G.lrGrant='';G.lrQuip=[0,0,0,0];turnStart(ex+(quick()?0:300));bump({s:G.lrStarter,t:'lr:new'})}
 function doBid(s,c,f){if(!bidT(G,s,c,f))return false;turnStart();bump({s,t:'lr:bid',f:quipFor(s,'bid')});return true}
 // the call: count, one settle(d), the loser opens the next hand; stat per seat [抓對, 被抓, 喊中 (called and it held), 抓錯]
@@ -57,9 +65,20 @@ function doCall(s){if(!callT(G,s))return false;const r=G.lrRes,b=cfg().b,d=G.lrD
  noteHand(G.lrOpp,G);settle(d);
  if(r.held){G.stat[r.bidder][2]++;G.stat[r.caller][3]++}else{G.stat[r.caller][0]++;G.stat[r.bidder][1]++}
  G.lrStarter=r.loser;G.ph='end';G.rdy=[0,0,0,0];
- G.lrNextAt=Date.now()+(quick()?(fastAll()?400:700):plan(r).end+PAUSE);bump({s,t:'lr:call',f:quipFor(s,'call')});return true}
+ // the reveal plays on every screen that does not skip it; online its length does not depend on the host's own settings. Practice with reduced
+ // motion has no reveal to wait for (review L2); 託管 for the whole table: the result stays 1.5 s (L6)
+ G.lrNextAt=Date.now()+(fastAll()?1500:quick()?700:!R&&calm()?PAUSE:plan(r).end+PAUSE);bump({s,t:'lr:call',f:quipFor(s,'call')});return true}
 function botMove(s){const m=decide(viewOf(G,s,G.lrOpp),ai[chr(s)]);if(m.a==='call'?doCall(s):doBid(s,m.c,m.f))return;timeMove(s)}
 function timeMove(s){const m=autoMove(G,s);m.a==='call'?doCall(s):doBid(s,m.c,m.f)}
+// Review M1 (same as 二十一點 H1): someone who drops while it is not her turn does not pause the table, so she never reached G.sub, and the
+// next hand's assignSeats() emptied her seat. Before seats are dealt again whoever is seated but away goes on the host's 託管 list: seat
+// and ledger stay hers, the computer plays for her, and the shell takes her off the list the moment she is back (pauseCheck).
+const gone=s=>{const id=G.seats?.[s];return !!(R&&id&&id!==myPeer&&!present().has(id)&&!(G.sub||[]).includes(id))};
+function keepAway(){if(!R||!G.seats)return;const sub=Array.isArray(G.sub)?G.sub.slice():[];let n=0;
+ for(let s=0;s<4;s++)if(gone(s)){sub.push(G.seats[s]);n++}
+ if(n)G.sub=sub}
+// a host page that just came back (refresh) waits a moment for the guests to reconnect before the next hand
+let tick0=0;const settledIn=()=>!R||!G.seats||G.seats.every((id,s)=>!gone(s));
 Object.assign(B,{
  cfg0:{r:8,b:20,s:15},cfgKey:'lrCfg',loadCfg(){try{return rules(JSON.parse(localStorage.getItem('lrCfg')||'null'))}catch{return rules()}},cfgFix(c){Object.assign(c,rules(c))},
  cfgPill:c=>`<span>吹牛</span><i>·</i><b>${c.r}</b><span>局</span><i>·</i><span>底</span><b>${c.b}</b><i>·</i><b>${c.s}</b><span>秒</span>`,
@@ -77,11 +96,12 @@ Object.assign(B,{
  timers:clock,
  hostTick(){
   const before=G.lrDeadline;clock();if(before!==G.lrDeadline)bump();const now=Date.now(),f=fastAll()?1:0;if(G.lrFast!==f){G.lrFast=f;bump()}
-  if(G.ph==='end'){if(now>=G.lrNextAt)B.nextHand();return}
+  if(!tick0)tick0=now;
+  if(G.ph==='end'){if(now>=G.lrNextAt&&(now-tick0>=6000||settledIn()))B.nextHand();return}
   if(G.ph!=='play'||G.lrPh!=='bid')return;const s=G.lrTurn;
   if(isBot(s)){if(now>=G.lrBotAt||expired(now))botMove(s)}else if(expired(now))timeMove(s)},   // time is up: the smallest legal raise
  ended:()=>G.ph==='end',
- nextHand(){if(G.ph!=='end')return;G.lrHandNo++;if(G.lrHandNo>=total()){G.st='over';G.ph='';G.rdy=[0,0,0,0];bump();return}assignSeats();startRound()},
+ nextHand(){if(G.ph!=='end')return;G.lrHandNo++;if(G.lrHandNo>=total()){G.st='over';G.ph='';G.rdy=[0,0,0,0];bump();return}keepAway();assignSeats();startRound()},
  // only the seat whose turn it is needs a person
  seatIdle:s=>G.ph!=='play'||G.lrPh!=='bid'||s!==G.lrTurn,
  redact:privateView,
@@ -90,11 +110,11 @@ Object.assign(B,{
  histRow:e=>{const st=e.s||[];return{rule:`一場 ${e.c?.[1]||8} 局・底 ${e.c?.[0]||20}`,stats:`抓對<b>${st[0]||0}</b>次・被抓<b>${st[1]||0}</b>次・喊中<b>${st[2]||0}</b>次`}},
  render:renderLR,frame:frameLR,
  // tests only: fix the next hand's dice (host page, used once at the next deal)
- testDice(d){rig=Array.isArray(d)&&d.length===4&&d.every(h=>Array.isArray(h)&&h.length===5&&h.every(x=>Number.isInteger(x)&&x>=1&&x<=6))?d.map(h=>h.slice()):null}
+ ...(LOCAL?{testDice(d){rig=Array.isArray(d)&&d.length===4&&d.every(h=>Array.isArray(h)&&h.length===5&&h.every(x=>Number.isInteger(x)&&x>=1&&x<=6))?d.map(h=>h.slice()):null}}:{})
 });
 /* ---------- screen ---------- */
 // effect timing and what this tab has already drawn: this module only, never G
-const ui={key:'',ev:-1,rollEnd:0,pend:false,autoOff:'',turnKey:'',selC:5,selF:2,rvKey:'',rvAt:0,stage:'',sndN:-1,last:'',slam:-1,plan:null,planKey:'',hold:0,held:false};
+const ui={want:null,wantV:-1,retryAt:0,off:0,nowSeen:null,key:'',ev:-1,rollEnd:0,pend:false,autoOff:'',turnKey:'',selC:5,selF:2,rvKey:'',rvAt:0,stage:'',sndN:-1,last:'',slam:-1,plan:null,planKey:'',hold:0,held:false};
 // pitched blips for sounds that climb (the bid's count, each counted die); the shell's tone() and sound switch
 function ping(f,ms=0,dur=.16,vol=.13,type='triangle'){setTimeout(()=>{try{if(!SND.on||mute())return;const c=audio();if(!c||c.state!=='running')return;tone(c.currentTime+.01,f,dur,vol,type)}catch{}},ms)}
 const semi=n=>Math.pow(2,n/12);
@@ -112,9 +132,12 @@ function mount(){let el=$('lr-game');if(el)return el;el=document.createElement('
 function put(id,html){const e=$(id);if(e&&e._h!==html){e._h=html;e.innerHTML=html}}
 function portrait(s,key='n'){const a=window.AVATARS?.[chr(s)]||{};if(!a[key])key='n';const wide=key!=='X'&&(a.nx||[]).includes(key);return `<div class="lr-win ${wide?'lr-wide':''} ${key==='X'?'lr-lose':''}">${a[key]?`<img alt="${esc(BOTS[chr(s)]||'')}" src="${a[key]}" draggable="false">`:''}</div>`}
 const who=s=>s===mySeat()?'你':esc(nameOf(s));
-const secs=t=>Math.max(0,Math.ceil(((t||0)-Date.now())/1000));
+// the host's clock as this tab estimates it (see clock(): a guest takes each new stamp and counts on by her own clock; the first one after
+// joining may be old, so it is only noted)
+function hostNow(){if(!R||isHost)return Date.now();const t=G.lrNow;if(typeof t==='number'&&t!==ui.nowSeen){if(ui.nowSeen!=null)ui.off=t-Date.now();ui.nowSeen=t}return Date.now()+ui.off}
+const secs=t=>Math.max(0,Math.ceil(((t||0)-hostNow())/1000));
 const myTurn=()=>{const me=mySeat();return G.st==='play'&&G.ph==='play'&&G.lrPh==='bid'&&G.lrTurn===me&&me>=0&&!G.pz};
-function canAct(){return myTurn()&&!pending&&!myAuto&&!AUTO&&Date.now()>=ui.rollEnd}
+function canAct(){return myTurn()&&!pending&&!myAuto&&!AUTO&&Date.now()>=ui.rollEnd&&!(ui.want&&wanted())}   // a bid on its way is not made twice
 // the reveal, by this tab's own clock from the moment it saw the call (devices' clocks differ)
 function revealing(){return G.ph==='end'&&!!G.lrRes}
 const rvKeyOf=()=>B.handKey()+':'+(G.lrBids||[]).length+':'+G.lrRes?.c+'x'+G.lrRes?.f+':'+G.lrRes?.caller+':'+(G.lrDice||[]).flat().join('');
@@ -164,11 +187,13 @@ function ctlHTML(){const me=mySeat();if(me<0||G.st!=='play'||G.ph!=='play'||G.lr
  const mine=G.lrTurn===me,ok=canAct(),b=G.lrBid;
  if(!mine)return '';
  const c=ui.selC,f=ui.selF,valid=validBid(G,c,f),wild=G.lrWild&&f!==1,d=G.lrDice[me],n=countHand(d,f,wild),k=handKind(d);
- const minC=b?(rankOf(b.f)<6?b.c:b.c+1):MINOPEN;
+ const minC=lowC();
  const note=k==='str'?'（順子）':k==='leo'&&n?'（豹子）':wild&&d.includes(1)?'（含萬用）':'';
  const faces=UP.map(x=>`<button class="lr-fb${x===f?' lr-sel':''}" data-lr-f="${x}" ${ok&&validBid(G,c,x)?'':'disabled'} aria-label="${x} 點">${die(x)}</button>`).join('');
  return `<div class="lr-hint">你手上有 <i>${n}</i> 顆${note}</div><div class="lr-row"><button class="lr-st" data-lr-c="-1" ${ok&&c>minC?'':'disabled'} aria-label="少一個">−</button><span class="lr-n"><i>${c}</i><small>個</small></span><button class="lr-st" data-lr-c="1" ${ok&&c<MAXC?'':'disabled'} aria-label="多一個">＋</button>`+
   `<em class="lr-bsec" id="lr-bsec"></em><button id="lr-bid" class="lr-primary" ${ok&&valid?'':'disabled'}>喊</button><button id="lr-call" class="lr-cyan" ${ok&&b?'':'disabled'}>抓</button></div><div class="lr-row lr-faces">${faces}</div>`}
+// the smallest count any legal bid can have now (no standing bid: 5; else the same count with a bigger face, or one more after 1s)
+function lowC(){const b=G.lrBid;return b?(rankOf(b.f)<6?b.c:b.c+1):MINOPEN}
 // default selection when my turn starts: the smallest legal raise (the opening: 5 of my best face)
 function syncSel(){const me=mySeat(),k=G.lrHandNo+':'+(G.lrBids||[]).length+':'+G.gid+':'+(G.lrDice?.[me]||[]).join('');if(!myTurn()||ui.turnKey===k)return;ui.turnKey=k;
  if(!G.lrBid){ui.selC=MINOPEN;ui.selF=bestFace(G.lrDice[me],!!G.lrWild)}else{const m=minRaise(G);if(m){ui.selC=m.c;ui.selF=m.f}}}
@@ -187,6 +212,15 @@ function renderLR(){
  put('lr-seats',seats(st));put('lr-mid',midHTML(st,me));
  $('lr-mid').classList.toggle('lr-midme',myTurn());
  const turn=myTurn();
+ // a spectator (not seated: joined mid-match, or waiting for the next hand) sees seat 0 where her own seat would be: plate, cup or the
+ // opened dice, her last bid, tags; no controls (review M2)
+ const spec=me<0&&G.st==='play',on0=spec&&G.ph==='play'&&G.lrPh==='bid'&&G.lrTurn===0&&!G.pz;
+ if(spec){const open=!!(st&&st.open[0]),lb=lastBidOf(0),r=G.lrRes;
+  put('lr-me',`${autoTag(0)?'<em class="lr-au">託管</em>':''}<b>${esc(nameOf(0))}</b>${on0?'<em class="lr-clock" id="lr-clock0"></em>':''}<span class="lr-bal">旁觀中・下一局入座</span>${resTag(0,st)}`);
+  $('lr-me').classList.toggle('lr-on',on0);
+  put('lr-mine',`<div class="lr-mk">${lb?`<span class="lr-bub${!r&&G.lrBid&&lb.c===G.lrBid.c&&lb.f===G.lrBid.f&&G.lrBid.s===0?' lr-top':''}">${bidHTML(lb)}</span>`:''}${open?`${kindTag(0,st)}<span class="lr-cnt${r.per[0]?' lr-on':''}">${st.tag[0]||st.done?r.per[0]+' 顆':''}</span>`:''}</div>`+
+   (open?`<div class="lr-dice lr-big">${diceRow(0,st,'')}</div>`:`<div class="lr-tray${Date.now()<ui.rollEnd?' lr-shake':''}">${CUP}</div>`));
+  $('lr-mine').classList.remove('lr-cer','lr-pick');put('lr-ctl','');frameLR();return}
  put('lr-me',me<0?'':`${autoTag(me)?'<em class="lr-au">託管</em>':''}<b>${esc(nameOf(me))}</b><span class="lr-bal">餘額 <i>${money(myBal(st))}</i></span>${resTag(me,st)}`);
  $('lr-me').classList.toggle('lr-on',turn);
  const d=me>=0?G.lrDice?.[me]:null,cer=Date.now()<ui.rollEnd&&G.ph==='play'&&!(G.lrBids||[]).length;
@@ -230,7 +264,7 @@ function renderRes(){
  const ready=hum?`<span class="lr-ready">${humans().filter(s=>G.rdy?.[s]).length}／${humans().length} 人準備</span>`:'';
  const short=me>=0&&G.bk&&G.bk[meId()]<B.buyIn(cfg());
  const head=`<header class="lr-rh"><div><small>整場結束・共 ${total()} 局</small><h2>今晚的勝負</h2></div><div><span class="lr-hbal">你的餘額 <i>${money(G.bk?.[meId()]??W.bal)}</i></span>${ready}`+
-  `<button data-lr-next class="lr-primary" ${R&&G.rdy?.[me]||short?'disabled':''}>${short?'餘額不足':R&&G.rdy?.[me]?'已準備':'再來一場'}</button><button data-lr-leave>離開</button></div></header>`;
+  (me<0?'':short?`<button data-lr-bank class="lr-primary">餘額不足・去錢莊</button>`:`<button data-lr-next class="lr-primary" ${R&&G.rdy?.[me]?'disabled':''}>${R&&G.rdy?.[me]?'已準備':'再來一場'}</button>`)+`<button data-lr-leave>離開</button></div></header>`;
  const person=(s,note)=>`<button class="lr-person" data-lr-prof="${s}">${portrait(s)}<b>${esc(nameOf(s))}${s===me?'<s>你</s>':''}</b><small>${note}</small></button>`;
  const art=window.AVATARS?.[chr(order[0])]||{},wsrc=art.W||(art.Wp&&art.Wp[0])||art.n||'';
  const rows=order.map(s=>{const rank=order.findIndex(p=>G.score[p]===G.score[s])+1,st=G.stat?.[s]||[0,0,0,0];
@@ -244,6 +278,7 @@ function frameLR(){
  if(revealing()){const st=stage(),j=JSON.stringify(st);if(j!==ui.stage){const prev=ui.stage?JSON.parse(ui.stage):null;ui.stage=j;revealSounds(prev,st);renderLR();return}}
  const t=secs(G.lrDeadline),hot=t<=3&&!G.pz,txt=G.pz?'暫停':String(t);
  for(const c of el.querySelectorAll('.lr-clock'))if(c.textContent!==txt){c.textContent=txt;c.classList.toggle('lr-hot',hot)}
+ resend();
  const bs=$('lr-bsec');if(bs){const v=canAct()?String(t):'';if(bs.textContent!==v){bs.textContent=v;bs.classList.toggle('lr-hot',!!v&&t<=5)}}}
 function revealSounds(a,b){if(!a||!b||quick()||calm())return;const me=mySeat(),r=G.lrRes,snd=(k,t=0)=>setTimeout(()=>{try{sfx(k)}catch{}},t);
  if(b.open.some((x,i)=>x&&!a.open[i])&&!b.done)snd('clack');
@@ -251,12 +286,13 @@ function revealSounds(a,b){if(!a||!b||quick()||calm())return;const me=mySeat(),r
  if(b.goal&&!a.goal&&!b.done)snd('hit');
  if(b.sus&&!a.sus){snd('beat');snd('beat',540)}
  if(b.done&&!a.done){const d=G.lrD?.[me],end=me<0||!d?'other':d>0?'win':'lose';if(!r.held){snd('miss');snd(end,380)}else{if(!a.goal)snd('hit');snd(end,150)}chip(r);resQuips(r)}}
-function step(dc){if(!canAct())return false;const c=Math.max(1,Math.min(MAXC,ui.selC+dc));if(c===ui.selC)return false;ui.selC=c;fixSel();try{sfx('pick')}catch{}renderLR();return true}
+// never below the legal minimum: a long press stops there (review M3)
+function step(dc){if(!canAct())return false;const c=Math.max(lowC(),Math.min(MAXC,ui.selC+dc));if(c===ui.selC)return false;ui.selC=c;fixSel();try{sfx('pick')}catch{}renderLR();return true}
 function holdStop(){clearTimeout(ui.hold);clearInterval(ui.hold);ui.hold=0;setTimeout(()=>{ui.held=false},0)}
 // long press on − / ＋: one step now, then repeat
 function onDown(e){const b=e.target.closest('[data-lr-c]');if(!b||b.disabled||!canAct())return;const dc=+b.dataset.lrC;clearTimeout(ui.hold);clearInterval(ui.hold);ui.held=true;step(dc);
  ui.hold=setTimeout(()=>{ui.hold=setInterval(()=>{if(!step(dc))holdStop()},85)},380)}
-addEventListener('pointerup',holdStop);addEventListener('pointercancel',holdStop);
+addEventListener('pointerup',holdStop);addEventListener('pointercancel',holdStop);addEventListener('touchend',holdStop);addEventListener('touchcancel',holdStop);
 function onClick(e){
  const pd=e.target.closest('#lr-mine .lr-big .lr-d');
  if(pd&&canAct()){const i=[...pd.parentNode.children].indexOf(pd),f=G.lrDice?.[mySeat()]?.[i];const m=f&&minCount(G,f);if(m){ui.selF=f;if(!validBid(G,ui.selC,f))ui.selC=Math.max(ui.selC,m);try{sfx('pick')}catch{}renderLR()}return}   // tap one of my dice: bid that face
@@ -266,9 +302,18 @@ function onClick(e){
  if(b.id==='lr-auto'){$('auto').click();return}
  if(b.hasAttribute('data-lr-next')){doAct({t:'next'});renderLR();return}
  if(b.hasAttribute('data-lr-leave')){leaveRoom();return}
+ if(b.hasAttribute('data-lr-bank')){try{sessionStorage.setItem('mjBank','1')}catch{}leaveRoom();return}   // the shell opens the bank on the street
  if(b.hasAttribute('data-lr-prof')){openProf(chr(+b.dataset.lrProf));return}
  if(!canAct())return;
  if(b.hasAttribute('data-lr-c')){if(ui.held){ui.held=false;return}step(+b.dataset.lrC);return}
  if(b.hasAttribute('data-lr-f')){ui.selF=+b.dataset.lrF;try{sfx('pick')}catch{}renderLR();return}
- if(b.id==='lr-bid'&&validBid(G,ui.selC,ui.selF)){doAct({t:'bid',gid:G.gid,hn:G.lrHandNo,at:G.lrBids.length,c:ui.selC,f:ui.selF});renderLR();return}
- if(b.id==='lr-call'&&G.lrBid){doAct({t:'call',gid:G.gid,hn:G.lrHandNo,at:G.lrBids.length});renderLR()}}
+ if(b.id==='lr-bid'&&validBid(G,ui.selC,ui.selF)){send({t:'bid',gid:G.gid,hn:G.lrHandNo,at:G.lrBids.length,c:ui.selC,f:ui.selF});renderLR();return}
+ if(b.id==='lr-call'&&G.lrBid){send({t:'call',gid:G.gid,hn:G.lrHandNo,at:G.lrBids.length});renderLR()}}
+// One person acts at a time, but the shell takes a guest's action only if it carries the host's current state version, and that version also
+// moves for other reasons (someone turns 託管 on or off, a pause ends, the clock is granted again): a bid could be dropped without a word, as in
+// 二十一點 H2. What she chose is kept and sent again until the host's state shows it; the host takes it once (the bid count `at` moves on).
+function send(a){ui.want=a;ui.wantV=G.v;ui.retryAt=Date.now()+800;doAct(a)}
+function wanted(){const w=ui.want,me=mySeat();return !!w&&me>=0&&!myAuto&&!AUTO&&G.st==='play'&&G.ph==='play'&&G.lrPh==='bid'&&w.gid===G.gid&&w.hn===G.lrHandNo&&G.lrTurn===me&&(G.lrBids||[]).length===w.at}
+function resend(){if(!ui.want)return;if(!wanted()){ui.want=null;return}
+ if(pending||G.pz||isHost)return;if(G.v===ui.wantV&&Date.now()<ui.retryAt)return;
+ ui.wantV=G.v;ui.retryAt=Date.now()+800;doAct(ui.want)}

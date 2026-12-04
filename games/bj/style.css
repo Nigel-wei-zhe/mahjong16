@@ -30,7 +30,7 @@
 .bj-dtag{font:900 10px/1 var(--ng);font-style:normal;color:#fff6fc;padding:2px 4px 3px;border-radius:4px;background:#46132f;box-shadow:inset 0 0 0 1px #ff8ad8,0 0 8px #ff2fae88;text-shadow:0 0 5px #ff2fae}
 .bj-au{font:700 10px/1 var(--ng);font-style:normal;color:#7fe9ff;padding:2px 3px;border-radius:3px;box-shadow:inset 0 0 0 1px #7fe9ff77}
 .bj-clock{font:normal 15px/16px var(--led);font-style:normal;color:#ffc35a;margin-left:2px}
-.bj-clock.bj-hot,.bj-cd.bj-hot{color:#ff4d5e}
+.bj-clock.bj-low,.bj-cd.bj-low,#bj-sub i.bj-low{color:#ff4d5e}
 /* card zones */
 .bj-zone{position:absolute;display:flex;flex-direction:column;gap:3px;z-index:2}
 .bj-pos3 .bj-zone{left:calc(var(--edge) + 92px);top:64px;align-items:flex-start}

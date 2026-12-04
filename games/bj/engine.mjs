@@ -24,7 +24,7 @@ export const players=d=>[1,2,3].map(i=>(d+i)%4);
 export function shuffle(rng=Math.random){const d=Array.from({length:52},(_,i)=>i);for(let i=51;i>0;i--){const j=rng()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}return d}
 // A new hand: betting.
 export function startHand(t,dealer){Object.assign(t,{bjPh:'bet',bjDealer:dealer,bjBets:[0,0,0,0],bjHands:[[],[],[],[]],bjHole:null,bjDeck:null,bjDone:[0,0,0,0],bjDbl:[0,0,0,0],bjOut:[null,null,null,null],bjTurn:-1,bjAt:0,bjDbj:0,bjD:null});return t}
-export function canBet(t,s,x){return t.bjPh==='bet'&&s>=0&&s<4&&s!==t.bjDealer&&!t.bjBets[s]&&BETS.includes(x)}
+export function canBet(t,s,x){return t.bjPh==='bet'&&Number.isInteger(s)&&s>=0&&s<4&&s!==t.bjDealer&&!t.bjBets[s]&&BETS.includes(x)}
 export function bet(t,s,x){if(!canBet(t,s,x))return false;t.bjBets[s]=x;return true}
 export const allBet=t=>players(t.bjDealer).every(s=>t.bjBets[s]>0);
 // Deal two cards each (dealer: one up, one down). A dealer showing A or a 10-card peeks: blackjack ends the hand at once (a player blackjack
@@ -49,7 +49,7 @@ function check(t,s){const h=t.bjHands[s];
  if(busted(h)){t.bjDone[s]=1;t.bjOut[s]={k:'bust',m:-t.bjBets[s]};return}
  if(h.length>=5){t.bjDone[s]=1;t.bjOut[s]={k:'five',m:t.bjBets[s]*2};return}
  const sc=score(h);if(sc.t===21&&!(sc.soft&&h.length===4))t.bjDone[s]=1}   // 21 stands by itself — except a soft 21 in four cards, where one more card is a sure 過五關
-export function act(t,s,a){const L=legal(t,s);if(!L[a])return false;
+export function act(t,s,a){if((a!=='hit'&&a!=='stand'&&a!=='dbl')||!Number.isInteger(s))return false;const L=legal(t,s);if(!L[a])return false;   // only the three moves by name (no inherited keys like 'constructor')
  if(a==='hit'){t.bjHands[s].push(draw(t));check(t,s)}
  else if(a==='stand')t.bjDone[s]=1;
  else if(a==='dbl'){t.bjBets[s]*=2;t.bjDbl[s]=1;t.bjHands[s].push(draw(t));check(t,s);t.bjDone[s]=1}
@@ -79,7 +79,7 @@ function finish(t){const D=t.bjDealer,dh=t.bjHands[D],ds=score(dh).t,dbust=ds>21
    Never the deck, never the dealer's face-down card before it is turned — not even to the dealer herself (the peek happens on the host;
    a hand that goes on simply means she had no blackjack). Bets are public, also while the others are still choosing. */
 const KEEP=['st','game','v','gid','seats','nm','cfg','score','bk','bkv','chs','lchs','rdy','pz','sub','co','hand','ph','stat',
- 'bjPh','bjDealer','bjBets','bjHands','bjDone','bjDbl','bjOut','bjTurn','bjAt','bjDbj','bjD','bjDeadline','bjNextAt','bjFast'];
+ 'bjPh','bjDealer','bjBets','bjHands','bjDone','bjDbl','bjOut','bjTurn','bjAt','bjDbj','bjD','bjDeadline','bjNextAt','bjFast','bjNow'];
 const EVK=['n','s','t','f'];
 const pick=(o,keys)=>{const r={};for(const k of keys)if(o[k]!==undefined)r[k]=JSON.parse(JSON.stringify(o[k]));return r};
 export function redact(g,seat){const out=pick(g,KEEP);if(g.ev)out.ev=pick(g.ev,EVK);
