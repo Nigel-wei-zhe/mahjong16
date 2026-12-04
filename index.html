@@ -1809,7 +1809,7 @@ setTimeout(function(){var m=document.getElementById('bootSlow'),b=document.getEl
     <h3>素材授權</h3>
     <div class="st-lic"><p><i>牌面</i>Cangjie6 等（維基共享資源）・CC BY-SA 4.0</p><p><i>語音</i>AI 合成・VoxCPM2（OpenBMB，Apache 2.0）</p><p><i>字型</i>Zen Maru Gothic・Noto Sans TC・Noto Serif TC<br>DotGothic16・LXGW WenKai TC<br>SIL OFL 1.1</p><p><i>圖示</i>Noto Emoji（Google，Apache 2.0）</p><p><i>程式庫</i>three.js・PeerJS（MIT）</p></div>
     <h3>聲明</h3>
-    <p class="st-note">本作為免費網頁遊戲。遊戲中的金錢是虛擬點數，<br>不能儲值或兌換，不涉及真實金錢輸贏。<br>角色、店家與故事均為虛構，角色皆為成年人。</p>
+    <p class="st-note">本作為免費網頁遊戲。遊戲中的金錢是虛擬點數，<br>不能儲值或兌換，不涉及真實金錢輸贏。<br>角色、店家與故事均為虛構，角色皆為成年人。<br>連線對戰時裝置之間直接連線，同桌牌友可能看得到你的 IP 位址。</p>
     <p class="st-cp">© 2026 Nigel Lee. All rights reserved.<br>上列素材依各自授權條款使用。</p>
   </div></div></div><div id="st-glow"></div><div id="st-in"><div class="bg"></div><div class="vg"></div>
   <div id="st-ist"><div id="st-hs"><img alt="瑟琳"></div><div id="st-hsay"><b>瑟琳</b><span id="st-hline">想玩哪一桌？</span></div>
@@ -3064,7 +3064,7 @@ function sfx(name){
     case 'hit':[1319,1760,2093].forEach((f,i)=>tone(t+i*.045,f,.42,.15,'triangle'));noise(t,.32,7500,.7,.1,'highpass');break
     case 'miss':tone(t,392,.18,.16,'triangle',370);tone(t+.17,311,.42,.16,'triangle',233);break}}catch(e){}}
 function sndBtn(){const b=$('snd');b.classList.toggle('off',!SND.on);b.textContent=SND.on?'開':'關'}
-const VER='2026.1204.2100';document.querySelectorAll('.verv').forEach(e=>e.textContent=VER);
+const VER='2026.1204.2134';document.querySelectorAll('.verv').forEach(e=>e.textContent=VER);
 function setPage(pg){document.querySelectorAll('#setm section').forEach(x=>x.hidden=x.dataset.p!==pg);
   if(pg==='net')netShow();
   if(pg==='quit')$('quitTxt').textContent=R?(isHost?'你是房主，離開後包廂會解散，其他人也無法繼續。':'離開後回到主選單，你的位子會改成託管。'):'這一場的進度不會保存，確定回到主選單？'}
@@ -3872,7 +3872,7 @@ if(/[?&]perf=1/.test(location.search))(function(){
     const ev=EV.filter(e=>e[0]>=INTRO.t0).map(e=>Math.round(e[0]-INTRO.t0)+' '+e[1]).join(' · ');
     box.textContent=`perf ${navigator.userAgent.match(/OS [\d_]+|Chrome\/\d+|Version\/[\d.]+/g)?.join(' ')||''} dpr ${devicePixelRatio}\n字: ${ev}\n停頓 >50ms（開場起算 ms、停多久、期間跑了什麼）:\n`+(G0.map(g=>`${Math.round(g[0])}  停 ${Math.round(g[1])}  ${g[2].join(', ')||'（沒有程式，瀏覽器自己）'}`).join('\n')||'無')+'\n（點這塊關閉）'}
 })();
-window.__dbg={G:()=>G,set:(k,v)=>{if(k==='AUTO')AUTO=v;if(k==='SPEED')SPEED=v;if(k==='SIDEK')SIDEK=v;if(k==='PZA')PZ_AUTO=v},hostTick,canWin,cnt,shanten,calcTai,act,mySeat,setG:g=>{G=g}};
+if(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||location.protocol==='file:')window.__dbg={G:()=>G,set:(k,v)=>{if(k==='AUTO')AUTO=v;if(k==='SPEED')SPEED=v;if(k==='SIDEK')SIDEK=v;if(k==='PZA')PZ_AUTO=v},hostTick,canWin,cnt,shanten,calcTai,act,mySeat,setG:g=>{G=g}};
 bootDone();
 </script>
 <script>
