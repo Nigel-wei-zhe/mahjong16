@@ -1686,20 +1686,14 @@ input::placeholder{color:#f3e9d255;letter-spacing:2px;font-size:15px}
 .st-pane{position:absolute;left:210px;right:44px;top:76px;bottom:22px;display:flex;align-items:center;justify-content:center;gap:16px;transition:opacity .35s,translate .35s}
 .st-pane.hide{opacity:0;translate:-30px 0;pointer-events:none}
 .st-pane.later{opacity:0;translate:30px 0;pointer-events:none}
-.st-gm{position:relative;width:148px;height:196px;border-radius:14px;border:0;padding:0;cursor:pointer;background:linear-gradient(#120a1aee,#0a0610f2);box-shadow:inset 0 0 0 1.5px #4a4458,inset 0 0 0 3px #0b0710,0 10px 24px #000c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:inherit}
-.st-gm::before{content:"";position:absolute;inset:7px;border-radius:9px;border:1.5px solid #ffffff22}
-.st-gm .st-gi{font:900 44px/1 var(--ng);color:#f6e2ee33;-webkit-text-stroke:1px #f6e2ee55}
-.st-gm .st-gn{font:900 22px/1 var(--ng);letter-spacing:.2em;text-indent:.2em;color:#f6e2ee55}
-.st-gm .st-gs{font:500 10.5px/1 var(--ui);letter-spacing:.12em;color:#8a8296}
-.st-gm.lit::before{border-color:var(--pkt,#ff8ad8);box-shadow:0 0 6px #ff2fae,inset 0 0 8px #ff2fae}
-.st-gm.lit{box-shadow:inset 0 0 0 1.5px #4a4458,inset 0 0 0 3px #0b0710,0 0 22px #ff2fae55,0 10px 24px #000c}
-#st-in.on .st-gm.lit{animation:stIgn 1s steps(1,end) .55s both}
-.st-gm.lit .st-gi{color:#fff6fc;-webkit-text-stroke:0;text-shadow:0 0 3px #fff,0 0 10px #ff2fae,0 0 22px #ff2fae}
-.st-gm.lit .st-gn{color:#fff6fc;text-shadow:0 0 3px #fff,0 0 10px #ff2fae,0 0 20px #ff2fae}
-.st-gm.lit .st-gs{color:var(--cyt);text-shadow:0 0 6px #14c8ff88}
-:is(#st-gC13,#st-gBig){box-shadow:inset 0 0 0 1.5px #4a4458,inset 0 0 0 3px #0b0710,0 10px 24px #000c}:is(#st-gC13,#st-gBig)::before{border-color:#7fe9ff77}:is(#st-gC13,#st-gBig) .st-gi,:is(#st-gC13,#st-gBig) .st-gn{color:#d9f8ff;-webkit-text-stroke:0;text-shadow:0 0 8px #14c8ff55}:is(#st-gC13,#st-gBig) .st-gs{color:#8cb6c6}
-.st-gm.soon{cursor:default}
-.st-gm .st-gt{position:absolute;top:16px;right:-6px;padding:4px 8px;border-radius:4px;background:#0b0710;box-shadow:inset 0 0 0 1px #4a4458;font:700 9.5px/1 var(--ng);letter-spacing:.2em;color:#a99fb8;rotate:8deg}
+#st-games{flex-direction:column;gap:10px;overflow-y:auto}
+.st-gm{position:relative;flex:none;width:400px;max-width:100%;height:62px;border-radius:12px;border:0;padding:0 44px 0 18px;cursor:pointer;background:linear-gradient(#120a1aee,#0a0610f2);box-shadow:inset 0 0 0 1.5px #4a4458,inset 0 0 0 3px #0b0710,0 6px 16px #000a;display:flex;align-items:center;gap:14px;color:inherit;text-align:left;transition:box-shadow .15s}
+.st-gm::after{content:"";position:absolute;right:20px;top:50%;width:8px;height:8px;margin-top:-5px;border-top:2px solid #8a8296;border-right:2px solid #8a8296;rotate:45deg}
+.st-gm .st-gi{flex:none;width:34px;height:34px;display:flex}.st-gm .st-gi svg{width:34px;height:34px;fill:none;stroke:#f6e2eecc;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.st-gm .st-gn{flex:none;width:4.6em;font:900 20px/1 var(--ng);letter-spacing:.16em;color:#fff6fc;text-shadow:0 0 8px #ff2fae66}
+.st-gm .st-gs{font:500 11px/1 var(--ui);letter-spacing:.12em;color:#8a8296}
+.st-gm:active{box-shadow:inset 0 0 0 1.5px #ff8ad8,inset 0 0 10px #ff2fae88,0 0 18px #ff2fae66,0 6px 16px #000a}
+.st-gm:active .st-gn{text-shadow:0 0 3px #fff,0 0 10px #ff2fae,0 0 20px #ff2fae}.st-gm:active .st-gi svg{stroke:#fff6fc;filter:drop-shadow(0 0 5px #ff2fae)}.st-gm:active::after{border-color:#ff8ad8}
 @keyframes stIgn{0%{filter:brightness(.3)}10%{filter:brightness(1.2)}16%{filter:brightness(.35)}26%{filter:brightness(1)}34%{filter:brightness(.6)}40%,100%{filter:brightness(1)}}
 #st-mode{flex-direction:column;gap:12px}
 #st-mode .st-mg{display:flex;align-items:center;gap:8px;margin-bottom:6px;font:700 11px/1 var(--ng);letter-spacing:.3em;color:var(--cyt);text-shadow:0 0 6px #14c8ff88}
@@ -1819,7 +1813,7 @@ setTimeout(function(){var m=document.getElementById('bootSlow'),b=document.getEl
   </div></div></div><div id="st-glow"></div><div id="st-in"><div class="bg"></div><div class="vg"></div>
   <div id="st-ist"><div id="st-hs"><img alt="瑟琳"></div><div id="st-hsay"><b>瑟琳</b><span id="st-hline">想玩哪一桌？</span></div>
     <h2>今夜有局<small id="st-isub">選一張桌</small></h2>
-    <div class="st-pane" id="st-games"><button class="st-gm lit" id="st-gMj"><span class="st-gi">麻</span><span class="st-gn">麻將</span><span class="st-gs">台灣十六張</span></button><button class="st-gm" id="st-gC13"><span class="st-gi">十三</span><span class="st-gn">十三支</span><span class="st-gs">三墩見真章</span></button><button class="st-gm" id="st-gBig"><span class="st-gi">♠</span><span class="st-gn">大老二</span><span class="st-gs">四人比大小</span></button></div>
+    <div class="st-pane" id="st-games"><button class="st-gm" id="st-gMj"><span class="st-gi"><svg viewBox="0 0 56 56"><rect x="14" y="5" width="28" height="40" rx="5"/><path d="M14 44v3a5 5 0 0 0 5 5h18a5 5 0 0 0 5-5v-3"/><rect x="21" y="19" width="14" height="10" rx="1.5"/><path d="M28 12v25"/></svg></span><span class="st-gn">麻將</span><span class="st-gs">台灣十六張</span></button><button class="st-gm" id="st-gC13"><span class="st-gi"><svg viewBox="0 0 56 56"><rect x="17" y="12" width="22" height="32" rx="4" transform="rotate(-22 28 50)"/><rect x="17" y="12" width="22" height="32" rx="4" transform="rotate(22 28 50)"/><rect x="17" y="10" width="22" height="32" rx="4" fill="#0d0813"/><path d="M28 19l5 7-5 7-5-7z"/></svg></span><span class="st-gn">十三支</span><span class="st-gs">三墩見真章</span></button><button class="st-gm" id="st-gBig"><span class="st-gi"><svg viewBox="0 0 56 56"><path d="M28 6C22 15 9 21 9 32a9.5 9.5 0 0 0 17 5.5c0 5-2 9-6 12h16c-4-3-6-7-6-12A9.5 9.5 0 0 0 47 32C47 21 34 15 28 6z"/></svg></span><span class="st-gn">大老二</span><span class="st-gs">四人比大小</span></button></div>
     <div class="st-pane later" id="st-mode"><div class="st-mg">牌桌<b>麻將</b></div>
       <button class="st-mb pri" id="roomBtn"><span class="st-mt">包廂</span><span class="st-md">開房間<br>和朋友連線打</span></button>
       <button class="st-mb" id="solo"><span class="st-mt">練習</span><span class="st-md">一個人<br>和三位牌搭子打</span></button></div></div>
@@ -2938,7 +2932,7 @@ function sfx(name){
     case 'lock':tone(t,1600,.05,.07,'square');tone(t+.09,2000,.08,.07,'square');break
     case 'alarm':tone(t,520,.12,.08,'square');tone(t+.13,390,.16,.08,'square');break}}catch(e){}}
 function sndBtn(){const b=$('snd');b.classList.toggle('off',!SND.on);b.textContent=SND.on?'開':'關'}
-const VER='2026.1204.1248';document.querySelectorAll('.verv').forEach(e=>e.textContent=VER);
+const VER='2026.1204.1256';document.querySelectorAll('.verv').forEach(e=>e.textContent=VER);
 function setPage(pg){document.querySelectorAll('#setm section').forEach(x=>x.hidden=x.dataset.p!==pg);
   if(pg==='net')netShow();
   if(pg==='quit')$('quitTxt').textContent=R?(isHost?'你是房主，離開後包廂會解散，其他人也無法繼續。':'離開後回到主選單，你的位子會改成託管。'):'這一場的進度不會保存，確定回到主選單？'}
