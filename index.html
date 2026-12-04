@@ -1256,6 +1256,19 @@ input::placeholder{color:#f3e9d255;letter-spacing:2px;font-size:15px}
 #rmodal .big::before,.lok::before,#prof .pfgo::before,#lobbyCard #start::before,#nmS #nameRnd::before{content:"";position:absolute;inset:4px;border-radius:inherit;border:1.4px solid var(--pkt);box-shadow:0 0 6px var(--pk),inset 0 0 6px var(--pk);pointer-events:none}
 #rmodal #join,#nmS #nameRnd{color:var(--cyc)!important;text-shadow:0 0 2px #fff,0 0 7px var(--cy),0 0 14px var(--cy)!important}
 #rmodal #join::before,#nmS #nameRnd::before{border-color:var(--cyt);box-shadow:0 0 6px var(--cy),inset 0 0 6px var(--cy)}
+/* 連線步驟：熄燈＝還沒到、粉燈閃＝進行中、青燈＝完成、紅＝卡在這一步 */
+#rmCx{display:flex;flex-direction:column;gap:9px}#rmCx[hidden]{display:none}#rmCx .rrow .big{flex:1;width:auto}#rmCx [hidden]{display:none!important}
+#cxL{list-style:none;margin:6px 0 0;padding:0;display:flex}
+#cxL li{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;font:700 11px/1 var(--ui);letter-spacing:.1em;color:#6d6480}
+#cxL li i{position:relative;z-index:1;width:11px;height:11px;border-radius:50%;border:1.4px solid #4a4458;background:#0b0710;box-sizing:border-box}
+#cxL li+li::before{content:"";position:absolute;right:50%;left:-50%;top:5px;height:1.4px;background:#3a3446}
+#cxL li.ok+li::before{background:var(--cyt);box-shadow:0 0 5px var(--cy)}
+#cxL li.go{color:#fff}#cxL li.go i{border-color:var(--pkt);background:var(--pkc);box-shadow:0 0 8px var(--pk);animation:cxBlink .9s steps(2,jump-none) infinite}
+#cxL li.ok{color:var(--cyt)}#cxL li.ok i{border-color:var(--cyt);background:var(--cyc);box-shadow:0 0 6px var(--cy)}
+#cxL li.fail{color:#ff8a94}#cxL li.fail i{border-color:#ff4d5e;background:#ff4d5e;box-shadow:0 0 8px #ff4d5e}
+@keyframes cxBlink{0%{opacity:1}100%{opacity:.25}}
+#cxMsg{margin:2px 0 0;text-align:center;font:400 12px/1.5 var(--ui);color:#ffc2d4;min-height:18px}#cxMsg.hint{color:#a99fb8}#cxMsg b{font:400 12px var(--led);color:#ffc35a;margin-left:6px}
+#cxCopy{align-self:center;max-width:100%;background:none;border:0;margin:-3px 0 -6px;padding:4px 6px;font:400 10px/1.3 var(--led);color:#8d84a0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#cxCopy.done{color:var(--cyt)}
 #nmS #nameRnd{font-size:12px!important}
 /* ===== room page ===== */
 #lobby{background:url(img/room.webp) center/cover no-repeat!important}
@@ -1823,7 +1836,10 @@ setTimeout(function(){var m=document.getElementById('bootSlow'),b=document.getEl
     <p id="netmsg">連線檢查中…</p></div>
     <div id="rmPw" hidden><h3>通行碼</h3><p class="pwfor" id="pwFor"></p>
       <input id="pwIn" type="password" inputmode="numeric" maxlength="16" placeholder="向管理員索取" autocomplete="off">
-      <div class="rrow"><button class="big alt" id="pwBack">返回</button><button class="big" id="pwGo">確認</button></div><p id="pwMsg"></p></div></div></div>
+      <div class="rrow"><button class="big alt" id="pwBack">返回</button><button class="big" id="pwGo">確認</button></div><p id="pwMsg"></p></div>
+    <div id="rmCx" hidden><h3 id="cxT">連線中</h3><ol id="cxL"></ol><p id="cxMsg"></p>
+      <div class="rrow"><button class="big alt" id="cxBack">取消</button><button class="big" id="cxRetry" hidden>再試一次</button></div>
+      <button id="cxCopy" hidden></button></div></div></div>
 
   <div class="panel hide" id="lobby"><div id="lobbyCard"></div>
     <div id="nmS" class="lmask hide"><div class="lsheet rm-nms"><h3>你的暱稱<small>最多 8 個字</small></h3>
@@ -1844,7 +1860,7 @@ setTimeout(function(){var m=document.getElementById('bootSlow'),b=document.getEl
       <button class="sbtn danger" data-go="quit">離開遊戲<em>›</em></button>
       <p class="ver" id="verLine">版本 <span class="verv"></span></p></section>
     <section data-p="net" hidden><div class="shd"><button class="back" data-go="main" aria-label="返回"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h3>連線狀態</h3></div>
-      <div class="scroll"><div id="netv"></div></div><div class="nbtns"><button class="sbtn" id="netRe">重新查詢<em>↻</em></button><button class="sbtn" id="netTry" hidden>重試直連<em>⇄</em></button></div></section>
+      <div class="scroll"><div id="netv"></div></div><div class="nbtns"><button class="sbtn" id="netRe">重新查詢<em>↻</em></button><button class="sbtn" id="netLog">複製紀錄<em>⎘</em></button><button class="sbtn" id="netTry" hidden>重試直連<em>⇄</em></button></div></section>
     <section data-p="tai" hidden><div class="shd"><button class="back" data-go="main" aria-label="返回"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h3>台數表</h3></div>
       <div class="scroll tt"><p class="tnote">台型可以疊加。每家付「底＋台數×每台」。</p><div class="tg"><h5><b>16</b>台</h5><ul><li><b>天胡</b><span>莊家配牌就胡</span></li><li><b>地胡</b><span>閒家第一次摸牌就自摸，之前沒人吃碰槓</span></li><li><b>大四喜</b><span>東南西北四組刻子</span></li><li><b>字一色</b><span>全部字牌</span></li></ul></div><div class="tg"><h5><b>8</b>台</h5><ul><li><b>小四喜</b><span>三組風刻＋風牌當眼</span></li><li><b>大三元</b><span>中發白三組刻子</span></li><li><b>清一色</b><span>只有一種花色</span></li><li><b>五暗刻</b><span>五組自己摸到的刻子</span></li><li><b>人胡</b><span>閒家還沒摸過牌就胡別人打的牌，之前沒人吃碰槓</span></li><li><b>八仙過海</b><span>一人集滿八張花，當場胡，三家付</span></li><li><b>七搶一</b><span>七張花、第八張在別人手上，當場胡，由他付</span></li></ul></div><div class="tg"><h5><b>5</b>台</h5><ul><li><b>四暗刻</b><span>四組自己摸到的刻子</span></li></ul></div><div class="tg"><h5><b>4</b>台</h5><ul><li><b>混一色</b><span>一種花色＋字牌</span></li><li><b>碰碰胡</b><span>全部刻子</span></li><li><b>小三元</b><span>兩組三元刻＋三元當眼</span></li></ul></div><div class="tg"><h5><b>3</b>台</h5><ul><li><b>門清自摸</b><span>沒吃碰又自摸</span></li></ul></div><div class="tg"><h5><b>2</b>台</h5><ul><li><b>全求人</b><span>五組都吃碰、單吊別人放槍</span></li><li><b>平胡</b><span>全順子、無字無花、非自摸</span></li><li><b>三暗刻</b><span>三組自己摸到的刻子</span></li><li><b>花槓</b><span>春夏秋冬或梅蘭竹菊湊齊</span></li></ul></div><div class="tg"><h5><b>1</b>台</h5><ul><li><b>自摸</b><span>自己摸到胡牌</span></li><li><b>門清</b><span>沒有吃碰槓</span></li><li><b>槓上開花</b><span>槓後補牌自摸</span></li><li><b>搶槓</b><span>胡別人加槓的那張牌，加槓的人付</span></li><li><b>海底撈月</b><span>最後一張自摸</span></li><li><b>獨聽</b><span>只聽一張</span></li><li><b>圈風／門風</b><span>對應的風牌刻子，各 1 台</span></li><li><b>三元牌</b><span>中、發、白刻子，每組 1 台</span></li><li><b>花牌</b><span>自己門風的花，每張 1 台</span></li></ul></div><div class="tg"><h5>莊家另加</h5><ul><li><b>莊家</b><span>莊家胡或莊家付錢時 <i>+1</i> 台</span></li><li><b>連莊</b><span>每連一次另加 <i>+2</i> 台（連 N 拉 N）</span></li></ul></div></div></section>
     <section data-p="rule" hidden><div class="shd"><button class="back" data-go="main" aria-label="返回"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h3>規則說明</h3></div><div class="scroll rl"><div class="rg"><h4><i>01</i>牌局</h4><ul><li>每人 <b>16 張</b>，胡牌＝<b>5 組</b>（順子或刻子）＋<b>1 對</b>。</li><li>花牌摸到就亮出，再補一張。</li></ul></div><div class="rg"><h4><i>02</i>吃・碰・槓</h4><ul><li><b>吃</b>：只能吃上家，湊成順子。</li><li><b>碰／槓</b>：任何人打的牌都可以。</li><li>同時有人要：<b>胡 ＞ 碰／槓 ＞ 吃</b>。</li><li>吃碰後不能馬上打出同一張（拿 45 吃 3，不能打 3、6；碰後不能打碰的那張）。</li><li>剩 <b>8 張</b>以內（海底前）不能吃、碰、明槓，只能胡和暗槓。</li></ul></div><div class="rg"><h4><i>03</i>過水與搶槓</h4><ul><li><b>過水</b>：能胡卻按「過」或時間到，在自己打出一張牌之前都不能胡，連自摸也不行。</li><li><b>搶槓</b>：別人加槓時，胡那張牌的人可以搶，加槓的人付、多 1 台；暗槓不能搶。</li></ul></div><div class="rg"><h4><i>04</i>胡牌與付錢</h4><ul><li><b>放槍</b>：胡別人打的牌，由放槍的人付。</li><li><b>自摸</b>：自己摸到，三家都付。</li><li>每家付「<b>底＋台數×每台</b>」，底和每台在開局前設定。</li><li>莊家胡、或莊家付錢時，另加莊家與連莊的台數。</li></ul></div><div class="rg"><h4><i>05</i>花牌胡</h4><ul><li><b>八仙過海</b>：一人集滿 8 張花，當場胡，三家付。</li><li><b>七搶一</b>：7 張花、第 8 張在別人手上，當場胡，由他付。</li><li>兩種都算 8 台，不看手牌。</li></ul></div><div class="rg"><h4><i>06</i>莊家與局數</h4><ul><li>莊家胡牌或流局就<b>連莊</b>，否則換下家當莊。</li><li>一圈 4 局、一將 16 局。</li><li>牌牆剩 16 張還沒人胡就<b>流局</b>。</li></ul></div><div class="rg"><h4><i>07</i>時間與託管</h4><ul><li>輪到你時有倒數，時間到會自動打出剛摸的牌。</li><li>開「<b>託管</b>」由電腦幫你打。</li><li>出牌：點一下選牌、再點一下打出，或按住牌往上滑。選到的牌，桌上同樣的牌會標成藍色。</li></ul></div><div class="rg"><h4><i>08</i>連線</h4><ul><li>開包廂後，把房號或邀請連結給朋友；空位由角色補上，房主按「<b>入座開局</b>」出發。</li><li>有人斷線會暫停等他回來，房主可以先改成託管。</li><li>房主按「離開」包廂就解散；牌桌右下的對話鈕可以送快捷語和表情。</li></ul></div></div></section>
@@ -2243,6 +2259,16 @@ function mjHostTick(){
    players are keyed by a stable id kept per tab (seats use it), so a refresh keeps your seat.
    the host's full state never leaves its machine: each client gets its own view (setG → redact), with the wall and the other hands hidden.
    a client that loses the host retries the same room every few seconds; a host that refreshes takes its old id back (see resumeHost). */
+/* 連線紀錄：每一步、每個錯誤都記一行（最近 300 行，存 localStorage，重開頁還在），玩家可以複製給管理員；不記通行碼 */
+const NL=[];let nlW=0;try{const o=JSON.parse(localStorage.getItem('mjNetLog')||'[]');if(Array.isArray(o)&&o.length)NL.push(...o.slice(-150),'---- 重新開頁 ----')}catch(e){}
+function nlog(s){try{const d=new Date(),p=n=>String(n).padStart(2,'0');
+  NL.push(p(d.getMonth()+1)+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())+'.'+String(d.getMilliseconds()/100|0)+' '+s);if(NL.length>300)NL.splice(0,NL.length-300);
+  if(!nlW)nlW=setTimeout(()=>{nlW=0;try{localStorage.setItem('mjNetLog',JSON.stringify(NL.slice(-200)))}catch(e){}},800)}catch(e){}}
+function nlText(){const c=navigator.connection||{};return ['今夜有局 連線紀錄','版本 '+VER,'時間 '+new Date().toLocaleString(),'裝置 '+navigator.userAgent,'網路 '+(navigator.onLine?'online':'offline')+(c.effectiveType?' '+c.effectiveType:'')+(c.type?' '+c.type:''),'頁面 '+location.origin+location.pathname,''].concat(NL).join('\n')}
+async function nlCopy(){const t=nlText();try{await navigator.clipboard.writeText(t);return true}catch(e){}
+  try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;left:-99px;top:0;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}catch(e){return false}}
+addEventListener('online',()=>nlog('net online'));addEventListener('offline',()=>nlog('net offline'));
+document.addEventListener('visibilitychange',()=>{try{if(R)nlog('page '+document.visibilityState)}catch(e){}});
 const PEER_CFG={debug:0,config:{iceServers:[
   {urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},
   // TURN for strict NATs / mobile carriers, fill in and uncomment:
@@ -2253,12 +2279,14 @@ const PEER_CFG={debug:0,config:{iceServers:[
 // 同網路包廂（房號 L 開頭；L 不在一般房號字元裡，兩種房號不會撞）：只用 STUN、不取 TURN、不問密碼，打不通就是打不通
 const LAN_CFG={debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]}};
 const isLan=code=>/^L/i.test(String(code||''));
-const TURN_URL='https://turn.nigel-lee.com/api/ice';let iceP=null,turnKey='',turnSt='',badKey='',PEER=false;
+const TURN_URL='https://turn.nigel-lee.com/api/ice';let iceP=null,turnKey='',turnSt='',turnHttp=0,badKey='',PEER=false;
 function setTurnKey(k){k=String(k||'').trim();if(k===turnKey)return;turnKey=k;iceP=null;turnSt=''}
 function getIce(){
   if(iceP)return iceP;const k=turnKey;if(k&&k===badKey)return Promise.resolve();   // a known-wrong password: do not burn the server's retry budget
-  iceP=Promise.race([fetch(TURN_URL,{cache:'no-store',headers:k?{'X-Turn-Key':k}:{}}).then(r=>{if(r.status===401)badKey=k;turnSt=r.status===401?'bad':r.status===429?'lock':r.ok?'ok':'err';return r.ok?r.json():null}),new Promise(r=>setTimeout(()=>r(null),4000))])
-    .then(j=>{if(j&&Array.isArray(j.iceServers)&&j.iceServers.length){PEER_CFG.config.iceServers=PEER_CFG.config.iceServers.filter(x=>String(x.urls).startsWith('stun:')).concat(j.iceServers);
+  const t0=performance.now();turnHttp=0;
+  iceP=Promise.race([fetch(TURN_URL,{cache:'no-store',headers:k?{'X-Turn-Key':k}:{}}).then(r=>{if(r.status===401)badKey=k;turnHttp=r.status;turnSt=r.status===401?'bad':r.status===429?'lock':r.ok?'ok':'err';nlog('turn http '+r.status+' '+Math.round(performance.now()-t0)+'ms');return r.ok?r.json():null},e=>{turnSt='net';nlog('turn fetch error '+(e&&e.message||e));return null}),
+      new Promise(r=>setTimeout(()=>{if(!turnSt){turnSt='to';nlog('turn timeout 8s')}r(null)},8000))])
+    .then(j=>{if(j&&Array.isArray(j.iceServers))nlog('turn servers '+j.iceServers.length);if(j&&Array.isArray(j.iceServers)&&j.iceServers.length){PEER_CFG.config.iceServers=PEER_CFG.config.iceServers.filter(x=>String(x.urls).startsWith('stun:')).concat(j.iceServers);
       setTimeout(()=>{iceP=null},Math.max(600,(j.ttl||7200)-600)*1000)}else iceP=null})   // refetch well before they expire
     .catch(()=>{iceP=null});
   return iceP||Promise.resolve()}
@@ -2277,8 +2305,20 @@ function peerNet(opt){
   if(!cid)cid=Math.random().toString(36).slice(2,10);try{sessionStorage.setItem('mjCid',cid)}catch(e){}
   return{cid,join(name,jo){
     jo=jo||{};const CFG=jo.lan?LAN_CFG:PEER_CFG,ice=()=>jo.lan?Promise.resolve():getIce();const HUB='mj16-'+name.replace(/[^a-z0-9-]/gi,'').toLowerCase();
-    let gk=null,me={},table=new Map(),peer=null,hubConn=null,hubCid='',conns=new Map(),hub=false,bt=0,dead=false,hostG=null,lastG=null,retry=0;
+    let pend=null,gk=null,me={},table=new Map(),peer=null,hubConn=null,hubCid='',conns=new Map(),hub=false,bt=0,dead=false,hostG=null,lastG=null,retry=0;
     const room={status:'connecting',cid};
+    // 進度：每一步都記進連線紀錄，並回報給畫面（jo.on）。k＝sig 配對伺服器／find 找房主／link 打通／open 開房，s＝go ok fail
+    const sid=x=>String(x||'').slice(-4),ev=(k,s,i)=>{nlog(k+' '+s+(i?' '+JSON.stringify(i):''));try{jo.on&&jo.on(k,s,i)}catch(e){}};
+    const cnt=sdp=>{const n={host:0,srflx:0,relay:0};String(sdp||'').replace(/ typ (\w+)/g,(m,t)=>{if(t in n)n[t]++;return m});return n};
+    const diag=c=>{const pc=c&&c.peerConnection;if(!pc)return{t:'no-pc',r:0};const l=c._cn||{host:0,srflx:0,relay:0},r=cnt(pc.remoteDescription&&pc.remoteDescription.sdp);
+      return{t:pc.iceConnectionState+' L'+l.host+'/'+l.srflx+'/'+l.relay+' R'+r.host+'/'+r.srflx+'/'+r.relay,r:l.relay}};   // 本機／對方各收集到幾條 區網/打洞/轉送 線路
+    const watch=(c,tag,on)=>{const pc=c&&c.peerConnection;if(!pc||pc._w)return;pc._w=1;const n=c._cn={host:0,srflx:0,relay:0};let ce=0;
+      pc.addEventListener('icecandidate',e=>{const x=e.candidate;if(!x)return;const t=x.type||(/ typ (\w+)/.exec(x.candidate||'')||[])[1];if(t in n)n[t]++});
+      pc.addEventListener('icegatheringstatechange',()=>nlog(tag+' gather '+pc.iceGatheringState+' L'+n.host+'/'+n.srflx+'/'+n.relay));
+      pc.addEventListener('iceconnectionstatechange',()=>{nlog(tag+' ice '+pc.iceConnectionState);on&&on('ice',pc)});
+      pc.addEventListener('signalingstatechange',()=>{nlog(tag+' sdp '+pc.signalingState);on&&on('sdp',pc)});
+      pc.addEventListener('icecandidateerror',e=>{if(++ce<=6)nlog(tag+' candErr '+e.errorCode+' '+String(e.url||'').split('?')[0]+' '+(e.errorText||''))})};
+    nlog('join '+HUB.slice(5)+' '+(jo.create?'create':jo.resume?'resume':'join')+(jo.lan?' lan':' turn')+' me '+sid(cid)+(CFG.config.iceTransportPolicy?' policy='+CFG.config.iceTransportPolicy:'')+' ice-servers '+CFG.config.iceServers.length);
     const viewFor=c=>redact(lastG,lastG&&lastG.seats?lastG.seats.indexOf(c):-1);
     // save traffic (TURN is metered): after one full state, a client that said dz:1 only gets the top-level keys that changed ({t:'D',d,x:removed})
     const sendG=(c,id,full)=>{const v=viewFor(id);c._tx=Date.now();
@@ -2290,25 +2330,31 @@ function peerNet(opt){
     const tableFor=recipient=>{const game=gameOf(lastG);return [...table].map(([sender,p])=>[sender,game.redactPresence?game.redactPresence(p,sender,recipient):p])};
     const sendTo=(c,id)=>{try{c._tx=Date.now();c.send({t:'tbl',hub:cid,tbl:tableFor(id)});if(lastG)sendG(c,id,true)}catch(e){}};
     const bcast=()=>{if(bt)return;bt=setTimeout(()=>{bt=0;for(const [id,c] of conns)if(c.open)try{c._tx=Date.now();c.send({t:'tbl',hub:cid,tbl:tableFor(id)})}catch(e){}},40)};
-    const keep=pp=>pp.on('disconnected',()=>{if(pp===peer&&!pp.destroyed&&!dead)try{pp.reconnect()}catch(_){}});
+    const keep=pp=>pp.on('disconnected',()=>{if(pp===peer&&!pp.destroyed&&!dead){nlog((hub?'h':'c')+' signal lost, reconnect');try{pp.reconnect()}catch(_){}}});
     function asHub(res){hub=true;room.status='ok';table=new Map([[cid,me]]);hubCid=cid;
-      peer.on('connection',c=>{c.on('data',m=>{if(m&&m.t==='hb'){c._seen=Date.now();if(c._cid&&Date.now()-(c._tx||0)>3000)try{c._tx=Date.now();c.send({t:'hb'})}catch(e){}return}   // anything sent lately already proves we are alive
+      peer.on('error',e=>nlog('h peer error '+(e&&e.type)));
+      peer.on('connection',c=>{const tg='h<'+sid(c.peer);nlog(tg+' incoming');watch(c,tg);c.on('open',()=>nlog(tg+' open'));c.on('error',e=>nlog(tg+' error '+(e&&e.type||e)));c.on('data',m=>{if(m&&m.t==='hb'){c._seen=Date.now();if(c._cid&&Date.now()-(c._tx||0)>3000)try{c._tx=Date.now();c.send({t:'hb'})}catch(e){}return}   // anything sent lately already proves we are alive
           if(!m||m.t!=='p'||typeof m.cid!=='string')return;c._seen=Date.now();if(m.dz)c._dz=1;
           if(m.try&&!c._cid){c._try=m.cid;setTimeout(async()=>{if(dead||!c.open)return;const [x]=await linkInfo([['',c]]);   // a direct retry: keep it only if it is not through TURN
               if(x.t!=='host'&&x.t!=='srflx'){try{c.send({t:'tryno',k:x.t})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},500);return}
               const old=conns.get(m.cid);c._cid=m.cid;c._try=0;conns.set(m.cid,c);table.set(m.cid,m.pres||{});try{c.send({t:'tryok'})}catch(e){}sendTo(c,m.cid);
               if(old&&old!==c)setTimeout(()=>{try{old.close()}catch(e){}},1500)},1500);return}
           if(c._try)return;const fresh=conns.get(m.cid)!==c;conns.set(m.cid,c);c._cid=m.cid;table.set(m.cid,m.pres||{});bcast();if(fresh)sendTo(c,m.cid)});
-        c.on('close',()=>drop(c))});
+        c.on('close',()=>{nlog(tg+' close'+(c._cid?' cid '+sid(c._cid):''));drop(c)})});
       setInterval(()=>{if(dead)return;const now=Date.now();for(const c of [...conns.values()])if(now-(c._seen||0)>12000){try{c.close()}catch(e){}drop(c)}},3000);res()}
     function drop(c){if(c._cid&&conns.get(c._cid)===c){conns.delete(c._cid);table.delete(c._cid);bcast()}}
-    function asClient(res,rej){hub=false;room.stage='signal';
+    function asClient(res,rej){hub=false;room.stage='signal';ev('sig','go');
       const pp=new Peer(CFG);peer=pp;keep(pp);
-      pp.on('open',()=>{room.stage='ice';const c=pp.connect(HUB,{reliable:true});hubConn=c;
-        c.on('open',()=>{retry=0;room.goneAt=0;room.status='ok';gk=null;try{c.send({t:'p',cid,pres:me,dz:1})}catch(e){}res&&res();res=null});
+      pp.on('open',()=>{if(pp!==peer)return;room.stage='find';ev('sig','ok');ev('find','go');const c=pp.connect(HUB,{reliable:true});hubConn=c;
+        // the host answered our offer = it exists and is awake; from here it is the two networks trying to reach each other
+        watch(c,'c',(k,pc)=>{if(hubConn!==c)return;
+          if(k==='sdp'&&pc.signalingState==='stable'&&pc.remoteDescription&&room.stage==='find'){room.stage='ice';ev('find','ok');ev('link','go')}
+          if(k==='ice'&&pc.iceConnectionState==='failed'&&res){const d=diag(c);rej({code:jo.lan?'找到房主但打不通，可改開 TURN 包廂':'找到房主但網路打不通',k:'link',id:'ICE-FAILED',diag:d.t,nr:!d.r});res=null}});
+        c.on('open',()=>{if(room.stage==='find')ev('find','ok');room.stage='ok';ev('link','ok');retry=0;room.goneAt=0;room.status='ok';gk=null;try{c.send({t:'p',cid,pres:me,dz:1})}catch(e){}res&&res();res=null;
+          setTimeout(()=>linkInfo([['',c]]).then(([x])=>ev('route','ok',{t:x.t,ms:x.rtt!=null?Math.round(x.rtt*1000):-1})).catch(()=>{}),600)});
         wire(c)});
-      pp.on('error',e=>{if(pp!==peer)return;if(e.type==='peer-unavailable'&&!res&&!room.goneAt)room.goneAt=Date.now();   // while retrying: the host's id is not there (it left or is still refreshing)
-        if(e.type==='peer-unavailable'||e.type==='network'||e.type==='server-error'||e.type==='socket-error'){if(res&&!jo.wait){rej({code:e.type==='peer-unavailable'?'找不到這個房號':'連線失敗'});res=null}else lost()}else if(res){rej({code:e.type});res=null}})}
+      pp.on('error',e=>{if(pp!==peer)return;nlog('c peer error '+e.type+' at '+room.stage);if(e.type==='peer-unavailable'&&!res&&!room.goneAt)room.goneAt=Date.now();   // while retrying: the host's id is not there (it left or is still refreshing)
+        if(e.type==='peer-unavailable'||e.type==='network'||e.type==='server-error'||e.type==='socket-error'){if(res&&!jo.wait){const nh=e.type==='peer-unavailable';rej(nh?{code:'找不到這個房號',k:'find',id:'FIND-NOHOST'}:{code:'連不上配對伺服器',k:'sig',id:'SIG-'+e.type});res=null}else lost()}else if(res){rej({code:e.type,k:room.stage==='signal'?'sig':room.stage==='find'?'find':'link',id:'PEER-'+e.type});res=null}})}
     function wire(c){   // the link to the host: heartbeat + state messages (also used when a direct retry replaces the link)
         c._seen=Date.now();
         const hb=setInterval(()=>{if(dead||hubConn!==c){clearInterval(hb);return}
@@ -2332,7 +2378,9 @@ function peerNet(opt){
         c.on('data',m=>{if(!m||done)return;if(m.t==='tryno'){stop();return}
           if(m.t==='tryok'){done=true;trying=false;clearTimeout(tm);const op=peer;peer=pp;keep(pp);hubConn=c;gk=null;wire(c);try{op&&op.destroy()}catch(e){}}})})}
     function lost(){   // the host went away: keep trying the same room (the host may be refreshing)
-      if(dead||hub||room.status==='retry')return;room.status='retry';hubConn=null;
+      if(dead||hub||room.status==='retry')return;
+      if(pend&&!jo.wait){const f=room.stage==='find';pend(f?{code:'房主沒有回應',k:'find',id:'FIND-CLOSED'}:{code:jo.lan?'找到房主但打不通，可改開 TURN 包廂':'找到房主但網路打不通',k:'link',id:'ICE-CLOSED'});return}   // still the first attempt: say where it stopped instead of looping
+      nlog('c lost host, retrying');room.status='retry';hubConn=null;
       const go=()=>{if(dead)return;try{peer&&peer.destroy()}catch(_){}room.status='retry';
         ice().then(()=>{if(!dead)asClient(null,()=>{})});setTimeout(()=>{if(room.status!=='ok'&&!dead)go()},4000)};
       setTimeout(go,1500)}
@@ -2362,17 +2410,23 @@ function peerNet(opt){
     room.leave=()=>{dead=true;try{peer.destroy()}catch(e){}};
     addEventListener('pagehide',()=>room.leave());
     room.lan=!!jo.lan;
-    return ice().then(()=>new Promise((res,rej)=>{
-      let tries=0;const claim=()=>{const pp=new Peer(HUB,CFG);peer=pp;keep(pp);
-        pp.on('open',()=>asHub(()=>res(room)));
-        pp.on('error',e=>{if(e.type!=='unavailable-id'){if(!hub)rej({code:e.type});return}
-          try{pp.destroy()}catch(_){}
+    return ice().then(()=>new Promise((res0,rej0)=>{
+      // one way out: a failure names the step it stopped at (k), a short code for the admin (id) and what ICE had collected (diag); the half-made peer is torn down so nothing keeps retrying behind a closed dialog
+      let fin=false,tries=0;
+      const res=()=>{if(fin)return;fin=true;pend=null;clearTimeout(tm);nlog('joined as '+(hub?'host':'guest'));res0(room)};
+      const rej=e=>{if(fin)return;fin=true;pend=null;clearTimeout(tm);e=e||{};if(e.k==='link'&&!e.diag){const d=diag(hubConn);e.diag=d.t;e.nr=!d.r}
+        ev(e.k||'x','fail',{id:e.id,diag:e.diag});dead=true;try{peer&&peer.destroy()}catch(_){}rej0(e)};
+      pend=rej;if(jo.ctl)jo.ctl.stop=()=>rej({code:'已取消',k:'x',id:'CANCEL'});
+      const claim=again=>{room.stage='signal';if(!again)ev('sig','go');const pp=new Peer(HUB,CFG);peer=pp;keep(pp);
+        pp.on('open',()=>{if(fin)return;ev('sig','ok');ev('open','ok');asHub(res)});
+        pp.on('error',e=>{if(e.type!=='unavailable-id'){nlog('h peer error '+e.type);if(!hub)rej({code:'連不上配對伺服器',k:'sig',id:'SIG-'+e.type});return}
+          try{pp.destroy()}catch(_){}if(fin)return;ev('sig','ok');
           // our own old id is still held for a few seconds after a refresh: keep claiming it
-          if(jo.resume&&++tries<20)setTimeout(claim,2000);
-          else if(jo.create)rej({code:'房號已被使用'});
-          else asClient(()=>res(room),rej)})};
-      if(jo.join)asClient(()=>res(room),rej);else claim();
-      setTimeout(()=>rej({code:room.stage==='signal'?'連不上配對伺服器':room.stage==='ice'?(jo.lan?'找到房主但打不通，可改開 TURN 包廂':'找到房主但網路打不通'):'逾時'}),jo.resume?45000:20000)}))}}}
+          if(jo.resume&&++tries<20){room.stage='open';ev('open','go',{n:tries});setTimeout(()=>{if(!fin)claim(1)},2000)}
+          else if(jo.create)rej({code:'房號已被使用',k:'open',id:'OPEN-USED'});
+          else asClient(res,rej)})};
+      if(jo.join)asClient(res,rej);else claim();
+      const tm=setTimeout(()=>{const st=room.stage;rej(st==='signal'?{code:'連不上配對伺服器',k:'sig',id:'SIG-TIMEOUT'}:st==='find'?{code:'房主沒有回應',k:'find',id:'FIND-TIMEOUT'}:st==='ice'?{code:jo.lan?'找到房主但打不通，可改開 TURN 包廂':'找到房主但網路打不通',k:'link',id:'ICE-TIMEOUT'}:{code:'拿不回原本的包廂號',k:'open',id:'OPEN-TIMEOUT'})},jo.resume?45000:20000)}))}}}
 
 /* ---------- net ---------- */
 (async()=>{
@@ -2388,7 +2442,7 @@ function savedHost(){try{const h=JSON.parse(localStorage.getItem(HOSTKEY)||'null
 function urlRoom(){try{return (new URLSearchParams(location.search).get('room')||'').toUpperCase().replace(/[^A-Z0-9]/g,'')}catch(e){return ''}}
 function autoRoom(){const code=urlRoom();if(code.length<4)return;const h=savedHost();
   $('codeIn').value=code;
-  if(h&&h.code===code&&lobbyNs.join.length>1)askPw('回到你的包廂 '+code+'，請輸入通行碼。',()=>{$('netmsg').textContent='正在回到你的包廂…';joinCode(code,{resume:true},h)},code);
+  if(h&&h.code===code&&lobbyNs.join.length>1)askPw('回到你的包廂 '+code+'，請輸入通行碼。',()=>joinCode(code,{resume:true},h),code);
   else{if(!myName)$('nameIn').value=myName='牌友';askPw('加入包廂 '+code+'，請輸入通行碼。',()=>joinCode(code,{join:true,wait:false}),code)}}
 let hostSaveT=0;
 function backupHost(){   // the whole game, so a refresh can pick it up again
@@ -2632,7 +2686,7 @@ function kvCycle(){const kv=$('kv');if(!kv||!pzOn){kvT=setTimeout(kvCycle,3000);
   if(kv.classList.contains('focus')){kv.classList.remove('focus');kv.querySelectorAll('.g').forEach(x=>x.classList.remove('sel'));const d=$('kvdlg');if(d)d.classList.remove('on');kvT=setTimeout(kvCycle,3500);return}
   const g=[...kv.querySelectorAll('.g')].sort((a,b)=>(+b.style.zIndex)-(+a.style.zIndex))[0];if(g)kvSay(g,false)}
 // 包廂 modal and a nickname that is never empty
-$('roomBtn').onclick=()=>{pwClose();$('rmodal').classList.remove('hide')};$('rmx').onclick=()=>$('rmodal').classList.add('hide');$('rmodal').onclick=e=>{if(e.target.id==='rmodal')$('rmodal').classList.add('hide')};
+$('roomBtn').onclick=()=>{cxClose();pwClose();$('rmodal').classList.remove('hide')};$('rmx').onclick=()=>{cxClose();$('rmodal').classList.add('hide')};$('rmodal').onclick=e=>{if(e.target.id==='rmodal'){cxClose();$('rmodal').classList.add('hide')}};
 setTimeout(warmArt,1200);   // decode the effect art while the player is still in the menu
 addEventListener('resize',()=>{resize();if(!inMenu)try{render()}catch(e){}});resize();root.classList.add('art');
 {const st=document.createElement('style');st.textContent=(window.AVATARS||[]).map((a,i)=>a&&(a.a||a.t)?`.fc.c${i}{background-image:url(${a.a||a.t})}`:'').join('');document.head.appendChild(st);
@@ -2884,7 +2938,7 @@ function sfx(name){
     case 'lock':tone(t,1600,.05,.07,'square');tone(t+.09,2000,.08,.07,'square');break
     case 'alarm':tone(t,520,.12,.08,'square');tone(t+.13,390,.16,.08,'square');break}}catch(e){}}
 function sndBtn(){const b=$('snd');b.classList.toggle('off',!SND.on);b.textContent=SND.on?'開':'關'}
-const VER='2026.1204.1233';document.querySelectorAll('.verv').forEach(e=>e.textContent=VER);
+const VER='2026.1204.1248';document.querySelectorAll('.verv').forEach(e=>e.textContent=VER);
 function setPage(pg){document.querySelectorAll('#setm section').forEach(x=>x.hidden=x.dataset.p!==pg);
   if(pg==='net')netShow();
   if(pg==='quit')$('quitTxt').textContent=R?(isHost?'你是房主，離開後包廂會解散，其他人也無法繼續。':'離開後回到主選單，你的位子會改成託管。'):'這一場的進度不會保存，確定回到主選單？'}
@@ -2893,10 +2947,11 @@ const NETT={host:'區網直連',srflx:'打洞直連',relay:'TURN 轉送','?':'�
 async function netShow(){const el=$('netv');if(!R||!R.netInfo){el.innerHTML='<p>沒有連線（單機或 claude.ai 版）</p>';return}
   el.innerHTML='<p>查詢中…</p>';const L=await R.netInfo(),relay=L.some(x=>x.t==='relay');
   el.innerHTML=(L.length?`<p class="nsum${relay?' on':''}">${relay?'有經過 TURN 轉送':'沒經過 TURN'}</p>`+L.map(x=>`<p class="nrow"><b>${esc(x.nm)}</b><span class="nt${x.t==='relay'?' on':''}">${NETT[x.t]||x.t}</span><i>${x.rtt!=null?Math.round(x.rtt*1000)+'ms':''}${x.kb!=null?' · '+x.kb+'KB':''}</i></p>`).join(''):'<p>目前沒有連線</p>')
-    +`<p class="nrow"><b>TURN 憑證</b><span class="nt">${({ok:'已取得',bad:'通行碼不對',lock:'通行碼錯太多次',err:'伺服器錯誤'}[turnSt]||'沒有')}</span></p>`+(netMsg?`<p class="nrow"><b>${netMsg}</b></p>`:'');
+    +`<p class="nrow"><b>TURN 憑證</b><span class="nt">${({ok:'已取得',bad:'通行碼不對',lock:'通行碼錯太多次',err:'伺服器錯誤',to:'沒回應',net:'連不到'}[turnSt]||'沒有')}</span></p>`+(netMsg?`<p class="nrow"><b>${netMsg}</b></p>`:'');
   $('netTry').hidden=!(R.isHub&&R.isHub()&&relay&&R.retryDirect)}
 let netMsg='';
 $('netRe').onclick=()=>{netMsg='';netShow()};
+$('netLog').onclick=async()=>{netMsg=await nlCopy()?'連線紀錄已複製，可以貼給管理員':'複製失敗';netShow()};
 $('netTry').onclick=async()=>{const b=$('netTry');if(b.disabled||!R||!R.retryDirect)return;b.disabled=true;
   const n=await R.retryDirect();netMsg=n?`正在幫 ${n} 位重試直連…`:'沒有走 TURN 的連線';netShow();
   if(n)setTimeout(()=>{netMsg='';b.disabled=false;netShow()},9000);else b.disabled=false};
@@ -3549,13 +3604,48 @@ function enterRoom(code,room,saved){
   try{history.replaceState(null,'','?room='+code)}catch(e){}
   saveName();R.presence({j:myJ,nm:myName,bal:W.bal}).catch(()=>{});dirty=true}
 function newCode(lan){const cs='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c=lan?'L':'';while(c.length<4)c+=cs[Math.random()*cs.length|0];return c}
+/* 連線步驟（PeerJS）：開房／進房時把「加入中…」換成一步一步的清單，卡在哪一步、為什麼、給管理員的代碼都寫出來 */
+const CXN={turn:'驗證',sig:'配對',find:'找房',link:'打通',open:'開房'},CXD={sig:'連上配對伺服器',find:'尋找包廂',link:'和房主打通連線',open:'開包廂'};
+let cx=null,cxGen=0,cxTm=0;
+function cxOpen(code,jo,saved){const steps=[];if(!jo.lan)steps.push('turn');steps.push('sig');if(jo.join)steps.push('find','link');else steps.push('open');
+  cx={id:++cxGen,code,jo,saved,steps,st:{},err:null,ctl:{}};if(!jo.lan)cx.st.turn={s:'ok',n:'已取得'};
+  $('rmMain').hidden=true;$('rmPw').hidden=true;$('rmCx').hidden=false;$('rmodal').classList.remove('hide');$('cxCopy').classList.remove('done');
+  clearInterval(cxTm);cxTm=setInterval(cxPaint,250);cxPaint();return cx}
+function cxEv(c,k,s,i){if(!cx||cx!==c||cx.err)return;const now=performance.now();
+  if(k==='route'){const l=c.st.link;if(l)l.n=NETT[i.t]||'';cxPaint();return}
+  if(!CXN[k])return;const o=c.st[k]||(c.st[k]={});if(s==='go'){if(o.s!=='go')o.t0=now;o.s='go'}else if(s==='ok'){o.s='ok';if(o.t0)o.ms=now-o.t0}else if(s==='fail')o.s='fail';cxPaint()}
+function cxWhy(e){const id=e.id||'';   // 一句話；細節在代碼和連線紀錄裡
+  if(e.k==='sig')return '連不到配對伺服器，換個網路再試';
+  if(id==='FIND-NOHOST')return '找不到這間包廂，請跟房主確認';
+  if(e.k==='find')return '房主沒回應，請房主回到遊戲畫面';
+  if(e.k==='link')return cx.jo.lan?'無法直連，請房主改開 TURN 包廂':e.nr?'沒拿到轉送線路，請聯絡管理員':'兩邊網路打不通，請再試一次';
+  if(id==='OPEN-TIMEOUT')return '拿不回原本的包廂號，請稍後再試';
+  return '連線失敗，請再試一次'}
+function cxPaint(){if(!cx||$('rmCx').hidden)return;const now=performance.now(),e=cx.err;let run='';
+  $('cxT').textContent=cx.jo.join?'包廂 '+cx.code:cx.jo.resume?'回到包廂':'開包廂';
+  const h=cx.steps.map(k=>{const o=cx.st[k]||{};
+    if(o.s==='go'){const sec=Math.floor((now-o.t0)/1000);run=CXD[k]+'…'+(sec>=2?'<b>'+sec+' 秒</b>':'')}
+    return `<li class="${o.s||''}"><i></i>${CXN[k]}</li>`}).join('');
+  if($('cxL')._h!==h)$('cxL').innerHTML=$('cxL')._h=h;
+  const m=$('cxMsg'),t=e?esc(cxWhy(e)):run;if(m._h!==t)m.innerHTML=m._h=t;m.classList.toggle('hint',!e);
+  const b=$('cxCopy');if(e&&!b.classList.contains('done'))b.textContent=[e.id||'ERR',e.diag].filter(Boolean).join(' · ')+' ⎘';
+  $('cxBack').textContent=e?'返回':'取消';$('cxRetry').hidden=!e;b.hidden=!e}
+function cxClose(){clearInterval(cxTm);const c=cx;cx=null;$('rmCx').hidden=true;$('rmPw').hidden=true;$('rmMain').hidden=false;if(c&&!c.err&&c.ctl.stop)try{c.ctl.stop()}catch(e){}}
+$('cxBack').onclick=cxClose;
+$('cxRetry').onclick=()=>{const c=cx;if(!c||!c.err)return;cx=null;joinCode(c.code,c.jo,c.saved)};
+$('cxCopy').onclick=async()=>{const b=$('cxCopy');b.classList.add('done');b.textContent=await nlCopy()?'連線紀錄已複製，貼給管理員':'複製失敗，請截圖這個畫面'};
 async function joinCode(code,jo,saved){
   code=code.toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length<4||!lobbyNs)return;
-  $('netmsg').textContent=jo&&jo.resume?'正在回到你的包廂…':'加入中…';
+  $('netmsg').textContent=PEER?'':jo&&jo.resume?'正在回到你的包廂…':'加入中…';
   if(saved)lobbyNs=peerNet({cid:saved.cid});
-  jo=Object.assign({},jo,{lan:PEER&&isLan(code)});
-  try{enterRoom(code,await lobbyNs.join('mj-'+code.toLowerCase(),jo),saved)}
-  catch(e){if(jo.create&&e&&e.code==='房號已被使用')return joinCode(newCode(jo.lan),jo);
+  jo=Object.assign({},jo,{lan:PEER&&isLan(code)});delete jo.on;delete jo.ctl;
+  const c=PEER?cxOpen(code,jo,saved):null;
+  try{const room=await lobbyNs.join('mj-'+code.toLowerCase(),c?Object.assign({},jo,{on:(k,s,i)=>cxEv(c,k,s,i),ctl:c.ctl}):jo);
+    if(c){if(cx!==c){try{room.leave()}catch(e){}return}clearInterval(cxTm);cx=null;$('rmCx').hidden=true;$('rmMain').hidden=false}
+    enterRoom(code,room,saved)}
+  catch(e){if(c&&cx!==c)return;   // cancelled, or another attempt took over
+    if(jo.create&&e&&e.code==='房號已被使用'){cx=null;return joinCode(newCode(jo.lan),jo)}
+    if(c){c.err=e||{};const o=c.st[c.err.k];if(o)o.s='fail';clearInterval(cxTm);cxPaint();return}
     $('netmsg').textContent='無法加入包廂（'+((e&&e.code)||'連線失敗')+'），可稍後再試，或先打單機。'}}
 /* connection password: asked before creating / joining (PeerJS only); the TURN request goes out on 確認, a failure says to ask the admin */
 let pwNext=null;
@@ -3567,7 +3657,7 @@ $('pwBack').onclick=pwClose;
 $('pwIn').onkeydown=e=>{if(e.key==='Enter')$('pwGo').click()};
 $('pwGo').onclick=async()=>{const k=$('pwIn').value.trim();if(!k){$('pwMsg').textContent='請輸入通行碼。';return}
   $('pwGo').disabled=true;$('pwMsg').textContent='確認中…';setTurnKey(k);badKey='';iceP=null;turnSt='';await getIce();$('pwGo').disabled=false;
-  if(turnSt!=='ok'){$('pwMsg').textContent=turnSt==='bad'?'通行碼不對，請聯絡管理員。':turnSt==='lock'?'錯太多次了，請 10 分鐘後再試，或聯絡管理員。':'取不到連線憑證，請聯絡管理員。';return}
+  if(turnSt!=='ok'){$('pwMsg').textContent=turnSt==='bad'?'通行碼不對，請聯絡管理員。':turnSt==='lock'?'錯太多次了，請 10 分鐘後再試，或聯絡管理員。':turnSt==='to'?'憑證伺服器沒回應，請再按一次確認。':turnSt==='net'?'連不到憑證伺服器，請檢查網路後再試。':'取不到連線憑證（代碼 TURN-'+(turnHttp||'ERR')+'），請聯絡管理員。';return}
   const f=pwNext;pwClose();f&&f()};
 $('create').onclick=()=>askPw('建立 TURN 包廂前，請輸入通行碼。',()=>joinCode(newCode(),{create:true}));
 $('createL').onclick=()=>joinCode(newCode(true),{create:true});
