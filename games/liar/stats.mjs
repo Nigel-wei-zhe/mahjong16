@@ -1,0 +1,5 @@
+// Each character vs three neutral AIs, 3000 8-hand matches × 4 seats (seed 20261204). avg = 底 per hand; callWin = % of her calls that won;
+// caught = % of hands where she was called and her bid failed. Break test (dumb bot vs the three A, 底 per hand; must be < 0): {"caller":-0.475,"plusOne":-0.46,"honest":-0.106}.
+// Reproduce: node games/liar/simulate.mjs 3000 3000
+export const MEASURED=[{"grade":"A","avg":0.004,"callWin":52.5,"caught":12.7,"hands":96000,"illegal":0},{"grade":"B","avg":-0.02,"callWin":52.1,"caught":15.4,"hands":96000,"illegal":0},{"grade":"C","avg":-0.058,"callWin":50.6,"caught":18.3,"hands":96000,"illegal":0},{"grade":"A","avg":0.007,"callWin":52.5,"caught":12.6,"hands":96000,"illegal":0},{"grade":"B","avg":-0.01,"callWin":50.5,"caught":12.4,"hands":96000,"illegal":0},{"grade":"A","avg":-0.001,"callWin":51.8,"caught":12.7,"hands":96000,"illegal":0},{"grade":"C","avg":-0.021,"callWin":51.8,"caught":14.5,"hands":96000,"illegal":0},{"grade":"B","avg":-0.006,"callWin":52,"caught":13.7,"hands":96000,"illegal":0}];
+export const BREAK={"caller":-0.475,"plusOne":-0.46,"honest":-0.106};

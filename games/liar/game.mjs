@@ -1,0 +1,216 @@
+import {UP,rankOf,countHand,handKind,litOf,validBid,minCount,minRaise,bestFace,startHand,bid as bidT,call as callT,autoMove,revealOrder,redact as privateView,profileFor,decide,viewOf,newNotes,noteHand,MAXC,MINOPEN} from './engine.mjs';
+import {MEASURED} from './stats.mjs';
+const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./style.css',import.meta.url);document.head.appendChild(css);
+const B=GAMES.liar,ids=[0,1,2,3];
+const ai=TRAIT.map((t,i)=>({...profileFor(t),g:MEASURED[i].grade}));
+GAME_AI.liar={name:'吹牛',ai,stat:MEASURED.map(x=>[x.callWin,x.caught]),lab:['抓對率','被抓率'],styd:{
+ 老狐狸:'算得精又會唬，喊什麼都面不改色，很難看穿。',愛唬:'常喊自己沒有的點數，真真假假讓你猜。',穩紮:'貼著機率喊，一次只加一，不輕易開盅。',
+ 愛抓:'覺得不對勁就開盅，誰喊太大都會被她抓。',猛衝:'一喊就跳好幾顆，逼你表態，很少開盅。',均衡:'看機率也看人，該抓就抓、該喊就喊。',隨性:'偶爾不照常理出牌，喊法看心情。'}};
+// room rules: r = hands in a match (8 / 16), b = 底, s = seconds per turn
+function rules(c){const p=(k,list,d)=>list.includes(+c?.[k])?+c[k]:d;return{r:p('r',[8,16],8),b:p('b',[20,50,100],20),s:p('s',[10,15,20],15)}}
+const FREEZE=5000;
+const total=()=>cfg().r;
+function fastAll(){return G.st==='play'&&!humans().length}
+function quick(){return(typeof SPEED!=='undefined'&&SPEED>50)||AUTO||!!G.lrFast}
+function calm(){return typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches}
+const rollMs=()=>quick()||calm()?0:1000;   // the cups shake on screen; the first turn's clock starts after it
+// the reveal on screen: 抓！, then the four cups one by one (the bidder last), each counted die lighting up, then the result
+const CUT=900,STEP=1050,LIT0=320,LITD=110,RES=CUT+4*STEP+250,PAUSE=4000;
+/* ---------- host ---------- */
+function think(){return (fastAll()?120:700+Math.random()*1600)*SPEED}
+const expired=(now=Date.now())=>now>=G.lrDeadline;   // one test for an arriving action and for the host's timeout
+function turnStart(extra=0){const now=Date.now();G.lrDeadline=now+extra+cfg().s*1000;G.lrClockAt=now;G.lrBotAt=now+extra+think()}
+let pzSeen=false;
+function clock(){if(G.ph!=='play')return;const now=Date.now();if(G.pz){pzSeen=true;G.lrClockAt=now;return}
+ if(G.lrPh!=='bid'){G.lrClockAt=now;return}
+ const key=G.lrHandNo+':'+G.lrBids.length,grant=()=>{G.lrDeadline=now+cfg().s*1000;G.lrBotAt=Math.max(G.lrBotAt||0,now+600)};
+ if(pzSeen){pzSeen=false;grant()}else if(now-(G.lrClockAt||now)>FREEZE&&G.lrGrant!==key){G.lrGrant=key;grant()}
+ G.lrClockAt=now}
+// a computer's short line, now and then (one per seat per hand); picked at random, never from her dice. Sent as the event's f (index into LINES).
+const LINES=[
+ {k:'bid',g:0,t:'就喊這個，老實說。'},{k:'bid',g:0,t:'穩穩來。'},{k:'bid',g:0,t:'我不愛唬人的。'},{k:'call',g:0,t:'這太多了吧，開！'},{k:'call',g:0,t:'我不信，開來看。'},
+ {k:'bid',g:1,t:'信不信由你。'},{k:'bid',g:1,t:'這手我很有把握喔。'},{k:'bid',g:1,t:'換你了，慢慢想。'},{k:'call',g:1,t:'抓你，別想唬我。'},{k:'call',g:1,t:'開盅！'},
+ {k:'bid',g:2,t:'嘻，你猜我有沒有？'},{k:'bid',g:2,t:'看我的眼睛，像在說謊嗎？'},{k:'bid',g:2,t:'敢跟嗎？'},{k:'call',g:2,t:'騙誰啊，開！'},{k:'call',g:2,t:'這招我也會，抓！'}];
+function quipFor(s,k){if(!isBot(s)||G.lrQuip[s]||Math.random()>.28)return undefined;const g=(TRAIT[chr(s)]||{}).bluff??1,L=LINES.map((x,i)=>[x,i]).filter(([x])=>x.k===k&&x.g===g);
+ if(!L.length)return undefined;G.lrQuip[s]=1;return L[Math.random()*L.length|0][1]}
+let rig=null;
+function startRound(){startHand(G,G.lrStarter);if(rig){G.lrDice=rig;rig=null}const ex=rollMs();
+ G.ph='play';G.rdy=[0,0,0,0];G.lrNextAt=0;G.lrGrant='';G.lrQuip=[0,0,0,0];turnStart(ex+(quick()?0:400));bump({s:G.lrStarter,t:'lr:new'})}
+function doBid(s,c,f){if(!bidT(G,s,c,f))return false;turnStart();bump({s,t:'lr:bid',f:quipFor(s,'bid')});return true}
+// the call: count, one settle(d), the loser opens the next hand; stat per seat [抓對, 被抓, 喊中 (called and it held), 抓錯]
+function doCall(s){if(!callT(G,s))return false;const r=G.lrRes,b=cfg().b,d=G.lrD.map(x=>x*b);
+ if(d.reduce((x,y)=>x+y,0)!==0)throw Error('liar non-zero settlement');
+ noteHand(G.lrOpp,G);settle(d);
+ if(r.held){G.stat[r.bidder][2]++;G.stat[r.caller][3]++}else{G.stat[r.caller][0]++;G.stat[r.bidder][1]++}
+ G.lrStarter=r.loser;G.ph='end';G.rdy=[0,0,0,0];
+ G.lrNextAt=Date.now()+(quick()?(fastAll()?400:700):RES+PAUSE);bump({s,t:'lr:call',f:quipFor(s,'call')});return true}
+function botMove(s){const m=decide(viewOf(G,s,G.lrOpp),ai[chr(s)]);if(m.a==='call'?doCall(s):doBid(s,m.c,m.f))return;timeMove(s)}
+function timeMove(s){const m=autoMove(G,s);m.a==='call'?doCall(s):doBid(s,m.c,m.f)}
+Object.assign(B,{
+ cfg0:{r:8,b:20,s:15},cfgKey:'lrCfg',loadCfg(){try{return rules(JSON.parse(localStorage.getItem('lrCfg')||'null'))}catch{return rules()}},cfgFix(c){Object.assign(c,rules(c))},
+ cfgPill:c=>`<span>吹牛</span><i>·</i><b>${c.r}</b><span>局</span><i>·</i><span>底</span><b>${c.b}</b><i>·</i><b>${c.s}</b><span>秒</span>`,
+ cfgSheet:()=>`<div class="opt"><span>局數</span>${seg('r',[[8,'小酌','8 局'],[16,'續攤','16 局']])}</div><div class="opt"><span>底</span>${seg('b',[[20,'小玩','20'],[50,'中注','50'],[100,'豪賭','100']])}</div><div class="opt"><span>時間</span>${seg('s',[[10,'快手','10 秒'],[15,'標準','15 秒'],[20,'悠閒','20 秒']])}</div>`,
+ buyIn:c=>c.b*30,
+ // The public presence of an old claude.ai room cannot keep the dice private.
+ newGame(){if(R&&!R.setG){G.st='lobby';flashMsg('吹牛需要私密連線，請使用網路或 TURN 包廂。',true);bump();return}
+  G.lrHandNo=0;G.stat=ids.map(()=>[0,0,0,0]);G.lrOpp=newNotes();G.lrFast=0;G.lrStarter=0;startRound()},
+ // {t:'bid',gid,hn,at,c,f} (c = how many, f = face 1–6) / {t:'call',gid,hn,at}; hn = hand number, at = bids made so far this hand
+ // (not `n`: the shell's message number). Refused unless this match, this hand, bidding, her turn, the right bid count, before the deadline,
+ // and the bid is legal (bigger than the standing bid, the first at least 5; no call on the first bid). Nothing is coerced.
+ act(s,a){if(!a||a.gid!==G.gid||a.hn!==G.lrHandNo||G.ph!=='play'||G.lrPh!=='bid'||s<0||s>3||s!==G.lrTurn||a.at!==G.lrBids.length||expired())return;
+  if(a.t==='bid'){if(typeof a.c==='number'&&typeof a.f==='number')doBid(s,a.c,a.f);return}
+  if(a.t==='call')doCall(s)},
+ timers:clock,
+ hostTick(){
+  const before=G.lrDeadline;clock();if(before!==G.lrDeadline)bump();const now=Date.now(),f=fastAll()?1:0;if(G.lrFast!==f){G.lrFast=f;bump()}
+  if(G.ph==='end'){if(now>=G.lrNextAt)B.nextHand();return}
+  if(G.ph!=='play'||G.lrPh!=='bid')return;const s=G.lrTurn;
+  if(isBot(s)){if(now>=G.lrBotAt||expired(now))botMove(s)}else if(expired(now))timeMove(s)},   // time is up: the smallest legal raise
+ ended:()=>G.ph==='end',
+ nextHand(){if(G.ph!=='end')return;G.lrHandNo++;if(G.lrHandNo>=total()){G.st='over';G.ph='';G.rdy=[0,0,0,0];bump();return}assignSeats();startRound()},
+ // only the seat whose turn it is needs a person
+ seatIdle:s=>G.ph!=='play'||G.lrPh!=='bid'||s!==G.lrTurn,
+ redact:privateView,
+ handKey:()=>(G.gid||'x')+':liar:'+G.lrHandNo,delta:()=>G.ph==='end'&&G.lrD?G.lrD.map(x=>x*cfg().b):null,
+ histCfg:c=>[c.b,c.r,c.s],histStats:s=>(G.stat?.[s]||[0,0,0,0]).slice(0,4),
+ histRow:e=>{const st=e.s||[];return{rule:`一場 ${e.c?.[1]||8} 局・底 ${e.c?.[0]||20}`,stats:`抓對<b>${st[0]||0}</b>次・被抓<b>${st[1]||0}</b>次・喊中<b>${st[2]||0}</b>次`}},
+ render:renderLR,frame:frameLR,
+ // tests only: fix the next hand's dice (host page, used once at the next deal)
+ testDice(d){rig=Array.isArray(d)&&d.length===4&&d.every(h=>Array.isArray(h)&&h.length===5&&h.every(x=>Number.isInteger(x)&&x>=1&&x<=6))?d.map(h=>h.slice()):null}
+});
+/* ---------- screen ---------- */
+// effect timing and what this tab has already drawn: this module only, never G
+const ui={key:'',ev:-1,rollEnd:0,pend:false,autoOff:'',turnKey:'',selC:5,selF:2,rvKey:'',rvAt:0,stage:'',sndN:-1,last:''};
+const PIP={1:[[20,20]],2:[[12,12],[28,28]],3:[[11,11],[20,20],[29,29]],4:[[12,12],[28,12],[12,28],[28,28]],5:[[11,11],[29,11],[20,20],[11,29],[29,29]],6:[[12,10],[28,10],[12,20],[28,20],[12,30],[28,30]]};
+function die(f,cls=''){if(!f)return `<svg class="lr-d lr-dq ${cls}" viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="2" width="36" height="36" rx="8"/></svg>`;
+ return `<svg class="lr-d ${cls}" viewBox="0 0 40 40" role="img" aria-label="${f} 點"><rect x="2" y="2" width="36" height="36" rx="8"/>${PIP[f].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${f===1?6.5:3.6}"${f===1?' class="lr-p1"':''}/>`).join('')}</svg>`}
+const CUP=`<svg class="lr-cupsvg" viewBox="0 0 64 48" aria-hidden="true"><path class="lr-cb" d="M12 42 L18 12 Q32 2 46 12 L52 42 Z"/><path class="lr-cr" d="M20 16 Q32 9 44 16"/><ellipse class="lr-cl" cx="32" cy="42" rx="24" ry="4.5"/></svg>`;
+const bidHTML=(b,size='')=>b?`<span class="lr-bid ${size}"><i>${b.c}</i><small>個</small>${die(b.f)}</span>`:'';
+function mount(){let el=$('lr-game');if(el)return el;el=document.createElement('div');el.id='lr-game';
+ el.innerHTML=`<div class="lr-felt"></div><header class="lr-head"><b>吹牛</b><div class="lr-tools"><button id="lr-auto">託管</button><button id="lr-set">設定</button></div></header>`+
+  `<div id="lr-seats"></div><section id="lr-mid"></section><div id="lr-me"></div><div id="lr-mine"></div><div id="lr-ctl"></div><div id="lr-fx"></div><section id="lr-res" hidden></section>`;
+ root.appendChild(el);el.addEventListener('click',onClick);return el}
+function put(id,html){const e=$(id);if(e&&e._h!==html){e._h=html;e.innerHTML=html}}
+function portrait(s,key='n'){const a=window.AVATARS?.[chr(s)]||{};if(!a[key])key='n';const wide=key!=='X'&&(a.nx||[]).includes(key);return `<div class="lr-win ${wide?'lr-wide':''} ${key==='X'?'lr-lose':''}">${a[key]?`<img alt="${esc(BOTS[chr(s)]||'')}" src="${a[key]}" draggable="false">`:''}</div>`}
+const who=s=>s===mySeat()?'你':esc(nameOf(s));
+const secs=t=>Math.max(0,Math.ceil(((t||0)-Date.now())/1000));
+const myTurn=()=>{const me=mySeat();return G.st==='play'&&G.ph==='play'&&G.lrPh==='bid'&&G.lrTurn===me&&me>=0&&!G.pz};
+function canAct(){return myTurn()&&!pending&&!myAuto&&!AUTO&&Date.now()>=ui.rollEnd}
+// the reveal, by this tab's own clock from the moment it saw the call (devices' clocks differ)
+function revealing(){return G.ph==='end'&&!!G.lrRes}
+const rvKeyOf=()=>B.handKey()+':'+(G.lrBids||[]).length+':'+G.lrRes?.caller+':'+(G.lrDice||[]).flat().join('');
+function stage(){const r=G.lrRes;if(!r)return null;const t=Date.now()-ui.rvAt,order=revealOrder(r),st={cut:t<CUT,open:[0,0,0,0],lit:[0,0,0,0],tag:[0,0,0,0],count:0,done:t>=RES,cur:-1};
+ order.forEach((s,i)=>{const at=CUT+i*STEP;if(t<at)return;st.open[s]=1;st.cur=s;const L=litOf(G.lrDice[s],r.f,r.wild);let n=0;
+  L.forEach((x,j)=>{if(x&&t>=at+LIT0+j*LITD)n++});const tagAt=at+LIT0+5*LITD;
+  if(t>=(r.kind[s]==='str'?at+LIT0:tagAt))st.tag[s]=1;
+  st.lit[s]=n;st.count+=n+(r.kind[s]==='leo'&&r.per[s]&&t>=tagAt?1:0)});
+ if(st.done){st.open=[1,1,1,1];st.tag=[1,1,1,1];st.lit=G.lrDice.map(d=>litOf(d,r.f,r.wild).filter(x=>x).length);st.count=r.total;st.cur=-1}
+ return st}
+// a seat's five dice with lights; n lit so far (in order)
+function diceRow(s,st,cls){const r=G.lrRes,d=G.lrDice?.[s]||[0,0,0,0,0];if(!r||!st)return d.map(f=>die(f,cls)).join('');
+ const L=litOf(d,r.f,r.wild);let k=0;return d.map((f,j)=>{let c=cls;if(L[j]){k++;if(k<=st.lit[s])c+=L[j]===2?' lr-wild':' lr-hit'}return die(f,c)}).join('')}
+function kindTag(s,st){const r=G.lrRes;if(!r||!st||!st.tag[s])return'';const k=r.kind[s];
+ if(k==='str')return'<em class="lr-kt lr-ks">順子・不算</em>';if(k==='leo'&&r.per[s])return'<em class="lr-kt lr-kl">豹子 +1</em>';return''}
+const lastBidOf=s=>{const L=G.lrBids||[];for(let i=L.length-1;i>=0;i--)if(L[i].s===s)return L[i];return null};
+function resTag(s,st){const r=G.lrRes;if(!r||!st?.done||!G.lrD?.[s])return'';const w=G.lrD[s]>0;return `<em class="lr-wl lr-wl-${w?'w':'l'}">${w?'勝':'負'}</em><strong class="${w?'':'lr-neg'}">${fmt(G.lrD[s]*cfg().b)}</strong>`}
+function seats(st){const me=mySeat(),pov=Math.max(0,me);return [1,2,3].map(rel=>{const s=(pov+rel)%4,on=G.ph==='play'&&G.lrPh==='bid'&&G.lrTurn===s&&!G.pz,lb=lastBidOf(s),top=G.lrBid&&lb===G.lrBid||(G.lrBid&&lb&&lb.c===G.lrBid.c&&lb.f===G.lrBid.f&&lb.s===G.lrBid.s);
+ const r=G.lrRes,open=st&&st.open[s],art=st?.done&&r?(r.loser===s?'X':r.winner===s?'n2':'n'):'n';
+ const cnt=open?`<span class="lr-cnt${r.per[s]?' lr-on':''}">${st.done||st.tag[s]?`${r.per[s]} 顆`:''}</span>`:'';
+ return `<div class="lr-seat lr-pos${rel}${on?' lr-on':''}${st&&st.cur===s?' lr-cur':''}" data-lr-seat="${s}"><div class="lr-who">${portrait(s,art)}<div class="lr-plate">${autoTag(s)?'<em class="lr-au">託管</em>':''}<b>${esc(nameOf(s))}</b>${on?`<em class="lr-clock" id="lr-clock${s}"></em>`:''}</div></div>`+
+  `<div class="lr-zone"><div class="lr-bub${top&&!r?' lr-top':''}">${lb?bidHTML(lb):''}</div><div class="lr-tray${open?' lr-open':''}${Date.now()<ui.rollEnd?' lr-shake':''}">${open?`<div class="lr-dice">${diceRow(s,st,'')}</div>`:CUP}</div><div class="lr-tags">${kindTag(s,st)}${cnt}${resTag(s,st)}</div></div></div>`}).join('')}
+function midHTML(st,me){const r=G.lrRes,b=G.lrBid,prog=G.st==='play'?`第 ${Math.min(G.lrHandNo,total()-1)+1}／${total()} 局`:'';
+ const wild=G.lrWild?'<em class="lr-wtag lr-won">1 點萬用中</em>':'<em class="lr-wtag">1 已喊過・不再萬用</em>';
+ const hist=(G.lrBids||[]).slice(-5,-1).map(x=>`<span class="lr-h"><b>${who(x.s)}</b>${bidHTML(x,'lr-sm')}</span>`).join('<i class="lr-ar">›</i>');
+ if(G.pz)return `<small class="lr-prog">${prog}</small><b class="lr-say">牌局暫停</b>`;
+ if(r&&st){const res=st.done?(r.held?`<b class="lr-say lr-hold">喊中了！</b><span class="lr-who2">${who(r.caller)}抓錯，賠 ${who(r.bidder)}</span>`:`<b class="lr-say lr-catch">抓到了！</b><span class="lr-who2">${who(r.bidder)}喊太大，賠 ${who(r.caller)}</span>`)
+   :`<span class="lr-who2">${who(r.caller)} 抓 ${who(r.bidder)}</span>`;
+  return `<small class="lr-prog">${prog}</small><div class="lr-tally"><span class="lr-tn${st.done?(r.held?' lr-ok':' lr-no'):''}">${st.count}</span><span class="lr-tg">／ 要 <i>${r.c}</i> 顆 ${die(r.f)}</span></div>${res}${r.wild?'<em class="lr-wtag lr-won">1 點萬用</em>':'<em class="lr-wtag">1 不萬用</em>'}`}
+ let line='';if(G.lrPh==='bid'){const t=G.lrTurn;line=Date.now()<ui.rollEnd?'搖骰中…':t===me?(b?'輪到你：加碼或抓':'輪到你開喊（至少 5 個）'):b?`等 ${who(t)}…`:`等 ${who(t)} 開喊…`}
+ return `<small class="lr-prog">${prog}</small>${b?`<div class="lr-now">${bidHTML(b,'lr-lg')}</div><span class="lr-who2">${who(b.s)} 喊的</span>`:'<b class="lr-say">吹牛</b>'}<span class="lr-line${G.lrTurn===me&&G.lrPh==='bid'?' lr-me':''}">${line}</span>${hist?`<div class="lr-hist">${hist}</div>`:''}${wild}`}
+function myBal(st){const me=mySeat();let v=G.bk?.[meId()]??W.bal;if(G.lrRes&&st&&!st.done&&G.lrD?.[me])v-=G.lrD[me]*cfg().b;return v}   // the balance moves when the result shows, not before
+function kindMine(d){const k=handKind(d);return k==='str'?'<em class="lr-kt lr-ks">順子・算 0 顆</em>':k==='leo'?'<em class="lr-kt lr-kl">豹子・多算 1 顆</em>':''}
+function ctlHTML(){const me=mySeat();if(me<0||G.st!=='play'||G.ph!=='play'||G.lrPh!=='bid')return'';
+ const mine=G.lrTurn===me,ok=canAct(),b=G.lrBid;
+ if(!mine)return '';
+ const c=ui.selC,f=ui.selF,valid=validBid(G,c,f),wild=G.lrWild&&f!==1,d=G.lrDice[me],n=countHand(d,f,wild),k=handKind(d);
+ const minC=b?(rankOf(b.f)<6?b.c:b.c+1):MINOPEN;
+ const note=k==='str'?'（順子）':k==='leo'&&n?'（豹子）':wild&&d.includes(1)?'（含萬用）':'';
+ const faces=UP.map(x=>`<button class="lr-fb${x===f?' lr-sel':''}" data-lr-f="${x}" ${ok&&validBid(G,c,x)?'':'disabled'} aria-label="${x} 點">${die(x)}</button>`).join('');
+ return `<div class="lr-hint">你手上有 <i>${n}</i> 顆${note}</div><div class="lr-row"><button class="lr-st" data-lr-c="-1" ${ok&&c>minC?'':'disabled'} aria-label="少一個">−</button><span class="lr-n"><i>${c}</i><small>個</small></span><button class="lr-st" data-lr-c="1" ${ok&&c<MAXC?'':'disabled'} aria-label="多一個">＋</button>`+
+  `<button id="lr-bid" class="lr-primary" ${ok&&valid?'':'disabled'}>喊</button><button id="lr-call" class="lr-cyan" ${ok&&b?'':'disabled'}>抓</button></div><div class="lr-row lr-faces">${faces}</div>`}
+// default selection when my turn starts: the smallest legal raise (the opening: 5 of my best face)
+function syncSel(){const me=mySeat(),k=G.lrHandNo+':'+(G.lrBids||[]).length+':'+G.gid+':'+(G.lrDice?.[me]||[]).join('');if(!myTurn()||ui.turnKey===k)return;ui.turnKey=k;
+ if(!G.lrBid){ui.selC=MINOPEN;ui.selF=bestFace(G.lrDice[me],!!G.lrWild)}else{const m=minRaise(G);if(m){ui.selC=m.c;ui.selF=m.f}}}
+function fixSel(){if(validBid(G,ui.selC,ui.selF))return;const f=UP.find(x=>validBid(G,ui.selC,x));if(f)ui.selF=f}
+function renderLR(){
+ const el=mount(),on=G.game==='liar'&&(G.st==='play'||G.st==='over');el.hidden=!on;if(!on)return;
+ show('table',false);show('result',false);
+ const key=B.handKey();if(ui.key!==key){ui.key=key;ui.rollEnd=0;ui.rvKey=''}
+ events();
+ const rk=revealing()?rvKeyOf():'';if(rk&&ui.rvKey!==rk){ui.rvKey=rk;ui.rvAt=quick()||calm()?-1e9:Date.now()}
+ const me=mySeat(),over=G.st==='over',st=revealing()?stage():null;
+ $('lr-res').hidden=!over;el.classList.toggle('lr-resOn',over);if(over)renderRes();
+ if(over&&R&&myAuto&&me>=0&&ui.autoOff!==G.gid){ui.autoOff=G.gid;setTimeout(()=>{if(G.st==='over'&&myAuto)$('auto').click()},0)}   // 託管 ends with the match, so 再來一場 counts this player
+ $('lr-auto').textContent=myAuto?'取消託管':'託管';
+ syncSel();fixSel();
+ put('lr-seats',seats(st));put('lr-mid',midHTML(st,me));
+ $('lr-mid').classList.toggle('lr-midme',myTurn());
+ const turn=myTurn();
+ put('lr-me',me<0?'':`${autoTag(me)?'<em class="lr-au">託管</em>':''}<b>${esc(nameOf(me))}</b>${turn?'<em class="lr-clock" id="lr-clockme"></em>':''}<span class="lr-bal">餘額 <i>${money(myBal(st))}</i></span>${resTag(me,st)}`);
+ $('lr-me').classList.toggle('lr-on',turn);
+ const d=me>=0?G.lrDice?.[me]:null;
+ put('lr-mine',!d||G.st!=='play'?'':`<div class="lr-mk">${kindMine(d)}${st&&st.open[me]?`${kindTag(me,st)}<span class="lr-cnt${G.lrRes.per[me]?' lr-on':''}">${st.tag[me]||st.done?G.lrRes.per[me]+' 顆':''}</span>`:''}</div><div class="lr-dice lr-big${Date.now()<ui.rollEnd?' lr-roll':''}">${diceRow(me,st&&st.open[me]?st:st?{...st,lit:[0,0,0,0]}:null,'')}</div>`);
+ put('lr-ctl',ctlHTML());
+ ui.stage=st?JSON.stringify(st):'';
+ frameLR()}
+// Sounds and the cut-ins follow the host's events (G.ev); a tab that missed events just draws the latest state.
+function events(){const e=G.ev;if(!e)return;if(ui.ev<0||e.n<ui.ev){ui.ev=e.n;return}if(e.n===ui.ev)return;const skip=e.n>ui.ev+1;ui.ev=e.n;if(skip)return;
+ const me=mySeat(),snd=(k,t=0)=>setTimeout(()=>{try{sfx(k)}catch{}},t),q=quick()||calm();
+ if(e.t==='lr:new'){const ms=rollMs();ui.rollEnd=Date.now()+ms;if(!q)for(let i=0;i<7;i++)snd(i%2?'pick':'clack',i*120);
+  setTimeout(()=>{renderLR();if(myTurn())snd('turn',100)},ms+20)}
+ else if(e.t==='lr:bid'){snd('tick');if(G.lrTurn===me&&me>=0)snd('turn',200)}
+ else if(e.t==='lr:call'){snd('pon');ui.rvKey=rvKeyOf();ui.rvAt=q?-1e9:Date.now();ui.sndN=-1;if(!q)cutIn(e.s)}
+ if(e.f>=0&&LINES[e.f]&&!q)quip(e.s,LINES[e.f].t)}   // the shell's event keeps s t f only: f = the line's index (-1 none)
+// 抓！: her `p` art and the big word, short (~0.9 s)
+function cutIn(s){if(s==null||s<0)return;const a=window.AVATARS?.[chr(s)]||{},d=document.createElement('div');d.className='lr-cut';
+ d.innerHTML=`${a.p?`<img alt="" src="${a.p}">`:''}<b>抓！</b><span>${who(s)} 開盅</span>`;$('lr-fx').appendChild(d);setTimeout(()=>d.remove(),CUT+150)}
+// a computer's line beside her window (Noto Serif TC, ~2.6 s)
+function quip(s,t){const me=mySeat(),rel=(s-Math.max(0,me)+4)%4;if(!rel)return;const fx=$('lr-fx');fx.querySelectorAll('.lr-q'+rel).forEach(x=>x.remove());
+ const d=document.createElement('div');d.className='lr-quip lr-q'+rel;d.textContent=t;fx.appendChild(d);setTimeout(()=>d.remove(),2600)}
+function renderRes(){
+ const el=$('lr-res'),k=G.gid+':'+G.st+':'+(G.rdy||[]).join('')+':'+myAuto;if(el.dataset.key===k)return;el.dataset.key=k;
+ const me=mySeat(),hum=R&&humans().length>1,order=ids.slice().sort((a,b)=>G.score[b]-G.score[a]);
+ const ready=hum?`<span class="lr-ready">${humans().filter(s=>G.rdy?.[s]).length}／${humans().length} 人準備</span>`:'';
+ const short=me>=0&&G.bk&&G.bk[meId()]<B.buyIn(cfg());
+ const head=`<header class="lr-rh"><div><small>整場結束・共 ${total()} 局</small><h2>今晚的勝負</h2></div><div><span class="lr-hbal">你的餘額 <i>${money(G.bk?.[meId()]??W.bal)}</i></span>${ready}`+
+  `<button data-lr-next class="lr-primary" ${R&&G.rdy?.[me]||short?'disabled':''}>${short?'餘額不足':R&&G.rdy?.[me]?'已準備':'再來一場'}</button><button data-lr-leave>離開</button></div></header>`;
+ const person=(s,note)=>`<button class="lr-person" data-lr-prof="${s}">${portrait(s)}<b>${esc(nameOf(s))}${s===me?'<s>你</s>':''}</b><small>${note}</small></button>`;
+ const art=window.AVATARS?.[chr(order[0])]||{},wsrc=art.W||(art.Wp&&art.Wp[0])||art.n||'';
+ const rows=order.map(s=>{const rank=order.findIndex(p=>G.score[p]===G.score[s])+1,st=G.stat?.[s]||[0,0,0,0];
+  return `<div class="lr-row2${s===me?' lr-mine':''}"><span class="lr-rank">${rank}</span>${person(s,hum&&G.rdy?.[s]?'已準備':'')}<div class="lr-ostat">抓對 <i>${st[0]}</i>・被抓 <i>${st[1]}</i>・喊中 <i>${st[2]}</i></div><strong class="${G.score[s]<0?'lr-neg':''}">${fmt(G.score[s])}</strong></div>`}).join('');
+ el.innerHTML=head+`<div class="lr-rbody"><div class="lr-rart">${wsrc?`<img alt="" src="${wsrc}">`:''}</div><div class="lr-rows">${rows}</div></div>`}
+function frameLR(){
+ const el=$('lr-game');if(!el||el.hidden)return;
+ if(G.pz&&G.ph==='play'&&isHost)clock();
+ if(pending!==ui.pend){ui.pend=pending;renderLR();return}   // the shell drops pending after 2.5 s without telling the game: redraw the controls
+ if(ui.rollEnd&&Date.now()>=ui.rollEnd&&ui.rollEnd!==ui.drawnRoll){ui.drawnRoll=ui.rollEnd;renderLR();return}
+ if(revealing()){const st=stage(),j=JSON.stringify(st);if(j!==ui.stage){const prev=ui.stage?JSON.parse(ui.stage):null;ui.stage=j;revealSounds(prev,st);renderLR();return}}
+ const t=secs(G.lrDeadline),hot=t<=3&&!G.pz,txt=G.pz?'暫停':String(t);
+ for(const c of el.querySelectorAll('.lr-clock'))if(c.textContent!==txt){c.textContent=txt;c.classList.toggle('lr-hot',hot)}}
+function revealSounds(a,b){if(!a||!b||quick()||calm())return;const me=mySeat(),snd=k=>{try{sfx(k)}catch{}};
+ if(b.open.some((x,i)=>x&&!a.open[i])&&!b.done)snd('clack');
+ if(b.count>a.count&&!b.done)snd('tick');
+ if(b.done&&!a.done){const d=G.lrD?.[me];snd(me<0||!d?'other':d>0?'win':'lose')}}
+function onClick(e){
+ const b=e.target.closest('button');
+ if(!b){if(G.st==='play'&&G.ph==='end'&&!e.target.closest('#lr-res')){const st=stage();if(st&&!st.done){ui.rvAt=-1e9;renderLR();return}if(!R)doAct({t:'next'})}return}   // tap: skip to the result; then (practice) the next hand now
+ if(b.id==='lr-set'){$('cfgBtn').click();return}
+ if(b.id==='lr-auto'){$('auto').click();return}
+ if(b.hasAttribute('data-lr-next')){doAct({t:'next'});renderLR();return}
+ if(b.hasAttribute('data-lr-leave')){leaveRoom();return}
+ if(b.hasAttribute('data-lr-prof')){openProf(chr(+b.dataset.lrProf));return}
+ if(!canAct())return;
+ if(b.hasAttribute('data-lr-c')){ui.selC=Math.max(1,Math.min(MAXC,ui.selC+ +b.dataset.lrC));fixSel();try{sfx('pick')}catch{}renderLR();return}
+ if(b.hasAttribute('data-lr-f')){ui.selF=+b.dataset.lrF;try{sfx('pick')}catch{}renderLR();return}
+ if(b.id==='lr-bid'&&validBid(G,ui.selC,ui.selF)){doAct({t:'bid',gid:G.gid,hn:G.lrHandNo,at:G.lrBids.length,c:ui.selC,f:ui.selF});renderLR();return}
+ if(b.id==='lr-call'&&G.lrBid){doAct({t:'call',gid:G.gid,hn:G.lrHandNo,at:G.lrBids.length});renderLR()}}
