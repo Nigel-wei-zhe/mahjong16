@@ -1,6 +1,6 @@
-/* 吹牛 (lr-). Neon rules: pink = main / you / the standing bid, cyan = info and 抓, amber DotGothic = numbers, red = losing money,
+/* 吹牛 (lr-). Neon rules: pink = main / you / whose turn, cyan = info and 抓, amber DotGothic = numbers, red = losing money,
    green/red tubes = win/lose only. Dice and cups are drawn in SVG (no image files). */
-#lr-game{position:absolute;inset:0;z-index:5;background:radial-gradient(ellipse at 50% 35%,#231c3c,#0b0713 85%);color:#fff6fc;font-family:var(--ui);overflow:hidden;-webkit-user-select:none;user-select:none}
+#lr-game{--bot:max(20px,env(safe-area-inset-bottom,0px));position:absolute;inset:0;z-index:5;background:radial-gradient(ellipse at 50% 35%,#231c3c,#0b0713 85%);color:#fff6fc;font-family:var(--ui);overflow:hidden;-webkit-user-select:none;user-select:none}
 #lr-game[hidden],#lr-game [hidden]{display:none!important}
 #lr-game button{font:700 11px var(--ng);color:#e9ddeb;border:1px solid #9a7da94d;border-radius:8px;padding:0 12px 1px;height:30px;background:#160e20;cursor:pointer;letter-spacing:.08em;touch-action:manipulation}
 #lr-game button:disabled{opacity:.4;cursor:default}
@@ -12,8 +12,14 @@
 .lr-felt{position:absolute;left:calc(var(--edge) + 70px);right:calc(var(--edge) + 70px);top:40px;bottom:100px;border-radius:120px;border:8px solid #170d21;background:radial-gradient(ellipse at 50% 42%,#2b3062,#10112a 78%);box-shadow:0 0 0 2px #a33476,0 0 24px #ff2fae22,inset 0 0 70px #0007;pointer-events:none}
 .lr-head{position:absolute;top:8px;left:var(--edge);right:var(--edge);display:flex;justify-content:space-between;align-items:flex-start;z-index:3;pointer-events:none}
 .lr-head>*{pointer-events:auto}
-.lr-head>b{font:900 20px/1 var(--ng);letter-spacing:4px;color:#fff6fc;text-shadow:0 0 3px #fff,0 0 12px #ff2fae;pointer-events:none}
+.lr-sign{display:flex;flex-direction:column;align-items:flex-start;gap:5px;pointer-events:none}
+.lr-sg1{display:flex;align-items:baseline;gap:9px;white-space:nowrap}
+.lr-sign b{font:900 18px/1 var(--ng);letter-spacing:4px;color:#9c88a8;text-shadow:0 0 4px #ff2fae33}   /* the sign stays unlit: never the brightest thing (M9) */
+.lr-sign .lr-prog{font:500 11px/1 var(--ui);color:#a899ba;letter-spacing:.04em}
+.lr-sign .lr-prog i{font:normal 13px/1 var(--led);font-style:normal;color:#ffc35a}
+.lr-spec{font:700 10px/1 var(--ng);font-style:normal;color:#7fe9ff;padding:4px 5px 5px;border-radius:5px;background:#0c2532d9;box-shadow:inset 0 0 0 1px #7fe9ff66}
 .lr-tools{display:flex;gap:8px}
+#lr-game .lr-tools button{height:40px;min-width:58px}
 /* dice: dark glass face, light pips; the 1 is a big pink pip (the top face, and the wild one) */
 .lr-d{display:block;width:100%;height:auto;aspect-ratio:1}
 .lr-d rect{fill:#f4eef6;stroke:#fff;stroke-width:1.5}
@@ -31,14 +37,14 @@
 .lr-bid i{font:normal 16px/1 var(--led);font-style:normal;color:#ffc35a}
 .lr-bid small{font:500 10px/1 var(--ui);color:#cdbfdc}
 .lr-bid .lr-d{width:18px}
-.lr-bid.lr-sm i{font-size:12px}.lr-bid.lr-sm .lr-d{width:13px}.lr-bid.lr-sm small{display:none}
+.lr-bid.lr-sm i{font-size:14px}.lr-bid.lr-sm .lr-d{width:16px}.lr-bid.lr-sm small{display:none}
 .lr-bid.lr-lg{gap:8px}.lr-bid.lr-lg i{font-size:40px;text-shadow:0 0 10px #ffc35a66}.lr-bid.lr-lg small{font:900 16px var(--ng);color:#fff6fc}.lr-bid.lr-lg .lr-d{width:40px}
 /* seats: 下家 right, 對家 top, 上家 left */
 .lr-seat{position:absolute;inset:0;pointer-events:none}
 .lr-who{position:absolute;display:flex;flex-direction:column;align-items:center;gap:4px;z-index:2}
-.lr-pos3 .lr-who{left:var(--edge);top:58px}
-.lr-pos1 .lr-who{right:var(--edge);top:58px}
-.lr-pos2 .lr-who{right:calc(50% + 8px);top:6px;flex-direction:row}
+.lr-pos3 .lr-who{left:var(--edge);top:58px;align-items:flex-start}
+.lr-pos1 .lr-who{right:var(--edge);top:58px;align-items:flex-end}
+.lr-pos2 .lr-who{right:calc(50% + 8px);top:6px;flex-direction:row;align-items:flex-end}   /* plate on the window's bottom line: room above it for 託管／被抓 */
 .lr-win{position:relative;width:80px;height:88px;border-radius:12px;overflow:hidden;background:linear-gradient(#31213e88,#100919);border:1px solid #8f629b66;flex-shrink:0}
 .lr-win:after{content:'';position:absolute;inset:auto 0 0;height:16px;background:linear-gradient(transparent,#100919cc);pointer-events:none}
 .lr-win img{position:absolute;top:0;left:0;width:100%;height:auto;pointer-events:none}
@@ -46,22 +52,33 @@
 .lr-win.lr-lose img{top:auto;bottom:0;height:100%;width:100%;object-fit:cover;object-position:50% 20%}
 .lr-pos2 .lr-win{width:56px;height:62px}
 .lr-on .lr-win{border-color:#ff8ad8;box-shadow:0 0 0 1px #ff2fae,0 0 16px #ff2fae77}
-.lr-plate{position:relative;min-width:84px;max-width:120px;padding:3px 8px 6px;background:#120a1ae6;border-radius:8px;box-shadow:inset 0 0 0 1px #4a4458;text-align:center;display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap}
+.lr-plate{position:relative;box-sizing:border-box;width:96px;padding:3px 5px 6px 7px;background:#120a1ae6;border-radius:8px;box-shadow:inset 0 0 0 1px #4a4458;display:flex;flex-direction:column;align-items:center;gap:2px}
+.lr-pl1{display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;min-width:0;min-height:18px}
+.lr-pres{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.lr-ptag{position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);display:flex;gap:3px;white-space:nowrap;z-index:1}
+.lr-ptag em{background:#0b0712}
+.lr-caught{font:700 10px/1 var(--ng);font-style:normal;color:#ffe9ec;padding:2px 4px;border-radius:3px;box-shadow:inset 0 0 0 1px #ff6b7a;text-shadow:0 0 4px #ff2d48}
 .lr-plate:after,#lr-me:after{content:'';position:absolute;left:10px;right:10px;bottom:2px;height:2px;border-radius:2px;background:#4a4458}
 .lr-on .lr-plate:after,#lr-me.lr-on:after{background:#ff8ad8;box-shadow:0 0 6px #ff2fae,0 0 12px #ff2fae}
-.lr-plate b{font:600 11px/15px var(--ui);max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lr-plate b{font:600 11px/15px var(--ui);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lr-au{font:700 10px/1 var(--ng);font-style:normal;color:#7fe9ff;padding:2px 3px;border-radius:3px;box-shadow:inset 0 0 0 1px #7fe9ff77}
-.lr-clock{font:normal 15px/16px var(--led);font-style:normal;color:#ffc35a;margin-left:2px}
-.lr-clock.lr-hot{color:#ff4d5e}
+/* a clock: its own small box at the plate's right end, number + 秒, the same on all four plates (2nd review 中2) */
+.lr-clock,.lr-bsec{display:inline-flex;align-items:baseline;gap:1px;flex-shrink:0;margin-left:auto;padding:1px 4px 2px;border-radius:5px;background:#2a1d0a;box-shadow:inset 0 0 0 1px #ffc35a66;font:normal 13px/14px var(--led);font-style:normal;color:#ffc35a}
+.lr-clock small,.lr-bsec small{font:500 10px/1 var(--ui);color:#e9c98f}
+.lr-clock:empty,.lr-bsec:empty{display:none}
+.lr-clock.lr-hot,.lr-bsec.lr-hot{color:#ff4d5e;background:#2a070d;box-shadow:inset 0 0 0 1px #ff6b7a}
+.lr-clock.lr-hot small,.lr-bsec.lr-hot small{color:#ffb3bb}
 /* each seat's zone: her latest bid, the cup (or her dice once open), tags */
 .lr-zone{position:absolute;display:flex;flex-direction:column;gap:4px;z-index:2;width:124px}
-.lr-pos3 .lr-zone{left:calc(var(--edge) + 92px);top:58px;align-items:flex-start}
-.lr-pos1 .lr-zone{right:calc(var(--edge) + 92px);top:58px;align-items:flex-end}
+.lr-pos3 .lr-zone{left:calc(var(--edge) + 104px);top:58px;align-items:flex-start}
+.lr-pos1 .lr-zone{right:calc(var(--edge) + 104px);top:58px;align-items:flex-end}
 .lr-pos2 .lr-zone{left:calc(50% + 8px);top:4px;align-items:flex-start;width:236px;display:grid;grid-template-columns:auto 1fr;grid-template-areas:"tray bub" "tags tags";column-gap:8px;row-gap:2px}
-.lr-pos2 .lr-tray{grid-area:tray}.lr-pos2 .lr-bub{grid-area:bub;align-self:end}.lr-pos2 .lr-tags{grid-area:tags}
-.lr-bub{min-height:24px;display:flex;align-items:center}
-.lr-bub .lr-bid{padding:2px 7px 2px 8px;border-radius:12px;background:#120a1ae6;box-shadow:inset 0 0 0 1px #4a4458;opacity:.75}
-.lr-bub.lr-top .lr-bid{opacity:1;background:#2a0d22;box-shadow:inset 0 0 0 1px #ff8ad8,0 0 10px #ff2fae66;animation:lr-pop .25s ease-out both}
+.lr-pos2 .lr-tray{grid-area:tray}.lr-pos2 .lr-bubw{grid-area:bub;align-self:end}.lr-pos2 .lr-tags{grid-area:tags}
+.lr-bubw{min-height:24px;display:flex;align-items:center}
+/* a seat's last bid: dim; the standing (latest) one simply brighter — no pink frame, pink means whose turn (M14) */
+.lr-bub{display:inline-flex}
+.lr-bub .lr-bid{padding:2px 7px 2px 8px;border-radius:12px;background:#120a1ae6;box-shadow:inset 0 0 0 1px #4a4458;opacity:.6}
+.lr-bub.lr-top .lr-bid{opacity:1;background:#1d1528;box-shadow:inset 0 0 0 1px #d9cde6;animation:lr-pop .25s ease-out both}
 .lr-tray{position:relative;height:46px;min-width:64px;display:flex;align-items:flex-end}
 .lr-cupsvg{width:64px;height:48px;display:block;overflow:visible}
 .lr-cb{fill:#1c0f28;stroke:#ff8ad8;stroke-width:2;filter:drop-shadow(0 0 4px #ff2fae88)}
@@ -79,17 +96,18 @@
 .lr-cnt{font:normal 14px/1 var(--led);color:#a899ba}
 .lr-cnt.lr-on{color:#ffc35a}
 .lr-kt{font:900 10px/1 var(--ng);font-style:normal;padding:3px 5px;border-radius:4px;letter-spacing:.04em}
-.lr-ks{color:#cfc8d8;background:#1d1a22;box-shadow:inset 0 0 0 1px #a49cae}
+.lr-ks{color:#effcff;background:#0c2532;box-shadow:inset 0 0 0 1px #7fe9ff,0 0 6px #14c8ff66;text-shadow:0 0 4px #14c8ff}   /* 順子・算 0 顆: a real label, not grey (2nd review 中8) */
 .lr-kl{color:#fff6fc;background:#46132f;box-shadow:inset 0 0 0 1px #ff8ad8,0 0 8px #ff2fae88;text-shadow:0 0 5px #ff2fae}
-.lr-cur .lr-win{border-color:#7fe9ff;box-shadow:0 0 0 1px #14c8ff,0 0 14px #14c8ff77}
+.lr-cur .lr-tray{filter:drop-shadow(0 6px 8px #14c8ff55)}   /* the cup opening now: light under it, not a second frame on her face (M14) */
 .lr-tags strong,#lr-me strong{font:normal 15px var(--led);color:#ffc35a;animation:lr-pop .3s ease-out both}
 .lr-neg,.lr-tags strong.lr-neg,#lr-me strong.lr-neg{color:#ff4d5e}
 .lr-wl{--c:#4dffa6;--g:#00e676;--d:#06251a;font:900 11px/1 var(--ng);font-style:normal;padding:3px 4px;border-radius:4px;color:#effff6;background:linear-gradient(180deg,#ffffff1f,#ffffff00 55%),var(--d);border:1px solid var(--c);box-shadow:0 0 5px color-mix(in srgb,var(--g) 60%,transparent),inset 0 0 5px color-mix(in srgb,var(--g) 45%,transparent);text-shadow:0 0 4px var(--g),0 0 1px #fff;animation:lr-pop .3s ease-out both}
 .lr-wl-l{--c:#ff6b7a;--g:#ff2d48;--d:#2a070d;color:#fff0f2}
 @keyframes lr-pop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
 /* middle */
-#lr-mid{position:absolute;left:calc(var(--edge) + 222px);right:calc(var(--edge) + 222px);top:max(96px,calc(50% - 104px));height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;z-index:1;pointer-events:none;text-align:center}
-.lr-prog{font:500 10px/1.3 var(--ui);color:#7fe9ff;letter-spacing:.06em}
+#lr-mid{transition:opacity .12s;position:absolute;left:calc(var(--edge) + 222px);right:calc(var(--edge) + 222px);top:max(96px,calc(50% - 104px));height:180px;box-sizing:border-box;padding-bottom:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;z-index:1;pointer-events:none;text-align:center}
+.lr-nx{font:500 11px/1.2 var(--ui);color:#a899ba;letter-spacing:.04em}
+.lr-nx i{font:normal 13px/1 var(--led);font-style:normal;color:#ffc35a;margin-right:2px}
 .lr-say{font:900 22px/1.1 var(--ng);letter-spacing:.14em;text-indent:.14em;color:#e9fbff;text-shadow:0 0 3px #fff,0 0 10px #14c8ff}
 .lr-now{line-height:1;display:flex;align-items:center;gap:9px;position:relative}
 .lr-face{width:34px;height:34px;border-radius:50%;overflow:hidden;flex-shrink:0;background:#1c1226;box-shadow:0 0 0 1px #ff8ad8,0 0 10px #ff2fae66}
@@ -98,99 +116,132 @@
 .lr-slam .lr-face{animation:lr-pop .3s ease-out both}
 @keyframes lr-slam{0%{opacity:0;transform:scale(1.9)}55%{opacity:1;transform:scale(.92)}100%{transform:none}}
 .lr-jump{position:absolute;left:100%;top:-6px;margin-left:4px;font:900 12px/1 var(--ng);font-style:normal;white-space:nowrap;padding:3px 6px 4px;border-radius:5px;color:#fff6fc;background:#46132f;box-shadow:inset 0 0 0 1px #ff8ad8,0 0 10px #ff2fae88;text-shadow:0 0 5px #ff2fae;animation:lr-pop .3s ease-out .15s both}
-/* pressure gauge: 20 tubes, lit up to the standing count (cyan up to the going rate, pink past it); 行情 above, 我 below */
-.lr-gauge{position:relative;width:200px;padding:13px 0 13px}
+/* pressure gauge: the bid being weighed (on my turn: the one I am putting together). Tubes cyan up to the going rate, white past it;
+   the face at the left end, 行情 above, 我有 N below — the same N as in my bid panel (H3, M5) */
+.lr-gauge{display:flex;align-items:center;gap:6px}
+.lr-gf{width:16px;flex-shrink:0}
+.lr-gbar{position:relative;width:196px;padding:14px 0}
 .lr-gsegs{display:flex;gap:2px;height:9px}
 .lr-gsegs i{flex:1;border-radius:2px;background:#ffffff0d;box-shadow:inset 0 0 0 1px #ffffff1a}
 .lr-gsegs i.lr-gc{background:#14c8ff;opacity:var(--k);box-shadow:0 0 5px #14c8ff}
-.lr-gsegs i.lr-gp{background:#ff2fae;opacity:var(--k);box-shadow:0 0 6px #ff2fae}
+.lr-gsegs i.lr-gw{background:#f2ecf7;opacity:var(--k);box-shadow:0 0 4px #ffffff88}
 .lr-gm{position:absolute;transform:translateX(-50%);font:700 10px/1 var(--ng);white-space:nowrap;letter-spacing:.04em}
 .lr-gm:after{content:'';position:absolute;left:50%;width:1px;height:5px;margin-left:-.5px}
 .lr-gavg{top:0;color:#7fe9ff}.lr-gavg:after{top:11px;background:#7fe9ff}
-.lr-gme{bottom:0;color:#ff8ad8}.lr-gme:after{bottom:11px;background:#ff8ad8}
+.lr-gme{bottom:-1px;color:#e9ddeb}.lr-gme:after{bottom:12px;background:#e9ddeb}
+.lr-gme i{font:normal 12px/1 var(--led);font-style:normal;color:#ffc35a}
 .lr-need{font:900 20px/1.1 var(--ng);letter-spacing:.1em;text-indent:.1em;color:#fff6fc;text-shadow:0 0 3px #fff,0 0 10px #ff2fae;animation:lr-pop .3s ease-out both}
+.lr-need{display:inline-flex;align-items:center;gap:4px}
 .lr-need i{font:normal 26px var(--led);font-style:normal;color:#ffc35a;margin:0 2px;text-shadow:0 0 8px #ffc35a88}
+.lr-need .lr-d{width:24px}
 .lr-say.lr-sayw{color:#fff6fc;text-shadow:0 0 3px #fff,0 0 10px #ff2fae,0 0 20px #ff2fae;animation:lr-pop .3s ease-out both}
 .lr-say.lr-sayl{color:#ffe9ec;text-shadow:0 0 3px #fff,0 0 10px #ff2d48,0 0 18px #ff2d48;animation:lr-pop .3s ease-out both}
 .lr-say.lr-mid0{font-size:17px;letter-spacing:.06em;text-indent:.06em}
-.lr-amt{font:normal 28px/1 var(--led);color:#ffc35a;text-shadow:0 0 10px #ffc35a77;animation:lr-pop .3s ease-out .1s both}
+.lr-amt{font:normal 28px/1 var(--led);color:#ffc35a;text-shadow:0 0 8px #ffc35a55;animation:lr-pop .3s ease-out .1s both}
 .lr-amt.lr-neg{color:#ff4d5e;text-shadow:0 0 10px #ff2d4877}
-.lr-tn.lr-ok{color:#fff6fc;text-shadow:0 0 4px #fff,0 0 12px #ff2fae}
+.lr-tn.lr-ok{text-shadow:0 0 4px #fff,0 0 14px #ffc35a}   /* the total is always amber (a number); reaching the target only glows (M8) */
 /* the die (or 豹子 tag) that reaches the target: one burst */
 .lr-d.lr-goal{filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 14px #ff2fae);animation:lr-goal .5s ease-out both}
 .lr-kt.lr-goal{animation:lr-goal .5s ease-out both}
 @keyframes lr-goal{0%{transform:scale(1)}35%{transform:scale(1.45)}100%{transform:none}}
 .lr-chip{position:absolute;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:normal 12px/1 var(--led);color:#ffc35a;background:radial-gradient(circle,#3a2508,#1a1004);box-shadow:inset 0 0 0 2px #ffc35a,0 0 12px #ffc35a88;opacity:0}
-.lr-who2{font:500 11px/1.3 var(--ui);color:#cdbfdc}
-.lr-line{font:500 11px/1.3 var(--ui);color:#b9a8c8}
-.lr-line.lr-me{font:900 13px var(--ng);color:#fff6fc;text-shadow:0 0 6px #ff2fae}
-.lr-hist{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;max-width:100%;overflow:hidden;font-size:10px;color:#a899ba;opacity:.6}
+.lr-who2{font:500 12px/1.3 var(--ui);color:#cdbfdc}
+.lr-line{font:600 14px/1.3 var(--ui);color:#cdbfdc}
+/* the opening, my turn: the brightest thing on the table (M9) */
+.lr-first{font:900 21px/1.1 var(--ng);letter-spacing:.08em;text-indent:.08em;color:#fff6fc;text-shadow:0 0 3px #fff,0 0 12px #ff2fae}
+.lr-first i{font:normal 26px/1 var(--led);font-style:normal;color:#ffc35a;text-shadow:0 0 8px #ffc35a77;margin:0 2px}
+/* the bids before the standing one (three), readable, a little apart from the big line above (M4) */
+.lr-hist{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;max-width:100%;overflow:hidden;margin-top:3px;color:#d4c8e0}
 .lr-h{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
-.lr-h b{font:500 10px var(--ui);color:#a899ba;max-width:3.2em;overflow:hidden;text-overflow:ellipsis}
-.lr-ar{font-style:normal;color:#6c5f7a}
-.lr-wtag{font:700 10px/1 var(--ng);font-style:normal;padding:3px 7px 4px;border-radius:10px;color:#7d7489;box-shadow:inset 0 0 0 1px #4a4458;background:#0f0a16}
+.lr-h b{font:500 12px var(--ui);color:#d4c8e0;max-width:4em;overflow:hidden;text-overflow:ellipsis}
+.lr-ar{font-style:normal;color:#8d7f9c;font-size:12px}
+.lr-wtag{font:700 10px/1 var(--ng);font-style:normal;padding:3px 7px 4px;border-radius:10px;color:#cdbfdc;box-shadow:inset 0 0 0 1px #8d7f9c;background:#140d1c;white-space:nowrap}
+.lr-sg2{display:flex;align-items:center;gap:5px}   /* 萬用 + 旁觀中 must end left of the top seat (x 215 at 755)  */
 .lr-wtag.lr-won{color:#effcff;box-shadow:inset 0 0 0 1px #7fe9ff,0 0 8px #14c8ff66;text-shadow:0 0 5px #14c8ff;background:#0c2532}
 .lr-tally{display:flex;align-items:baseline;gap:8px}
-.lr-tn{font:normal 46px/1 var(--led);color:#ffc35a;text-shadow:0 0 10px #ffc35a77;min-width:1.2em}
-.lr-tn.lr-no{color:#ff8ad8;text-shadow:0 0 10px #ff2fae}
+.lr-tn{font:normal 46px/1 var(--led);color:#ffc35a;text-shadow:0 0 10px #ffc35a77;min-width:1.2em;text-align:right}
 .lr-tg{display:inline-flex;align-items:center;gap:4px;font:500 12px var(--ui);color:#cdbfdc}
 .lr-tg i{font:normal 18px var(--led);font-style:normal;color:#ffc35a}
 .lr-tg .lr-d{width:20px}
-/* me: plate bottom left, my dice beside it, controls bottom right */
-#lr-me{position:absolute;left:var(--edge);bottom:12px;max-width:150px;display:flex;align-items:center;flex-wrap:wrap;gap:3px 6px;padding:5px 10px 8px;background:#120a1ae6;border-radius:8px;box-shadow:inset 0 0 0 1px #4a4458;z-index:3}
+.lr-tsm .lr-tn{font-size:18px;text-shadow:none;min-width:0}
+.lr-tsm .lr-tg i{font-size:15px}.lr-tsm .lr-tg .lr-d{width:16px}
+/* me, bottom left: my plate (face, name, clock, balance) above my tray; above the tray's right end my last bid / tags (like a seat's zone).
+   Bottom right, two groups: "what I bid" (stepper + 你有 N 顆, the six faces) and, well apart, 抓 over 喊. Everything ≥ 14px off the bottom. */
+#lr-me{position:absolute;left:var(--edge);bottom:calc(var(--bot) + 58px);width:150px;height:44px;box-sizing:border-box;display:flex;align-items:center;gap:7px;padding:4px 9px 6px 5px;background:#120a1ae6;border-radius:8px;box-shadow:inset 0 0 0 1px #4a4458;z-index:3}
 #lr-me:empty{display:none}
-#lr-me b{font:600 11px var(--ui);max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lr-bal{flex-basis:100%;font-size:10px;color:#a899ba;white-space:nowrap}
+.lr-mface{width:30px;height:32px;border-radius:6px;overflow:hidden;flex-shrink:0;background:#1c1226;box-shadow:inset 0 0 0 1px #8f629b66}
+.lr-mface img{width:100%;height:100%;object-fit:cover;object-position:50% 12%;display:block}
+#lr-me.lr-on .lr-mface{box-shadow:0 0 0 1px #ff2fae,0 0 10px #ff2fae77}
+.lr-mtxt{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.lr-ml1{display:flex;align-items:center;gap:6px;width:100%;min-width:0}
+.lr-ml2{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.lr-ml2 .lr-wl{padding:2px 3px}
+#lr-me b{font:600 11px/14px var(--ui);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lr-bal{font-size:10px;line-height:13px;color:#a899ba;white-space:nowrap}
 .lr-bal i{font:normal 13px var(--led);font-style:normal;color:#ffc35a;margin-left:3px}
-#lr-mine{position:absolute;left:calc(var(--edge) + 158px);bottom:12px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;z-index:3}
-.lr-mk{display:flex;align-items:center;gap:6px;min-height:18px}
+#lr-mine{position:absolute;left:var(--edge);bottom:var(--bot);width:246px;height:52px;display:flex;align-items:center;justify-content:center;z-index:3}
+#lr-mine:empty{display:none}
+.lr-mytray{position:absolute;inset:0;border-radius:14px;background:#0b0613d9;box-shadow:inset 0 0 0 1px #ff8ad855,0 0 12px #ff2fae22;pointer-events:none}
+.lr-mk{position:absolute;right:0;bottom:calc(100% + 6px);max-width:90px;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.lr-mk:empty{display:none}
+#lr-mine .lr-tray{height:48px}
 .lr-big{gap:5px;position:relative}
 .lr-big .lr-d{width:42px}
 #lr-mine.lr-pick .lr-big .lr-d{cursor:pointer}
-/* my own cup: a dark tray under my dice and the lifted cup above them (only I see inside); during the ritual it covers the dice, shakes, slams, lifts */
-.lr-mytray{position:absolute;left:-8px;right:-8px;bottom:-6px;height:54px;border-radius:14px;background:#0b0613d9;box-shadow:inset 0 0 0 1px #ff8ad855,0 0 12px #ff2fae22;pointer-events:none}
-.lr-mycup{position:absolute;right:4px;bottom:44px;width:96px;opacity:.28;pointer-events:none;transform-origin:50% 100%}
+/* my own cup: during the ritual it covers my dice, shakes, slams, then lifts away and is gone (L7: no faint cup left on the tray's edge) */
+.lr-mycup{position:absolute;left:50%;bottom:-2px;width:124px;margin-left:-62px;opacity:0;pointer-events:none;transform-origin:50% 100%;z-index:2}
 .lr-mycup svg{display:block;width:100%;height:auto;overflow:visible;transform-origin:50% 100%}
-.lr-cer .lr-mycup{animation:lr-cuplift .32s ease-out .95s both}
+.lr-cer .lr-mycup{animation:lr-cuplift .34s ease-out .95s both}
 .lr-cer .lr-mycup svg{animation:lr-shake .45s ease-in-out 2,lr-down .22s ease-out .9s forwards}
-@keyframes lr-cuplift{from{opacity:1;transform:translate(-63px,50px) scale(1.25)}to{opacity:.28;transform:none}}
+@keyframes lr-cuplift{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-34px)}}
 .lr-cer .lr-big .lr-d{animation:lr-popin .22s cubic-bezier(.3,1.6,.5,1) .95s both}
 .lr-cer .lr-big .lr-d:nth-child(2){animation-delay:1.02s}.lr-cer .lr-big .lr-d:nth-child(3){animation-delay:1.09s}.lr-cer .lr-big .lr-d:nth-child(4){animation-delay:1.16s}.lr-cer .lr-big .lr-d:nth-child(5){animation-delay:1.23s}
 @keyframes lr-popin{from{opacity:0;transform:translateY(10px) scale(.5)}to{opacity:1;transform:none}}
-#lr-ctl{position:absolute;right:var(--edge);bottom:8px;display:flex;flex-direction:column;align-items:flex-end;gap:4px;z-index:3}
+#lr-ctl{position:absolute;left:calc(var(--edge) + 256px);right:var(--edge);bottom:var(--bot);height:108px;display:flex;justify-content:space-between;z-index:3}
 #lr-ctl:empty{display:none}
-.lr-hint{font:500 11px var(--ui);color:#cdbfdc}
-.lr-hint i{font:normal 14px var(--led);font-style:normal;color:#ffc35a;margin:0 1px}
-.lr-row{display:flex;align-items:center;gap:5px}
-#lr-ctl .lr-st{width:32px;height:36px;padding:0 0 2px;font:700 18px/1 var(--ui);color:#7fe9ff}
-.lr-n{display:inline-flex;align-items:baseline;justify-content:center;gap:2px;min-width:46px}
-.lr-bsec{display:inline-block;margin-left:8px;font:normal 16px/1 var(--led);font-style:normal;color:#ffc35a}   /* my countdown sits on my own name plate, like the other three seats (not loose between buttons) */
-.lr-bsec.lr-hot{color:#ff4d5e;text-shadow:0 0 8px #ff2d48;animation:lr-tickb .5s ease-out 10 alternate}   /* the last 5 s only: finite */
-@keyframes lr-tickb{from{transform:scale(1.25)}to{transform:none}}
+.lr-pick{width:279px;height:100px;align-self:flex-end;display:flex;flex-direction:column;justify-content:space-between}
+.lr-row{display:flex;align-items:center;gap:4px}
+.lr-faces{gap:3px}
+#lr-ctl .lr-st{width:44px;height:44px;padding:0 0 2px;font:700 20px/1 var(--ui);color:#7fe9ff}
+.lr-n{display:inline-flex;align-items:baseline;justify-content:center;gap:2px;min-width:50px}
 .lr-n i{font:normal 26px/1 var(--led);font-style:normal;color:#ffc35a}
 .lr-n small{font:500 10px var(--ui);color:#cdbfdc}
-#lr-ctl #lr-bid,#lr-ctl #lr-call{height:36px;min-width:58px;font-size:15px;letter-spacing:.2em;text-indent:.2em}
-#lr-ctl .lr-fb{width:40px;height:40px;padding:4px;border-radius:8px;background:#120a1a}
+/* how many of the picked face I hold: in the "what I bid" group, with that face drawn (M1) */
+#lr-ctl .lr-fb{position:relative;overflow:visible;width:44px;height:44px;padding:6px;border-radius:8px;background:#120a1a}
+/* how many of this face I hold: a corner number on the face itself (2nd review 高1); same count as the gauge's 我有 */
+.lr-fn{position:absolute;top:-6px;right:-5px;min-width:16px;height:16px;box-sizing:border-box;padding:0 3px;border-radius:8px;background:#1d1306;box-shadow:inset 0 0 0 1px #ffc35a;font:normal 12px/16px var(--led);color:#ffc35a;text-align:center;pointer-events:none}
+#lr-ctl .lr-fb:disabled .lr-fn{opacity:1}
 #lr-ctl .lr-fb.lr-sel{border-color:#ff8ad8;box-shadow:0 0 0 1px #ff2fae,0 0 10px #ff2fae88;background:#2a0d22}
 #lr-ctl .lr-fb:disabled{opacity:.25}
+.lr-acts{width:112px;display:flex;flex-direction:column;justify-content:space-between}   /* 108 tall: 抓 and 喊 20px apart (2nd review 中3) */
+#lr-ctl #lr-call,#lr-ctl #lr-bid{width:100%;height:44px;padding:0 8px 1px}
+#lr-ctl #lr-call{font-size:16px;letter-spacing:.3em;text-indent:.3em}
+#lr-ctl #lr-bid{display:flex;align-items:center;justify-content:center;gap:4px;letter-spacing:0}
+#lr-bid>span{font:900 16px/1 var(--ng);margin-right:3px}
+#lr-bid>i{font:normal 18px/1 var(--led);font-style:normal;color:#ffc35a}
+#lr-bid>small{font:500 10px var(--ui)}
+#lr-bid .lr-d{width:20px}
+#lr-bid:disabled>i{color:#a08a72}
+
+.lr-bsec.lr-hot{animation:lr-tickb .5s ease-out 10 alternate}   /* the last 5 s only: finite */
+@keyframes lr-tickb{from{transform:scale(1.25)}to{transform:none}}
 /* 抓！ cut-in (once, short) */
 #lr-fx{position:absolute;inset:0;pointer-events:none;z-index:6}
-.lr-cut{position:absolute;left:0;right:0;top:calc(50% - 64px);height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:linear-gradient(90deg,transparent,#06202aee 22%,#06202aee 78%,transparent);border-top:2px solid #7fe9ff;border-bottom:2px solid #7fe9ff;box-shadow:0 0 18px #14c8ff66;animation:lr-cut .9s ease-out both}
+.lr-cut{position:absolute;left:0;right:0;top:calc(50% - 64px);height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:linear-gradient(90deg,#06202a00,#06202a 18%,#06202a 82%,#06202a00);border-top:2px solid #7fe9ff;border-bottom:2px solid #7fe9ff;box-shadow:0 0 18px #14c8ff66;animation:lr-cut .9s ease-out both}
 .lr-cut img{position:absolute;left:calc(50% - 230px);bottom:-2px;height:140px;width:auto;filter:drop-shadow(0 0 10px #14c8ff66)}
 .lr-cut b{font:900 48px/1 var(--ng);letter-spacing:.15em;text-indent:.15em;color:#effcff;text-shadow:0 0 4px #fff,0 0 14px #14c8ff,0 0 30px #14c8ff}
 .lr-cut span{font:600 12px var(--ui);color:#fff6fc;letter-spacing:.1em}
 @keyframes lr-cut{0%{opacity:0;transform:scaleY(.2)}15%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
 /* a computer's line beside her window */
-.lr-quip{position:absolute;max-width:150px;padding:6px 10px 7px;border-radius:10px;background:#07050cea;box-shadow:inset 0 0 0 1px #ffffff22;font:500 12px/1.5 "Noto Serif TC",serif;color:#fff;text-shadow:0 1px 2px #000;animation:lr-q 2.6s ease-out both}
-.lr-q3{left:calc(var(--edge) + 6px);top:178px}
-.lr-q1{right:calc(var(--edge) + 6px);top:178px}
-.lr-q2{left:calc(50% + 8px);top:76px}
+.lr-quip{position:absolute;left:0;top:0;max-width:150px;width:max-content;padding:6px 10px 7px;border-radius:10px;background:#07050c;box-shadow:inset 0 0 0 1px #ffffff2e;font:500 12px/1.5 "Noto Serif TC",serif;color:#fff;text-shadow:0 1px 2px #000;animation:lr-q 2.6s ease-out both}
+.lr-quip:before{content:'';position:absolute;top:-6px;left:var(--tx,20px);width:10px;height:10px;margin-left:-5px;background:#07050c;transform:rotate(45deg);box-shadow:-1px -1px 0 0 #ffffff2e}
 @keyframes lr-q{0%{opacity:0;transform:translateY(4px)}10%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0}}
 /* match over */
 #lr-game.lr-resOn :is(.lr-felt,.lr-head,#lr-seats,#lr-mid,#lr-fx,#lr-me,#lr-mine,#lr-ctl){visibility:hidden}
 #lr-res{position:absolute;top:8px;bottom:8px;left:var(--edge);right:var(--edge);z-index:7;padding:10px 14px;display:flex;flex-direction:column;background:#110a1b;border:1px solid #b778a866;border-radius:13px;box-shadow:0 0 24px #000a;overflow:hidden}
 .lr-rh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-shrink:0;margin-bottom:6px}
-.lr-rh>div:last-child{display:flex;gap:8px;align-items:center}
+.lr-rh>div:last-child{display:flex;gap:12px;align-items:center}
+#lr-res .lr-rh button{height:44px;min-width:76px}   /* 2nd review 中10 */
 .lr-rh small{font-size:10px;color:#7fe9ff;letter-spacing:2px}
 .lr-rh h2{font:900 18px var(--ng);letter-spacing:2px;margin:2px 0 0;color:#fff6fc;text-shadow:0 0 3px #fff,0 0 12px #ff2fae}
 .lr-hbal{font-size:10px;color:#ad94bd;white-space:nowrap}
@@ -214,3 +265,10 @@
 .lr-row2>strong{font:normal 17px var(--led);color:#ffc35a;text-align:right}
 .lr-row2>strong.lr-neg{color:#ff4d5e}
 @media(prefers-reduced-motion:reduce){#lr-game *,#lr-game *:before,#lr-game *:after{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}#lr-game .lr-bsec.lr-hot{animation:none!important}}
+
+/* 2nd review: the middle waits under the 抓！ banner (中6); once the result shows, the dice and tags step down so the result line is the brightest (低4) */
+#lr-mid.lr-hush{opacity:0}
+.lr-rdone .lr-seat .lr-d.lr-hit,.lr-rdone #lr-mine .lr-d.lr-hit{filter:drop-shadow(0 0 2px #ff2fae88)}
+.lr-rdone .lr-seat .lr-d.lr-wild,.lr-rdone #lr-mine .lr-d.lr-wild{filter:drop-shadow(0 0 2px #14c8ff88)}
+.lr-rdone .lr-wl{box-shadow:none;text-shadow:none}
+.lr-tq{font:500 12px var(--ui);color:#cdbfdc;margin:0 -4px 0 -5px}   /* 「11 顆・要 10 顆」, no slash (低2) */

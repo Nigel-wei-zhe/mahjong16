@@ -107,7 +107,7 @@ Object.assign(B,{
  redact:privateView,
  handKey:()=>(G.gid||'x')+':liar:'+G.lrHandNo,delta:()=>G.ph==='end'&&G.lrD?G.lrD.map(x=>x*cfg().b):null,
  histCfg:c=>[c.b,c.r,c.s],histStats:s=>(G.stat?.[s]||[0,0,0,0]).slice(0,4),
- histRow:e=>{const st=e.s||[];return{rule:`一場 ${e.c?.[1]||8} 局・底 ${e.c?.[0]||20}`,stats:`抓對<b>${st[0]||0}</b>次・被抓<b>${st[1]||0}</b>次・喊中<b>${st[2]||0}</b>次`}},
+ histRow:e=>{const st=e.s||[];return{rule:`一場 ${e.c?.[1]||8} 局・底 ${e.c?.[0]||20}`,stats:`抓對<b>${st[0]||0}</b>・被抓<b>${st[1]||0}</b>・喊中<b>${st[2]||0}</b>`}},
  render:renderLR,frame:frameLR,
  // tests only: fix the next hand's dice (host page, used once at the next deal)
  ...(LOCAL?{testDice(d){rig=Array.isArray(d)&&d.length===4&&d.every(h=>Array.isArray(h)&&h.length===5&&h.every(x=>Number.isInteger(x)&&x>=1&&x<=6))?d.map(h=>h.slice()):null}}:{})
@@ -126,7 +126,7 @@ const MYCUP=`<div class="lr-mycup"><svg viewBox="0 0 100 56" aria-hidden="true">
 const head=s=>{const a=window.AVATARS?.[chr(s)]?.a;return `<span class="lr-face">${a?`<img alt="${esc(nameOf(s))}" src="${a}" draggable="false">`:''}</span>`};
 const bidHTML=(b,size='')=>b?`<span class="lr-bid ${size}"><i>${b.c}</i><small>個</small>${die(b.f)}</span>`:'';
 function mount(){let el=$('lr-game');if(el)return el;el=document.createElement('div');el.id='lr-game';
- el.innerHTML=`<div class="lr-felt"></div><header class="lr-head"><b>吹牛</b><div class="lr-tools"><button id="lr-auto">託管</button><button id="lr-set">設定</button></div></header>`+
+ el.innerHTML=`<div class="lr-felt"></div><header class="lr-head"><div class="lr-sign" id="lr-sign"></div><div class="lr-tools"><button id="lr-auto">託管</button><button id="lr-set">設定</button></div></header>`+
   `<div id="lr-seats"></div><section id="lr-mid"></section><div id="lr-me"></div><div id="lr-mine"></div><div id="lr-ctl"></div><div id="lr-fx"></div><section id="lr-res" hidden></section>`;
  root.appendChild(el);el.addEventListener('click',onClick);el.addEventListener('pointerdown',onDown);return el}
 function put(id,html){const e=$(id);if(e&&e._h!==html){e._h=html;e.innerHTML=html}}
@@ -155,43 +155,59 @@ function stage(){const r=G.lrRes;if(!r)return null;const P=planNow(),t=Date.now(
 function diceRow(s,st,cls){const r=G.lrRes,d=G.lrDice?.[s]||[0,0,0,0,0];if(!r||!st)return d.map(f=>die(f,cls)).join('');
  const L=litOf(d,r.f,r.wild),g=st.goal&&ui.plan?.goal;let k=0;return d.map((f,j)=>{let c=cls;if(L[j]){k++;if(k<=st.lit[s]){c+=L[j]===2?' lr-wild':' lr-hit';if(g&&g.s===s&&g.j===j)c+=' lr-goal'}}return die(f,c)}).join('')}
 function kindTag(s,st){const r=G.lrRes;if(!r||!st||!st.tag[s])return'';const k=r.kind[s];
- if(k==='str')return'<em class="lr-kt lr-ks">順子・不算</em>';if(k==='leo'&&r.per[s]){const g=st.goal&&ui.plan?.goal;return `<em class="lr-kt lr-kl${g&&g.s===s&&g.j<0?' lr-goal':''}">豹子 +1</em>`}return''}
+ if(k==='str')return'<em class="lr-kt lr-ks">順子・算 0 顆</em>';if(k==='leo'&&r.per[s]){const g=st.goal&&ui.plan?.goal;return `<em class="lr-kt lr-kl${g&&g.s===s&&g.j<0?' lr-goal':''}">豹子 +1</em>`}return''}
 const lastBidOf=s=>{const L=G.lrBids||[];for(let i=L.length-1;i>=0;i--)if(L[i].s===s)return L[i];return null};
-function resTag(s,st){const r=G.lrRes;if(!r||!st?.done||!G.lrD?.[s])return'';const w=G.lrD[s]>0;return `<em class="lr-wl lr-wl-${w?'w':'l'}">${w?'勝':'負'}</em><strong class="${w?'':'lr-neg'}">${fmt(G.lrD[s]*cfg().b)}</strong>`}
-function seats(st){const me=mySeat(),pov=Math.max(0,me);return [1,2,3].map(rel=>{const s=(pov+rel)%4,on=G.ph==='play'&&G.lrPh==='bid'&&G.lrTurn===s&&!G.pz,lb=lastBidOf(s),top=G.lrBid&&lb===G.lrBid||(G.lrBid&&lb&&lb.c===G.lrBid.c&&lb.f===G.lrBid.f&&lb.s===G.lrBid.s);
+// a seat's win / loss: on her own name plate (mine is the big line in the middle instead, so the amount shows once — UI review M8)
+function resTag(s,st,noAmt){const r=G.lrRes;if(!r||!st?.done||!G.lrD?.[s])return'';const w=G.lrD[s]>0;return `<span class="lr-pres"><em class="lr-wl lr-wl-${w?'w':'l'}">${w?'勝':'負'}</em>${noAmt?'':`<strong class="${w?'':'lr-neg'}">${fmt(G.lrD[s]*cfg().b)}</strong>`}</span>`}
+// small labels above a name plate (the shell's place for 託管); 被抓 marks the bidder while the cups open, until the result says the rest (UI review M13, M14)
+function ptags(s,st){const t=(autoTag(s)?'<em class="lr-au">託管</em>':'')+(st&&!st.done&&!st.cut&&G.lrRes&&G.lrRes.bidder===s?'<em class="lr-caught">被抓</em>':'');return t?`<span class="lr-ptag">${t}</span>`:''}
+const cntTag=(s,st)=>{const r=G.lrRes;if(st&&r&&r.kind[s]==='str'&&st.tag[s])return'';return st&&st.open[s]?`<span class="lr-cnt${r.per[s]?' lr-on':''}">${st.done||st.tag[s]?`算 ${r.per[s]} 顆`:''}</span>`:''};
+// the standing bid's bubble: the latest one only brighter (pink frames mean "her turn" only — UI review M14); none once the cups open (M6)
+function bubHTML(s){const lb=lastBidOf(s);if(!lb||G.lrRes)return'';const b=G.lrBid,top=b&&lb.c===b.c&&lb.f===b.f&&lb.s===b.s;return `<span class="lr-bub${top?' lr-top':''}">${bidHTML(lb)}</span>`}
+function seats(st){const me=mySeat(),pov=Math.max(0,me);return [1,2,3].map(rel=>{const s=(pov+rel)%4,on=G.ph==='play'&&G.lrPh==='bid'&&G.lrTurn===s&&!G.pz;
  const r=G.lrRes,open=st&&st.open[s],art=st?.done&&r?(r.loser===s?'X':r.winner===s?'n2':'n'):'n';
- const cnt=open?`<span class="lr-cnt${r.per[s]?' lr-on':''}">${st.done||st.tag[s]?`${r.per[s]} 顆`:''}</span>`:'';
- return `<div class="lr-seat lr-pos${rel}${on?' lr-on':''}${st&&st.cur===s?' lr-cur':''}" data-lr-seat="${s}"><div class="lr-who">${portrait(s,art)}<div class="lr-plate">${autoTag(s)?'<em class="lr-au">託管</em>':''}<b>${esc(nameOf(s))}</b>${on?`<em class="lr-clock" id="lr-clock${s}"></em>`:''}</div></div>`+
-  `<div class="lr-zone"><div class="lr-bub${top&&!r?' lr-top':''}">${lb?bidHTML(lb):''}</div><div class="lr-tray${open?' lr-open':''}${Date.now()<ui.rollEnd&&!open?' lr-shake':''}">${open?`<div class="lr-dice">${diceRow(s,st,'')}</div>`:CUP}</div><div class="lr-tags">${kindTag(s,st)}${cnt}${resTag(s,st)}</div></div></div>`}).join('')}
-function gauge(me){const b=G.lrBid,f=b?b.f:myTurn()?ui.selF:0,wild=!!G.lrWild&&f!==1,avg=MAXC*(wild?1/3:1/6),c=b?b.c:0;
- const segs=Array.from({length:MAXC},(_,i)=>`<i class="${i<c?(i+1>avg+.5?'lr-gp':'lr-gc'):''}" style="--k:${(.45+.55*(i+1)/MAXC).toFixed(2)}"></i>`).join('');
- const d=me>=0?G.lrDice?.[me]:null,mine=d&&f?countHand(d,f,wild):-1,at=x=>`left:${(Math.min(MAXC,x)/MAXC*100).toFixed(1)}%`;
- return `<div class="lr-gauge"><b class="lr-gm lr-gavg" style="${at(avg)}">行情</b><div class="lr-gsegs">${segs}</div>${mine>=0?`<b class="lr-gm lr-gme" style="${at(mine)}">我</b>`:''}</div>`}
+ return `<div class="lr-seat lr-pos${rel}${on?' lr-on':''}${st&&st.cur===s?' lr-cur':''}" data-lr-seat="${s}"><div class="lr-who">${portrait(s,art)}<div class="lr-plate">${ptags(s,st)}<span class="lr-pl1"><b>${esc(nameOf(s))}</b>${on?`<em class="lr-clock" id="lr-clock${s}"></em>`:''}</span>${resTag(s,st)}</div></div>`+
+  `<div class="lr-zone"><div class="lr-bubw">${bubHTML(s)}</div><div class="lr-tray${open?' lr-open':''}${Date.now()<ui.rollEnd&&!open?' lr-shake':''}">${open?`<div class="lr-dice">${diceRow(s,st,'')}</div>`:CUP}</div><div class="lr-tags">${kindTag(s,st)}${cntTag(s,st)}</div></div></div>`}).join('')}
+// how many of face f my five dice count for (the same number in the gauge and in the bid panel — UI review H3)
+function mineOf(f){const me=mySeat(),d=me>=0?G.lrDice?.[me]:null;return d&&f?countHand(d,f,!!G.lrWild&&f!==1):-1}
+// pressure gauge: on my turn it measures the bid I am putting together (count, face); otherwise the standing bid. Tubes up to the going rate
+// cyan, past it white (pink stays "you"); 行情 above, 我有 N below (UI review H3, M5). No probabilities.
+function gauge(){const src=myTurn()?{c:ui.selC,f:ui.selF}:G.lrBid;if(!src)return'';const f=src.f,c=src.c,wild=!!G.lrWild&&f!==1,avg=MAXC*(wild?1/3:1/6);
+ const segs=Array.from({length:MAXC},(_,i)=>`<i class="${i<c?(i+1>avg+.5?'lr-gw':'lr-gc'):''}" style="--k:${(.5+.5*(i+1)/MAXC).toFixed(2)}"></i>`).join('');
+ const mine=Date.now()<ui.rollEnd?-1:mineOf(f),at=x=>`left:${(Math.min(MAXC,x)/MAXC*100).toFixed(1)}%`;
+ return `<div class="lr-gauge"><span class="lr-gf">${die(f)}</span><div class="lr-gbar"><b class="lr-gm lr-gavg" style="${at(avg)}">行情</b><div class="lr-gsegs">${segs}</div>${mine>=0?`<b class="lr-gm lr-gme" style="${at(mine)}">我有 <i>${mine}</i></b>`:''}</div></div>`}
 // the result, told from this player's side (or neutrally when she is not in it)
 function resultHTML(r,me){const d=(G.lrD?.[me]||0)*cfg().b,T=me===r.caller?(r.held?['抓錯了…',0]:['抓到了！',1]):me===r.bidder?(r.held?['喊中了！',1]:['被抓包！',0]):null;
  if(!T)return `<b class="lr-say lr-mid0">${r.held?`${esc(nameOf(r.bidder))} 喊中了`:`${esc(nameOf(r.caller))} 抓到 ${esc(nameOf(r.bidder))}`}</b>`;
  return `<b class="lr-say ${T[1]?'lr-sayw':'lr-sayl'}">${T[0]}</b><strong class="lr-amt${d<0?' lr-neg':''}">${fmt(d)}</strong>`}
-function midHTML(st,me){const r=G.lrRes,b=G.lrBid,prog=G.st==='play'?`第 ${Math.min(G.lrHandNo,total()-1)+1}／${total()} 局`:'';
- const wild=G.lrWild?'<em class="lr-wtag lr-won">1 點萬用中</em>':'<em class="lr-wtag">1 已喊過・不再萬用</em>';
- const L=G.lrBids||[],hist=L.slice(-5,-1).map(x=>`<span class="lr-h"><b>${who(x.s)}</b>${bidHTML(x,'lr-sm')}</span>`).join('<i class="lr-ar">›</i>');
- if(G.pz)return `<small class="lr-prog">${prog}</small><b class="lr-say">牌局暫停</b>`;
- if(r&&st){const res=st.done?resultHTML(r,me):st.sus?`<b class="lr-need">還差 <i>${st.need}</i> 顆</b>`:`<span class="lr-who2">${who(r.caller)} 抓 ${who(r.bidder)}</span>`;
-  return `<small class="lr-prog">${prog}</small><div class="lr-tally"><span class="lr-tn${st.done?(r.held?' lr-ok':' lr-no'):st.goal?' lr-ok':''}">${st.count}</span><span class="lr-tg">／ 要 <i>${r.c}</i> 顆 ${die(r.f)}</span></div>${res}${r.wild?'<em class="lr-wtag lr-won">1 點萬用</em>':'<em class="lr-wtag">1 不萬用</em>'}`}
+const progTxt=()=>G.st==='play'?`第 <i>${Math.min(G.lrHandNo,total()-1)+1}</i>／<i>${total()}</i> 局`:'';
+// top left: the table's sign (unlit), the hand count (fixed place — UI review L4) and, for someone not seated, her own state (H2)
+function wildTag(){if(G.st!=='play'||!G.lrDice)return'';const on=G.lrRes?!!G.lrRes.wild:!!G.lrWild;return on?'<em class="lr-wtag lr-won">1 點萬用中</em>':'<em class="lr-wtag">1 不再萬用</em>'}
+function signHTML(){const spec=mySeat()<0&&G.st==='play',w=wildTag();return `<span class="lr-sg1"><b>吹牛</b><small class="lr-prog">${progTxt()}</small></span>${w||spec?`<span class="lr-sg2">${w}${spec?'<em class="lr-spec">旁觀中・下一局入座</em>':''}</span>`:''}`}
+function midHTML(st,me){const r=G.lrRes,b=G.lrBid;
+ // the bids before the standing one, newest kept: as many of the last three as fit with names up to four characters (2nd review 低6)
+ const L=G.lrBids||[];let room=224;const keep=[];for(const x of L.slice(-4,-1).reverse()){const w=Math.min(4,[...(x.s===mySeat()?'你':nameOf(x.s))].length)*12+38+(keep.length?14:0);if(w>room)break;room-=w;keep.unshift(x)}
+ const hist=keep.map(x=>`<span class="lr-h"><b>${who(x.s)}</b>${bidHTML(x,'lr-sm')}</span>`).join('<i class="lr-ar">›</i>');
+ if(G.pz)return `<b class="lr-say">牌局暫停</b>`;
+ if(r&&st){const goal=`<span class="lr-tg">要 <i>${r.c}</i> 顆 ${die(r.f)}</span>`,sofar=`<span class="lr-tq">顆・</span>`;   // 「6 顆・要 13 顆」, no slash (低2)
+  // counting: the running total big; before the last cup: only 還差 N (L5); the result: the total shrinks to one line, the viewer's line is the brightest (M8)
+  if(st.done)return `<div class="lr-tally lr-tsm"><span class="lr-tn">${st.count}</span>${sofar}${goal}</div>${resultHTML(r,me)}<small class="lr-nx" id="lr-nx"></small>`;
+  if(st.sus)return `<b class="lr-need">還差 <i>${st.need}</i> 顆 ${die(r.f)}</b><div class="lr-tally lr-tsm">${goal}</div>`;
+  return `<div class="lr-tally"><span class="lr-tn${st.goal?' lr-ok':''}">${st.count}</span>${sofar}${goal}</div><span class="lr-who2">${who(r.caller)} 抓 ${who(r.bidder)}</span>`}
  const prev=L[L.length-2],jump=b&&prev&&b.c-prev.c>=2?b.c-prev.c:0,slam=ui.slam===L.length?' lr-slam':'';
- const hero=b?`<div class="lr-now${slam}">${head(b.s)}${bidHTML(b,'lr-lg')}${jump?`<em class="lr-jump">跳 +${jump}</em>`:''}</div>`:'<b class="lr-say">吹牛</b>';
- const line=!b&&myTurn()?'<span class="lr-line lr-me">你先喊・至少 5 個</span>':'';
- return `<small class="lr-prog">${prog}</small>${hero}${line}${hist?`<div class="lr-hist">${hist}</div>`:''}${G.lrPh==='bid'?gauge(me):''}${wild}`}
+ const hero=b?`<div class="lr-now${slam}">${head(b.s)}${bidHTML(b,'lr-lg')}${jump?`<em class="lr-jump">跳 +${jump}</em>`:''}</div>`
+  :myTurn()?'<b class="lr-first">你先喊・至少 <i>5</i> 個</b>':G.lrPh==='bid'&&G.ph==='play'?`<span class="lr-line">${who(G.lrTurn)} 先喊</span>`:'';
+ return `${hero}${hist?`<div class="lr-hist">${hist}</div>`:''}${G.lrPh==='bid'?gauge():''}`}
 function myBal(st){const me=mySeat();let v=G.bk?.[meId()]??W.bal;if(G.lrRes&&st&&!st.done&&G.lrD?.[me])v-=G.lrD[me]*cfg().b;return v}   // the balance moves when the result shows, not before
-function kindMine(d){const k=handKind(d);return k==='str'?'<em class="lr-kt lr-ks">順子・算 0 顆</em>':k==='leo'?'<em class="lr-kt lr-kl">豹子・多算 1 顆</em>':''}
-function ctlHTML(){const me=mySeat();if(me<0||G.st!=='play'||G.ph!=='play'||G.lrPh!=='bid')return'';
- const mine=G.lrTurn===me,ok=canAct(),b=G.lrBid;
- if(!mine)return '';
- const c=ui.selC,f=ui.selF,valid=validBid(G,c,f),wild=G.lrWild&&f!==1,d=G.lrDice[me],n=countHand(d,f,wild),k=handKind(d);
- const minC=lowC();
- const note=k==='str'?'（順子）':k==='leo'&&n?'（豹子）':wild&&d.includes(1)?'（含萬用）':'';
- const faces=UP.map(x=>`<button class="lr-fb${x===f?' lr-sel':''}" data-lr-f="${x}" ${ok&&validBid(G,c,x)?'':'disabled'} aria-label="${x} 點">${die(x)}</button>`).join('');
- return `<div class="lr-hint">你手上有 <i>${n}</i> 顆${note}</div><div class="lr-row"><button class="lr-st" data-lr-c="-1" ${ok&&c>minC?'':'disabled'} aria-label="少一個">−</button><span class="lr-n"><i>${c}</i><small>個</small></span><button class="lr-st" data-lr-c="1" ${ok&&c<MAXC?'':'disabled'} aria-label="多一個">＋</button>`+
-  `<button id="lr-bid" class="lr-primary" ${ok&&valid?'':'disabled'}>喊</button><button id="lr-call" class="lr-cyan" ${ok&&b?'':'disabled'}>抓</button></div><div class="lr-row lr-faces">${faces}</div>`}
+function kindMine(d){const k=handKind(d);return k==='str'?'<em class="lr-kt lr-ks">順子・算 0 顆</em>':k==='leo'?'<em class="lr-kt lr-kl">豹子 +1</em>':''}
+// bottom right, two groups (UI review H1, M1, M2, M10): "what I bid" (count stepper + how many I hold of the picked face, the six faces) and,
+// apart from it, the two moves stacked: 抓 above, 喊 (with the whole bid written on it) in the thumb corner. Nothing during the ritual (L6).
+function ctlHTML(){const me=mySeat();if(me<0||G.st!=='play'||G.ph!=='play'||G.lrPh!=='bid'||G.lrTurn!==me||Date.now()<ui.rollEnd)return'';
+ const ok=canAct(),b=G.lrBid,c=ui.selC,f=ui.selF,valid=validBid(G,c,f),wild=G.lrWild&&f!==1,d=G.lrDice[me],n=mineOf(f),k=handKind(d);
+ // 順子: no corner numbers (every face counts 0; the tray says 順子・算 0 顆)
+ const faces=UP.map(x=>{const h=k==='str'?0:mineOf(x);return `<button class="lr-fb${x===f?' lr-sel':''}" data-lr-f="${x}" ${ok&&validBid(G,c,x)?'':'disabled'} aria-label="${x} 點${h?`，我有 ${h} 顆`:''}">${die(x)}${h?`<b class="lr-fn" title="我有 ${h} 顆">${h}</b>`:''}</button>`}).join('');
+ return `<div class="lr-pick"><div class="lr-row"><button class="lr-st" data-lr-c="-1" ${ok&&c>lowC()?'':'disabled'} aria-label="少一個">−</button><span class="lr-n"><i>${c}</i><small>個</small></span><button class="lr-st" data-lr-c="1" ${ok&&c<MAXC?'':'disabled'} aria-label="多一個">＋</button></div><div class="lr-row lr-faces">${faces}</div></div>`+
+  `<div class="lr-acts"><button id="lr-call" class="lr-cyan" ${ok&&b?'':'disabled'}>抓</button><button id="lr-bid" class="lr-primary" ${ok&&valid?'':'disabled'} aria-label="喊 ${c} 個 ${f} 點"><span>喊</span><i>${c}</i><small>個</small>${die(f)}</button></div>`}
 // the smallest count any legal bid can have now (no standing bid: 5; else the same count with a bigger face, or one more after 1s)
 function lowC(){const b=G.lrBid;return b?(rankOf(b.f)<6?b.c:b.c+1):MINOPEN}
 // default selection when my turn starts: the smallest legal raise (the opening: 5 of my best face)
@@ -209,22 +225,27 @@ function renderLR(){
  if(over&&R&&myAuto&&me>=0&&ui.autoOff!==G.gid){ui.autoOff=G.gid;setTimeout(()=>{if(G.st==='over'&&myAuto)$('auto').click()},0)}   // 託管 ends with the match, so 再來一場 counts this player
  $('lr-auto').textContent=myAuto?'取消託管':'託管';
  syncSel();fixSel();
- put('lr-seats',seats(st));put('lr-mid',midHTML(st,me));
+ put('lr-seats',seats(st));put('lr-mid',midHTML(st,me));put('lr-sign',signHTML());
  $('lr-mid').classList.toggle('lr-midme',myTurn());
+ $('lr-mid').classList.toggle('lr-hush',!!(st&&st.cut));el.classList.toggle('lr-rdone',!!(st&&st.done));   // under the 抓！ banner the middle waits (2nd review 中6); the result line alone is brightest (低4)
  const turn=myTurn();
- // a spectator (not seated: joined mid-match, or waiting for the next hand) sees seat 0 where her own seat would be: plate, cup or the
- // opened dice, her last bid, tags; no controls (review M2)
- const spec=me<0&&G.st==='play',on0=spec&&G.ph==='play'&&G.lrPh==='bid'&&G.lrTurn===0&&!G.pz;
- if(spec){const open=!!(st&&st.open[0]),lb=lastBidOf(0),r=G.lrRes;
-  put('lr-me',`${autoTag(0)?'<em class="lr-au">託管</em>':''}<b>${esc(nameOf(0))}</b>${on0?'<em class="lr-clock" id="lr-clock0"></em>':''}<span class="lr-bal">旁觀中・下一局入座</span>${resTag(0,st)}`);
+ // a spectator (not seated: joined mid-match, or waiting for the next hand) sees seat 0 where her own seat would be, drawn like the other three:
+ // her face, name, clock, last bid, cup or dice, her result on her plate. The spectator's own state is not in that plate (UI review H2): it is
+ // the line under the sign, top left. No controls.
+ const spec=me<0&&G.st==='play',ps=spec?0:me;
+ const face=s=>{const a=window.AVATARS?.[chr(s)]?.a;return `<span class="lr-mface">${a?`<img alt="" src="${a}" draggable="false">`:''}</span>`};
+ if(spec){const open=!!(st&&st.open[0]),on0=G.ph==='play'&&G.lrPh==='bid'&&G.lrTurn===0&&!G.pz;
+  put('lr-me',`${ptags(0,st)}${face(0)}<div class="lr-mtxt"><span class="lr-ml1"><b>${esc(nameOf(0))}</b>${on0?'<em class="lr-clock" id="lr-clock0"></em>':''}</span>${resTag(0,st)}</div>`);
   $('lr-me').classList.toggle('lr-on',on0);
-  put('lr-mine',`<div class="lr-mk">${lb?`<span class="lr-bub${!r&&G.lrBid&&lb.c===G.lrBid.c&&lb.f===G.lrBid.f&&G.lrBid.s===0?' lr-top':''}">${bidHTML(lb)}</span>`:''}${open?`${kindTag(0,st)}<span class="lr-cnt${r.per[0]?' lr-on':''}">${st.tag[0]||st.done?r.per[0]+' 顆':''}</span>`:''}</div>`+
+  put('lr-mine',`<div class="lr-mytray"></div><div class="lr-mk">${bubHTML(0)}${open?kindTag(0,st)+cntTag(0,st):''}</div>`+
    (open?`<div class="lr-dice lr-big">${diceRow(0,st,'')}</div>`:`<div class="lr-tray${Date.now()<ui.rollEnd?' lr-shake':''}">${CUP}</div>`));
   $('lr-mine').classList.remove('lr-cer','lr-pick');put('lr-ctl','');frameLR();return}
- put('lr-me',me<0?'':`${autoTag(me)?'<em class="lr-au">託管</em>':''}<b>${esc(nameOf(me))}</b><em class="lr-bsec" id="lr-bsec"></em><span class="lr-bal">餘額 <i>${money(myBal(st))}</i></span>${resTag(me,st)}`);
+ // my plate: my character's face like the other seats (M3), name, my clock, balance; my ± is the big line in the middle (M8)
+ put('lr-me',me<0?'':`${ptags(me,st)}${face(me)}<div class="lr-mtxt"><span class="lr-ml1"><b>${esc(nameOf(me))}</b><em class="lr-bsec" id="lr-bsec"></em></span><span class="lr-ml2"><span class="lr-bal">餘額 <i>${money(myBal(st))}</i></span>${resTag(me,st,1)}</span></div>`);
  $('lr-me').classList.toggle('lr-on',turn);
  const d=me>=0?G.lrDice?.[me]:null,cer=Date.now()<ui.rollEnd&&G.ph==='play'&&!(G.lrBids||[]).length;
- put('lr-mine',!d||G.st!=='play'?'':`<div class="lr-mytray"></div>${MYCUP}<div class="lr-mk">${cer?'':kindMine(d)}${st&&st.open[me]?`${kindTag(me,st)}<span class="lr-cnt${G.lrRes.per[me]?' lr-on':''}">${st.tag[me]||st.done?G.lrRes.per[me]+' 顆':''}</span>`:''}</div><div class="lr-dice lr-big">${diceRow(me,st&&st.open[me]?st:st?{...st,lit:[0,0,0,0]}:null,'')}</div>`);
+ // above my tray, like the other seats' zones: my last bid (M3), my 順子／豹子, my count once open
+ put('lr-mine',!d||G.st!=='play'?'':`<div class="lr-mytray"></div>${MYCUP}<div class="lr-mk">${cer?'':(myTurn()?'':bubHTML(me))+(st&&st.open[me]?kindTag(me,st)+cntTag(me,st):kindMine(d))}</div><div class="lr-dice lr-big">${diceRow(me,st&&st.open[me]?st:st?{...st,lit:[0,0,0,0]}:null,'')}</div>`);
  $('lr-mine').classList.toggle('lr-cer',cer);$('lr-mine').classList.toggle('lr-pick',canAct());
  put('lr-ctl',ctlHTML());
  frameLR()}
@@ -244,9 +265,14 @@ function events(){const e=G.ev;if(!e)return;if(ui.ev<0||e.n<ui.ev){ui.ev=e.n;ret
 // 抓！: her `p` art and the big word, short (~0.9 s)
 function cutIn(s){if(s==null||s<0)return;const a=window.AVATARS?.[chr(s)]||{},d=document.createElement('div');d.className='lr-cut';
  d.innerHTML=`${a.p?`<img alt="" src="${a.p}">`:''}<b>抓！</b><span>${who(s)} 開盅</span>`;$('lr-fx').appendChild(d);setTimeout(()=>d.remove(),CUT+150)}
-// a computer's line beside her window (Noto Serif TC, ~2.6 s)
+// a computer's line (Noto Serif TC, ~2.6 s) in a bubble right under her window and plate, its tail pointing at her face (UI review M12)
 function quip(s,t,ms=2600){const me=mySeat(),rel=(s-Math.max(0,me)+4)%4;if(!rel)return;const fx=$('lr-fx');fx.querySelectorAll('.lr-q'+rel).forEach(x=>x.remove());
- const d=document.createElement('div');d.className='lr-quip lr-q'+rel;d.style.animationDuration=ms+'ms';d.textContent=t;fx.appendChild(d);setTimeout(()=>d.remove(),ms)}
+ const d=document.createElement('div');d.className='lr-quip lr-q'+rel;d.style.animationDuration=ms+'ms';d.textContent=t;fx.appendChild(d);setTimeout(()=>d.remove(),ms);
+ const wb=box(document.querySelector(`.lr-seat[data-lr-seat="${s}"] .lr-who`)),win=box(document.querySelector(`.lr-seat[data-lr-seat="${s}"] .lr-win`));if(!wb||!win)return;
+ const w=d.offsetWidth,cx=win.x+win.w/2,x=rel===1?win.x+win.w-w:win.x;
+ d.style.left=x.toFixed(1)+'px';d.style.top=(wb.y+wb.h+9).toFixed(1)+'px';d.style.setProperty('--tx',Math.max(10,Math.min(w-10,cx-x)).toFixed(1)+'px')}
+// an element's box in #lr-game's own coordinates
+function box(el){if(!el)return null;const w=el.offsetWidth,h=el.offsetHeight;let x=0,y=0;while(el&&el.id!=='lr-game'){x+=el.offsetLeft;y+=el.offsetTop;el=el.offsetParent}return el?{x,y,w,h}:null}
 // a window's (or my plate's) centre in #lr-game's own coordinates (the root may be zoomed or turned)
 function cen(el){if(!el)return null;let x=el.offsetWidth/2,y=el.offsetHeight/2;while(el&&el.id!=='lr-game'){x+=el.offsetLeft;y+=el.offsetTop;el=el.offsetParent}return el?{x,y}:null}
 const seatEl=s=>s===mySeat()?$('lr-me'):document.querySelector(`.lr-seat[data-lr-seat="${s}"] .lr-win`);
@@ -277,9 +303,12 @@ function frameLR(){
  if(ui.rollEnd&&Date.now()>=ui.rollEnd&&ui.rollEnd!==ui.drawnRoll){ui.drawnRoll=ui.rollEnd;renderLR();return}
  if(revealing()){const st=stage(),j=JSON.stringify(st);if(j!==ui.stage){const prev=ui.stage?JSON.parse(ui.stage):null;ui.stage=j;revealSounds(prev,st);renderLR();return}}
  const t=secs(G.lrDeadline),hot=t<=3&&!G.pz,txt=G.pz?'暫停':String(t);
- for(const c of el.querySelectorAll('.lr-clock'))if(c.textContent!==txt){c.textContent=txt;c.classList.toggle('lr-hot',hot)}
+ const box=v=>v===''?'':G.pz?v:`${Math.min(99,+v)}<small>秒</small>`;   // a clock is its own little box: the number and 秒, never three digits (2nd review 中2)
+ for(const c of el.querySelectorAll('.lr-clock')){const h=box(txt);if(c._v!==h){c._v=h;c.innerHTML=h;c.classList.toggle('lr-hot',hot)}}
  resend();
- const bs=$('lr-bsec');if(bs){const v=canAct()?String(t):'';if(bs.textContent!==v){bs.textContent=v;bs.classList.toggle('lr-hot',!!v&&t<=5)}}}
+ const bs=$('lr-bsec');if(bs){const v=canAct()?box(String(t)):'';if(bs._v!==v){bs._v=v;bs.innerHTML=v;bs.classList.toggle('lr-hot',!!v&&t<=5)}}
+ // the result's own next step, under it (UI review M7): seconds to the next hand (host clock), and in practice a tap goes on now
+ const nx=$('lr-nx');if(nx&&G.ph==='end'){const n=Math.max(0,Math.ceil(((G.lrNextAt||0)-hostNow())/1000)),last=G.lrHandNo>=total()-1,v=`<i>${n}</i> 秒後${last?'看總結':'下一局'}${R?'':'・點一下繼續'}`;if(nx._v!==v){nx._v=v;nx.innerHTML=v}}}
 function revealSounds(a,b){if(!a||!b||quick()||calm())return;const me=mySeat(),r=G.lrRes,snd=(k,t=0)=>setTimeout(()=>{try{sfx(k)}catch{}},t);
  if(b.open.some((x,i)=>x&&!a.open[i])&&!b.done)snd('clack');
  if(b.count>a.count&&!b.done)ping(523*semi(Math.min(24,b.count-1)),0,.14,.11);   // each counted die: a ding a step higher
