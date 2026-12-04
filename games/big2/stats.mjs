@@ -1,0 +1,3 @@
+// Each character vs three neutral AIs, 500 fixed deals (seed 20261204) × 4 seats. avg = points per hand (1 point = 1 底); win = 先出完 %; big = 剩 8 張以上 %.
+// Reproduce: node games/big2/simulate.mjs 500
+export const MEASURED=[{"grade":"B","avg":0.82,"win":25.1,"big":17.2,"hands":2000},{"grade":"A","avg":4.25,"win":23.5,"big":10.3,"hands":2000},{"grade":"A","avg":1.27,"win":19.1,"big":11.2,"hands":2000},{"grade":"B","avg":-2.47,"win":23.9,"big":20.8,"hands":2000},{"grade":"B","avg":-1.01,"win":23.1,"big":15.8,"hands":2000},{"grade":"B","avg":-2.47,"win":23.9,"big":20.8,"hands":2000},{"grade":"C","avg":-3.32,"win":21.6,"big":21,"hands":2000},{"grade":"A","avg":5.16,"win":25.1,"big":12.7,"hands":2000}];
