@@ -2434,11 +2434,11 @@ function peerNet(opt){
           if(m.t==='tk'&&typeof m.k==='string'&&m.k.length<=64){if(m.k!==myTk){saveTk(m.k);nlog('c got seat key')}try{c.send(pmsg())}catch(e){}if(c._res)c._res();return}   // keep it, and say so (the host only insists on it once we have confirmed)
           if(c._res)c._res();
           if(m.t==='rd'){tryDirect();return}
-          if(m.t==='tbl'&&Array.isArray(m.tbl)){table=new Map(m.tbl);hubCid=m.hub||'';const o=table.get(cid);hostJ=o&&typeof o.j==='number'?o.j:null;table.set(cid,me);
+          if(m.t==='tbl'&&Array.isArray(m.tbl)){table=new Map(safeG(m.tbl));hubCid=m.hub||'';const o=table.get(cid);hostJ=o&&typeof o.j==='number'?o.j:null;table.set(cid,me);
             // an old host (no pv) still picks the earliest join time as host: make sure mine is later than its own, or nobody would run the table (H5)
             const hj=table.get(hubCid);if(!m.pv&&hj&&typeof hj.j==='number'&&typeof me.j==='number'&&me.j<=hj.j){me.j=hj.j+1+Math.floor(Math.random()*1000);nlog('c old host: join time moved after it');try{c.send(pmsg())}catch(e){}}}
-          else if(m.t==='G'){hostG=m.G;gk=null;if(m.G&&typeof m.G==='object'){gk={};for(const k in m.G){const j=JSON.stringify(m.G[k]);if(j!==undefined)gk[k]=j}}}
-          else if(m.t==='D'&&gk){for(const k in m.d||{})gk[k]=JSON.stringify(m.d[k]);for(const k of m.x||[])delete gk[k];const g={};for(const k in gk)g[k]=JSON.parse(gk[k]);hostG=g}});
+          else if(m.t==='G'){m.G=safeG(m.G);hostG=m.G;gk=null;if(m.G&&typeof m.G==='object'){gk={};for(const k in m.G){const j=JSON.stringify(m.G[k]);if(j!==undefined)gk[k]=j}}}
+          else if(m.t==='D'&&gk){m.d=safeG(m.d);for(const k in m.d||{})gk[k]=JSON.stringify(m.d[k]);for(const k of m.x||[])delete gk[k];const g={};for(const k in gk)g[k]=JSON.parse(gk[k]);hostG=g}});
         c.on('close',()=>{if(hubConn===c)lost()});c.on('error',()=>{if(hubConn===c)lost()})}
     // the host asked us to try a direct link again (we fell back to TURN earlier): open a second link beside the current one;
     // the host keeps it only if it came up without TURN, then we drop the old one. The game never stops while trying.
@@ -2625,7 +2625,7 @@ function tick(){
       const h=plist[0];
       // PeerJS: every state message from the host is taken, even at the same version (M8: the full per-seat view that follows a bare shell view — the host
       // refreshed and its game was still loading — or a ledger change without a version bump); claude.ai room: a new version, as before
-      if(h&&h.id!==myPeer&&h.pr.G&&typeof h.pr.G.v==='number'&&(h.pr.G.v!==G.v||h.id!==srcHost||(R.isHub&&h.pr.G!==srcG))){srcHost=h.id;srcG=h.pr.G;try{G=JSON.parse(JSON.stringify(h.pr.G))}catch(e){}dirty=true}
+      if(h&&h.id!==myPeer&&h.pr.G&&typeof h.pr.G.v==='number'&&(h.pr.G.v!==G.v||h.id!==srcHost||(R.isHub&&h.pr.G!==srcG))){srcHost=h.id;srcG=h.pr.G;try{G=safeG(JSON.parse(JSON.stringify(h.pr.G)))}catch(e){}dirty=true}
       wasHost=false;if(sentG){sentG=false;R.presence({G:null}).catch(()=>{})}
     }else{
       if(!wasHost){wasHost=true;srcHost=myPeer;hostTimers();dirty=true}
@@ -2805,6 +2805,14 @@ addEventListener('resize',()=>{resize();if(!inMenu)try{render()}catch(e){}});res
   setTimeout(kvBuild,0);   // after BOTS / esc further down are defined
   if(window.BG){document.documentElement.style.setProperty('--bgi','url('+window.BG+')');$('menu').style.backgroundImage=$('lobby').style.backgroundImage='url('+window.BG+')'}}
 const show=(id,on)=>$(id).classList.toggle('hide',!on);
+// Anything that comes from another machine (the host's G, the seat table) is untrusted: a hostile host can put markup in any field,
+// also in the ones we draw as numbers without esc(). Swap the characters that can open a tag or close an attribute for full-width
+// look-alikes once, where the data comes in; names still read the same and nothing downstream has to remember to escape.
+const SAFEC={'&':'＆','<':'＜','>':'＞','"':'＂',"'":'＇','`':'｀'};
+function safeG(v,d){d=d||0;if(typeof v==='string')return /[&<>"'`]/.test(v)?v.replace(/[&<>"'`]/g,c=>SAFEC[c]):v;
+  if(!v||typeof v!=='object')return v;if(d>24)return null;
+  if(Array.isArray(v)){for(let i=0;i<v.length;i++)v[i]=safeG(v[i],d+1);return v}
+  for(const k of Object.keys(v)){if(/[&<>"'`]/.test(k)){delete v[k];continue}v[k]=safeG(v[k],d+1)}return v}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const BOTS=['瑟琳','蕾歐','薇拉','蜜雅','凜','白音','艾莉絲','露娜'];
 /* the four characters are dealt to the four seats at random when a game starts; nobody picks */
@@ -2865,7 +2873,7 @@ function sigOf(s){const id=G.seats&&G.seats[s],h=plist[0];if(!PEER||!R||!id||!h|
   if(id===h.id)return{l:3,tx:'房主'};if(!present().has(id))return{l:0,tx:'斷線'};
   const v=h.pr.q[id];if(!v)return{l:0,tx:'測量中'};const ms=v[0];
   return{l:ms<0?0:ms<100?3:ms<250?2:1,tx:(ms<0?'測量中':ms+'ms')+(v[1]?'・TURN 轉送':'')}}
-function sigHTML(s){const g=sigOf(s);return g?`<span class="sig l${g.l}" data-s="${s}" title="${g.tx}"><i></i><i></i><i></i></span>`:''}
+function sigHTML(s){const g=sigOf(s);return g?`<span class="sig l${g.l}" data-s="${s}" title="${esc(g.tx)}"><i></i><i></i><i></i></span>`:''}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.sig');if(!b)return;e.stopPropagation();
   const d=b.closest('.sw'),g=sigOf(+b.dataset.s);if(!d||!g)return;let t=d.querySelector('.sgt');if(!t){t=document.createElement('div');t.className='sgt';d.appendChild(t)}
   t.textContent=g.tx;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600)},true);
@@ -3056,7 +3064,7 @@ function sfx(name){
     case 'hit':[1319,1760,2093].forEach((f,i)=>tone(t+i*.045,f,.42,.15,'triangle'));noise(t,.32,7500,.7,.1,'highpass');break
     case 'miss':tone(t,392,.18,.16,'triangle',370);tone(t+.17,311,.42,.16,'triangle',233);break}}catch(e){}}
 function sndBtn(){const b=$('snd');b.classList.toggle('off',!SND.on);b.textContent=SND.on?'開':'關'}
-const VER='2026.1204.1911';document.querySelectorAll('.verv').forEach(e=>e.textContent=VER);
+const VER='2026.1204.2000';document.querySelectorAll('.verv').forEach(e=>e.textContent=VER);
 function setPage(pg){document.querySelectorAll('#setm section').forEach(x=>x.hidden=x.dataset.p!==pg);
   if(pg==='net')netShow();
   if(pg==='quit')$('quitTxt').textContent=R?(isHost?'你是房主，離開後包廂會解散，其他人也無法繼續。':'離開後回到主選單，你的位子會改成託管。'):'這一場的進度不會保存，確定回到主選單？'}
