@@ -3048,9 +3048,15 @@ function sfx(name){
     case 'tick':tone(t,1000,.05,.09,'square');break
     case 'beat':tone(t,70,.18,.55,'sine',45);tone(t+.17,62,.16,.4,'sine',40);break
     case 'lock':tone(t,1600,.05,.07,'square');tone(t+.09,2000,.08,.07,'square');break
-    case 'alarm':tone(t,520,.12,.08,'square');tone(t+.13,390,.16,.08,'square');break}}catch(e){}}
+    case 'alarm':tone(t,520,.12,.08,'square');tone(t+.13,390,.16,.08,'square');break
+    case 'shake':for(let i=0;i<15;i++)noise(t+i*.058+Math.random()*.02,.028,1700+Math.random()*2600,3,.22+Math.random()*.16);break
+    case 'cup':noise(t,.05,700,1.4,.75);noise(t,.07,240,1,.6,'lowpass');tone(t,150,.14,.45,'sine',72);break
+    case 'slam':noise(t,.1,420,.8,.95,'lowpass');noise(t,.04,3200,1,.4);tone(t,112,.32,.6,'sine',44);tone(t+.015,224,.16,.22,'square',112);break
+    case 'jump':noise(t,.05,2200,1,.3);tone(t,330,.13,.2,'sawtooth',660);break
+    case 'hit':[1319,1760,2093].forEach((f,i)=>tone(t+i*.045,f,.42,.15,'triangle'));noise(t,.32,7500,.7,.1,'highpass');break
+    case 'miss':tone(t,392,.18,.16,'triangle',370);tone(t+.17,311,.42,.16,'triangle',233);break}}catch(e){}}
 function sndBtn(){const b=$('snd');b.classList.toggle('off',!SND.on);b.textContent=SND.on?'開':'關'}
-const VER='2026.1204.1826';document.querySelectorAll('.verv').forEach(e=>e.textContent=VER);
+const VER='2026.1204.1911';document.querySelectorAll('.verv').forEach(e=>e.textContent=VER);
 function setPage(pg){document.querySelectorAll('#setm section').forEach(x=>x.hidden=x.dataset.p!==pg);
   if(pg==='net')netShow();
   if(pg==='quit')$('quitTxt').textContent=R?(isHost?'你是房主，離開後包廂會解散，其他人也無法繼續。':'離開後回到主選單，你的位子會改成託管。'):'這一場的進度不會保存，確定回到主選單？'}

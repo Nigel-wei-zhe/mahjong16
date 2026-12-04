@@ -67,7 +67,8 @@
 .lr-cb{fill:#1c0f28;stroke:#ff8ad8;stroke-width:2;filter:drop-shadow(0 0 4px #ff2fae88)}
 .lr-cr{fill:none;stroke:#ff8ad888;stroke-width:1.5}
 .lr-cl{fill:#0b0612;stroke:#ff8ad8aa;stroke-width:1.5}
-.lr-shake .lr-cupsvg{animation:lr-shake .5s ease-in-out 2 both}
+.lr-shake .lr-cupsvg{animation:lr-shake .45s ease-in-out 2,lr-down .22s ease-out .9s forwards}
+@keyframes lr-down{0%{transform:translateY(-7px)}55%{transform:translateY(1px) scale(1.04,.92)}100%{transform:none}}
 @keyframes lr-shake{0%,100%{transform:none}20%{transform:translateX(-4px) rotate(-7deg)}45%{transform:translateX(4px) rotate(6deg)}70%{transform:translateX(-3px) rotate(-4deg)}}
 .lr-dice{display:flex;gap:3px}
 .lr-zone .lr-dice .lr-d{width:22px}
@@ -87,15 +88,44 @@
 .lr-wl-l{--c:#ff6b7a;--g:#ff2d48;--d:#2a070d;color:#fff0f2}
 @keyframes lr-pop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
 /* middle */
-#lr-mid{position:absolute;left:calc(var(--edge) + 222px);right:calc(var(--edge) + 222px);top:96px;height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;z-index:1;pointer-events:none;text-align:center}
+#lr-mid{position:absolute;left:calc(var(--edge) + 222px);right:calc(var(--edge) + 222px);top:max(96px,calc(50% - 104px));height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;z-index:1;pointer-events:none;text-align:center}
 .lr-prog{font:500 10px/1.3 var(--ui);color:#7fe9ff;letter-spacing:.06em}
 .lr-say{font:900 22px/1.1 var(--ng);letter-spacing:.14em;text-indent:.14em;color:#e9fbff;text-shadow:0 0 3px #fff,0 0 10px #14c8ff}
 .lr-say.lr-catch,.lr-say.lr-hold{color:#fff6fc;text-shadow:0 0 3px #fff,0 0 10px #ff2fae,0 0 20px #ff2fae}
-.lr-now{line-height:1}
+.lr-now{line-height:1;display:flex;align-items:center;gap:9px;position:relative}
+.lr-face{width:34px;height:34px;border-radius:50%;overflow:hidden;flex-shrink:0;background:#1c1226;box-shadow:0 0 0 1px #ff8ad8,0 0 10px #ff2fae66}
+.lr-face img{width:100%;height:100%;object-fit:cover;object-position:50% 15%;display:block}
+.lr-slam .lr-bid{animation:lr-slam .42s cubic-bezier(.2,1.5,.45,1) both}
+.lr-slam .lr-face{animation:lr-pop .3s ease-out both}
+@keyframes lr-slam{0%{opacity:0;transform:scale(1.9)}55%{opacity:1;transform:scale(.92)}100%{transform:none}}
+.lr-jump{position:absolute;left:100%;top:-6px;margin-left:4px;font:900 12px/1 var(--ng);font-style:normal;white-space:nowrap;padding:3px 6px 4px;border-radius:5px;color:#fff6fc;background:#46132f;box-shadow:inset 0 0 0 1px #ff8ad8,0 0 10px #ff2fae88;text-shadow:0 0 5px #ff2fae;animation:lr-pop .3s ease-out .15s both}
+/* pressure gauge: 20 tubes, lit up to the standing count (cyan up to the going rate, pink past it); 行情 above, 我 below */
+.lr-gauge{position:relative;width:200px;padding:13px 0 13px}
+.lr-gsegs{display:flex;gap:2px;height:9px}
+.lr-gsegs i{flex:1;border-radius:2px;background:#ffffff0d;box-shadow:inset 0 0 0 1px #ffffff1a}
+.lr-gsegs i.lr-gc{background:#14c8ff;opacity:var(--k);box-shadow:0 0 5px #14c8ff}
+.lr-gsegs i.lr-gp{background:#ff2fae;opacity:var(--k);box-shadow:0 0 6px #ff2fae}
+.lr-gm{position:absolute;transform:translateX(-50%);font:700 10px/1 var(--ng);white-space:nowrap;letter-spacing:.04em}
+.lr-gm:after{content:'';position:absolute;left:50%;width:1px;height:5px;margin-left:-.5px}
+.lr-gavg{top:0;color:#7fe9ff}.lr-gavg:after{top:11px;background:#7fe9ff}
+.lr-gme{bottom:0;color:#ff8ad8}.lr-gme:after{bottom:11px;background:#ff8ad8}
+.lr-need{font:900 20px/1.1 var(--ng);letter-spacing:.1em;text-indent:.1em;color:#fff6fc;text-shadow:0 0 3px #fff,0 0 10px #ff2fae;animation:lr-pop .3s ease-out both}
+.lr-need i{font:normal 26px var(--led);font-style:normal;color:#ffc35a;margin:0 2px;text-shadow:0 0 8px #ffc35a88}
+.lr-say.lr-sayw{color:#fff6fc;text-shadow:0 0 3px #fff,0 0 10px #ff2fae,0 0 20px #ff2fae;animation:lr-pop .3s ease-out both}
+.lr-say.lr-sayl{color:#ffe9ec;text-shadow:0 0 3px #fff,0 0 10px #ff2d48,0 0 18px #ff2d48;animation:lr-pop .3s ease-out both}
+.lr-say.lr-mid0{font-size:17px;letter-spacing:.06em;text-indent:.06em}
+.lr-amt{font:normal 28px/1 var(--led);color:#ffc35a;text-shadow:0 0 10px #ffc35a77;animation:lr-pop .3s ease-out .1s both}
+.lr-amt.lr-neg{color:#ff4d5e;text-shadow:0 0 10px #ff2d4877}
+.lr-tn.lr-ok{color:#fff6fc;text-shadow:0 0 4px #fff,0 0 12px #ff2fae}
+/* the die (or 豹子 tag) that reaches the target: one burst */
+.lr-d.lr-goal{filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 14px #ff2fae);animation:lr-goal .5s ease-out both}
+.lr-kt.lr-goal{animation:lr-goal .5s ease-out both}
+@keyframes lr-goal{0%{transform:scale(1)}35%{transform:scale(1.45)}100%{transform:none}}
+.lr-chip{position:absolute;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:normal 12px/1 var(--led);color:#ffc35a;background:radial-gradient(circle,#3a2508,#1a1004);box-shadow:inset 0 0 0 2px #ffc35a,0 0 12px #ffc35a88;opacity:0}
 .lr-who2{font:500 11px/1.3 var(--ui);color:#cdbfdc}
 .lr-line{font:500 11px/1.3 var(--ui);color:#b9a8c8}
 .lr-line.lr-me{font:900 13px var(--ng);color:#fff6fc;text-shadow:0 0 6px #ff2fae}
-.lr-hist{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;max-width:100%;overflow:hidden;font-size:10px;color:#a899ba}
+.lr-hist{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;max-width:100%;overflow:hidden;font-size:10px;color:#a899ba;opacity:.6}
 .lr-h{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
 .lr-h b{font:500 10px var(--ui);color:#a899ba;max-width:3.2em;overflow:hidden;text-overflow:ellipsis}
 .lr-ar{font-style:normal;color:#6c5f7a}
@@ -115,18 +145,29 @@
 .lr-bal i{font:normal 13px var(--led);font-style:normal;color:#ffc35a;margin-left:3px}
 #lr-mine{position:absolute;left:calc(var(--edge) + 158px);bottom:12px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;z-index:3}
 .lr-mk{display:flex;align-items:center;gap:6px;min-height:18px}
-.lr-big{gap:6px}
-.lr-big .lr-d{width:44px}
-.lr-roll .lr-d{animation:lr-roll .9s cubic-bezier(.2,.7,.3,1) both}
-.lr-roll .lr-d:nth-child(2){animation-delay:.05s}.lr-roll .lr-d:nth-child(3){animation-delay:.1s}.lr-roll .lr-d:nth-child(4){animation-delay:.15s}.lr-roll .lr-d:nth-child(5){animation-delay:.2s}
-@keyframes lr-roll{0%{opacity:0;transform:translateY(-16px) rotate(-200deg) scale(.6)}70%{opacity:1;transform:rotate(12deg)}100%{transform:none}}
+.lr-big{gap:5px;position:relative}
+.lr-big .lr-d{width:42px}
+#lr-mine.lr-pick .lr-big .lr-d{cursor:pointer}
+/* my own cup: a dark tray under my dice and the lifted cup above them (only I see inside); during the ritual it covers the dice, shakes, slams, lifts */
+.lr-mytray{position:absolute;left:-8px;right:-8px;bottom:-6px;height:54px;border-radius:14px;background:#0b0613d9;box-shadow:inset 0 0 0 1px #ff8ad855,0 0 12px #ff2fae22;pointer-events:none}
+.lr-mycup{position:absolute;right:4px;bottom:44px;width:96px;opacity:.28;pointer-events:none;transform-origin:50% 100%}
+.lr-mycup svg{display:block;width:100%;height:auto;overflow:visible;transform-origin:50% 100%}
+.lr-cer .lr-mycup{animation:lr-cuplift .32s ease-out .95s both}
+.lr-cer .lr-mycup svg{animation:lr-shake .45s ease-in-out 2,lr-down .22s ease-out .9s forwards}
+@keyframes lr-cuplift{from{opacity:1;transform:translate(-63px,50px) scale(1.25)}to{opacity:.28;transform:none}}
+.lr-cer .lr-big .lr-d{animation:lr-popin .22s cubic-bezier(.3,1.6,.5,1) .95s both}
+.lr-cer .lr-big .lr-d:nth-child(2){animation-delay:1.02s}.lr-cer .lr-big .lr-d:nth-child(3){animation-delay:1.09s}.lr-cer .lr-big .lr-d:nth-child(4){animation-delay:1.16s}.lr-cer .lr-big .lr-d:nth-child(5){animation-delay:1.23s}
+@keyframes lr-popin{from{opacity:0;transform:translateY(10px) scale(.5)}to{opacity:1;transform:none}}
 #lr-ctl{position:absolute;right:var(--edge);bottom:8px;display:flex;flex-direction:column;align-items:flex-end;gap:4px;z-index:3}
 #lr-ctl:empty{display:none}
 .lr-hint{font:500 11px var(--ui);color:#cdbfdc}
 .lr-hint i{font:normal 14px var(--led);font-style:normal;color:#ffc35a;margin:0 1px}
 .lr-row{display:flex;align-items:center;gap:5px}
-#lr-ctl .lr-st{width:34px;height:36px;padding:0 0 2px;font:700 18px/1 var(--ui);color:#7fe9ff}
-.lr-n{display:inline-flex;align-items:baseline;justify-content:center;gap:2px;min-width:52px}
+#lr-ctl .lr-st{width:32px;height:36px;padding:0 0 2px;font:700 18px/1 var(--ui);color:#7fe9ff}
+.lr-n{display:inline-flex;align-items:baseline;justify-content:center;gap:2px;min-width:46px}
+.lr-bsec{min-width:22px;text-align:right;font:normal 16px/1 var(--led);font-style:normal;color:#ffc35a}
+.lr-bsec.lr-hot{color:#ff4d5e;text-shadow:0 0 8px #ff2d48;animation:lr-tickb .5s ease-out infinite alternate}
+@keyframes lr-tickb{from{transform:scale(1.25)}to{transform:none}}
 .lr-n i{font:normal 26px/1 var(--led);font-style:normal;color:#ffc35a}
 .lr-n small{font:500 10px var(--ui);color:#cdbfdc}
 #lr-ctl #lr-bid,#lr-ctl #lr-call{height:36px;min-width:58px;font-size:15px;letter-spacing:.2em;text-indent:.2em}
@@ -144,7 +185,7 @@
 .lr-quip{position:absolute;max-width:150px;padding:6px 10px 7px;border-radius:10px;background:#07050cea;box-shadow:inset 0 0 0 1px #ffffff22;font:500 12px/1.5 "Noto Serif TC",serif;color:#fff;text-shadow:0 1px 2px #000;animation:lr-q 2.6s ease-out both}
 .lr-q3{left:calc(var(--edge) + 6px);top:178px}
 .lr-q1{right:calc(var(--edge) + 6px);top:178px}
-.lr-q2{right:calc(50% + 74px);top:56px}
+.lr-q2{left:calc(50% + 8px);top:76px}
 @keyframes lr-q{0%{opacity:0;transform:translateY(4px)}10%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0}}
 /* match over */
 #lr-game.lr-resOn :is(.lr-felt,.lr-head,#lr-seats,#lr-mid,#lr-fx,#lr-me,#lr-mine,#lr-ctl){visibility:hidden}
