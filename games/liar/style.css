@@ -164,7 +164,7 @@
 .lr-row{display:flex;align-items:center;gap:5px}
 #lr-ctl .lr-st{width:32px;height:36px;padding:0 0 2px;font:700 18px/1 var(--ui);color:#7fe9ff}
 .lr-n{display:inline-flex;align-items:baseline;justify-content:center;gap:2px;min-width:46px}
-.lr-bsec{min-width:22px;text-align:right;font:normal 16px/1 var(--led);font-style:normal;color:#ffc35a}
+.lr-bsec{display:inline-block;margin-left:8px;font:normal 16px/1 var(--led);font-style:normal;color:#ffc35a}   /* my countdown sits on my own name plate, like the other three seats (not loose between buttons) */
 .lr-bsec.lr-hot{color:#ff4d5e;text-shadow:0 0 8px #ff2d48;animation:lr-tickb .5s ease-out 10 alternate}   /* the last 5 s only: finite */
 @keyframes lr-tickb{from{transform:scale(1.25)}to{transform:none}}
 .lr-n i{font:normal 26px/1 var(--led);font-style:normal;color:#ffc35a}

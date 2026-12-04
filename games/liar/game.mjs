@@ -191,7 +191,7 @@ function ctlHTML(){const me=mySeat();if(me<0||G.st!=='play'||G.ph!=='play'||G.lr
  const note=k==='str'?'（順子）':k==='leo'&&n?'（豹子）':wild&&d.includes(1)?'（含萬用）':'';
  const faces=UP.map(x=>`<button class="lr-fb${x===f?' lr-sel':''}" data-lr-f="${x}" ${ok&&validBid(G,c,x)?'':'disabled'} aria-label="${x} 點">${die(x)}</button>`).join('');
  return `<div class="lr-hint">你手上有 <i>${n}</i> 顆${note}</div><div class="lr-row"><button class="lr-st" data-lr-c="-1" ${ok&&c>minC?'':'disabled'} aria-label="少一個">−</button><span class="lr-n"><i>${c}</i><small>個</small></span><button class="lr-st" data-lr-c="1" ${ok&&c<MAXC?'':'disabled'} aria-label="多一個">＋</button>`+
-  `<em class="lr-bsec" id="lr-bsec"></em><button id="lr-bid" class="lr-primary" ${ok&&valid?'':'disabled'}>喊</button><button id="lr-call" class="lr-cyan" ${ok&&b?'':'disabled'}>抓</button></div><div class="lr-row lr-faces">${faces}</div>`}
+  `<button id="lr-bid" class="lr-primary" ${ok&&valid?'':'disabled'}>喊</button><button id="lr-call" class="lr-cyan" ${ok&&b?'':'disabled'}>抓</button></div><div class="lr-row lr-faces">${faces}</div>`}
 // the smallest count any legal bid can have now (no standing bid: 5; else the same count with a bigger face, or one more after 1s)
 function lowC(){const b=G.lrBid;return b?(rankOf(b.f)<6?b.c:b.c+1):MINOPEN}
 // default selection when my turn starts: the smallest legal raise (the opening: 5 of my best face)
@@ -221,7 +221,7 @@ function renderLR(){
   put('lr-mine',`<div class="lr-mk">${lb?`<span class="lr-bub${!r&&G.lrBid&&lb.c===G.lrBid.c&&lb.f===G.lrBid.f&&G.lrBid.s===0?' lr-top':''}">${bidHTML(lb)}</span>`:''}${open?`${kindTag(0,st)}<span class="lr-cnt${r.per[0]?' lr-on':''}">${st.tag[0]||st.done?r.per[0]+' 顆':''}</span>`:''}</div>`+
    (open?`<div class="lr-dice lr-big">${diceRow(0,st,'')}</div>`:`<div class="lr-tray${Date.now()<ui.rollEnd?' lr-shake':''}">${CUP}</div>`));
   $('lr-mine').classList.remove('lr-cer','lr-pick');put('lr-ctl','');frameLR();return}
- put('lr-me',me<0?'':`${autoTag(me)?'<em class="lr-au">託管</em>':''}<b>${esc(nameOf(me))}</b><span class="lr-bal">餘額 <i>${money(myBal(st))}</i></span>${resTag(me,st)}`);
+ put('lr-me',me<0?'':`${autoTag(me)?'<em class="lr-au">託管</em>':''}<b>${esc(nameOf(me))}</b><em class="lr-bsec" id="lr-bsec"></em><span class="lr-bal">餘額 <i>${money(myBal(st))}</i></span>${resTag(me,st)}`);
  $('lr-me').classList.toggle('lr-on',turn);
  const d=me>=0?G.lrDice?.[me]:null,cer=Date.now()<ui.rollEnd&&G.ph==='play'&&!(G.lrBids||[]).length;
  put('lr-mine',!d||G.st!=='play'?'':`<div class="lr-mytray"></div>${MYCUP}<div class="lr-mk">${cer?'':kindMine(d)}${st&&st.open[me]?`${kindTag(me,st)}<span class="lr-cnt${G.lrRes.per[me]?' lr-on':''}">${st.tag[me]||st.done?G.lrRes.per[me]+' 顆':''}</span>`:''}</div><div class="lr-dice lr-big">${diceRow(me,st&&st.open[me]?st:st?{...st,lit:[0,0,0,0]}:null,'')}</div>`);
