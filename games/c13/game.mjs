@@ -161,34 +161,55 @@ function players(){const me=mySeat(),pov=Math.max(0,me),now=Date.now();return id
 // On the arranging mask: the other three as small chips (上家, 對家, 下家), lit once when they finish.
 function chips(){const pov=Math.max(0,mySeat()),now=Date.now();return[3,2,1].map(rel=>{const s=(pov+rel)%4,ready=!!G.c13Ready?.[s];return`<span class="c13-chip ${ready?'c13-ok':''} ${ready&&now-ui.ready[s]<900?'c13-readied':''}"><b>${esc(nameOf(s))}</b><i>${ready?'已排好':'排牌中…'}</i></span>`}).join('')}
 function put(id,html){const e=$(id);if(e._h!==html){e._h=html;e.innerHTML=html}}
+// One card size on both screens (2026-12-05, proto/m0c13): 64×89.6, so the full face (mode 0: small corner index, pips) can show.
+// Stacked cards are full faces too (user 2026-12-05: like real cards in a pile, you see as much as shows); mode 4 is not used.
+const CW=64,CH=89.6,px=v=>Math.round(v*10)/10+'px',box=(x,y,w,h)=>`left:${px(x)};top:${px(y)};width:${px(w)};height:${px(h)}`,fm=()=>0;
+let edgeK='',edgeV=40;
+// the --edge variable in logical px (cached per window size)
+function edgePx(el){const k=RW+'x'+RH;if(edgeK!==k){edgeK=k;edgeV=40;try{const p=document.createElement('i');p.style.cssText='position:absolute;visibility:hidden;width:var(--edge);height:0';el.appendChild(p);edgeV=p.offsetWidth||40;p.remove()}catch{}}return edgeV}
+// Arranging (做法 A): three rows stacked on the left (labels 46 wide), the hand in the middle column, the ladder 96 wide on the right,
+// the buttons 44 high 20 from the bottom. Taller screens keep the sizes and centre the rows; narrow ones put the hand on three lines.
+function arrGeo(el){
+ const W=RW,H=RH,E=edgePx(el),BOT=H-20,barY=BOT-44,y0=58+Math.max(0,Math.round((H-395)/2));
+ const st=W>=800?40:36,rw=CW+4*st,lw=46,ry=[0,1,2].map(i=>y0+i*(CH+6)),ladW=96,ladX=W-E-ladW,rung=Math.max(20,Math.min(26,(barY-8-y0-24)/9));
+ const pX=E+lw+4+rw+16,pW=ladX-14-pX;return{W,H,E,BOT,barY,y0,st,rw,lw,ry,ladX,ladW,rung,pX,pW};
+}
+function poolLines(hand,g){
+ const n=hand.length,per=l=>Math.ceil(n/l),stp=l=>per(l)<2?0:Math.min(CW+4,(g.pW-CW)/(per(l)-1));let L=n>7?2:1;if(L===2&&stp(2)<32)L=3;
+ const k=per(L)||1,lines=[];for(let i=0;i<n;i+=k)lines.push(hand.slice(i,i+k));
+ const gap=L===3?Math.min(CH+8,(g.barY-8-16-8-g.y0-CH)/2):CH+8,sy=L===3?g.y0+2*gap+CH+8:g.y0+2*(CH+8)+8;
+ return{lines,gap,sy,st:l=>l.length<2?0:Math.min(CW+4,(g.pW-CW)/(l.length-1))};
+}
 function renderC13(){
  const el=mount(),on=G.game==='c13'&&(G.st==='play'||G.st==='over');el.hidden=!on;if(!on)return;
  show('table',false);show('result',false);resetEditor();const me=mySeat();
  $('c13-round').textContent=`第 ${Math.min(G.hand+1,cfg().r)}／${cfg().r} 局 · 底 ${cfg().b}`;
  put('c13-players',players());$('c13-auto-toggle').textContent=myAuto?'取消託管':'託管';
  el.style.setProperty('--c13-ww',(RW>=820?100:84)+'px');
- const open=G.ph==='end'||G.st==='over',arr=!open&&me>=0;el.classList.toggle('c13-arr',arr);$('c13-mask').hidden=!arr;$('c13-chips').hidden=!arr;if(arr)put('c13-chips',chips());$('c13-players').hidden=open;$('c13-board').hidden=open;$('c13-dock').hidden=open;$('c13-balance').hidden=open||arr;if(!open)ui.seen=C.handKey();
+ const open=G.ph==='end'||G.st==='over',arr=!open&&me>=0,spec=!open&&me<0;el.classList.toggle('c13-arr',arr);el.classList.toggle('c13-spec',spec);$('c13-mask').hidden=!arr;$('c13-chips').hidden=!arr;if(arr)put('c13-chips',chips());$('c13-players').hidden=open||arr;$('c13-board').hidden=open||spec;$('c13-dock').hidden=open;$('c13-balance').hidden=open||arr||spec;if(!open)ui.seen=C.handKey();
  const rv=open?revealNow():null;$('c13-rv').hidden=!rv;$('c13-results').hidden=!open||!!rv;
  if(open){if(rv)renderReveal(rv);else renderResults();frameC13();return}
  const submitted=!!G.c13Ready?.[me],current=submitted?(G.c13Rows?.[me]||ui.rows):ui.rows,editable=canEdit(),full=current.flat().length===13,bad=fouls(current),legal=full&&!bad.some(Boolean);
  if(submitted){ui.waiting=null;ui.busy=false}
  const hand=submitted?[]:left();ui.combos=combosOf(hand);
- // The mask covers the table, so the whole screen is for arranging: rows on the left, the hand in the middle, the ladder on the right.
- // Card size: three rows in the height between the top bar and the buttons (board 60px from the top, 72px from the bottom);
- // the hand needs one whole card plus four 36px strips, so every hand card keeps a tap target of at least 36px (walkthrough C2).
- const wide=RW>=820,lw=wide?74:64,tw=wide?100:88,gap=4,bg=10,strip=36,bw=$('c13-board').offsetWidth||RW-80,fixed=lw+8+4*gap+tw+2*bg,cw=Math.floor(Math.max(34,Math.min((RH-60-72-10)/3/1.4,(bw-fixed-4*strip)/6,96))),pw=Math.max(cw+4*strip,bw-fixed-5*cw),step=Math.min(cw+5,(pw-cw)/4);
- el.style.setProperty('--c13-cw',cw+'px');el.style.setProperty('--c13-ww',(wide?100:84)+'px');el.style.setProperty('--c13-lw',lw+'px');el.style.setProperty('--c13-tw',tw+'px');el.style.setProperty('--c13-pw',pw+'px');
+ const g=arrGeo(el),order=hand.slice().sort((a,b)=>ui.bySuit?(b%4-a%4)||(b-a):b-a),pl=poolLines(order,g);
+ for(const [k,v] of [['cw',CW],['px',g.pX],['pw',g.pW],['bary',g.barY],['sy',pl.sy],['lx',g.ladX],['ly',g.y0],['ladw',g.ladW],['rung',g.rung]])el.style.setProperty('--c13-'+k,px(v));
  const peek=ui.peek?.cards||[],moved=ui.moved||[];
  const cur=editable&&!full?ui.cur:-1,face=(c,m)=>`<img alt="${cardLabel(c)}" src="${cardFace(c,m)}" draggable="false">`;
- put('c13-hand',current.map((r,i)=>`<div class="c13-row ${bad[i]?'c13-foul':''} ${i===cur?'c13-cur':''}"><div class="c13-rl" ${editable?`data-c13-row="${i}"`:''}>${i===2&&editable?'<button id="c13-swap" aria-label="中墩和尾墩整排對調"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M8 4v15m0 0l-4-4m4 4l4-4M16 20V5m0 0l-4 4m4-4l4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>':''}<b>${rowNames[i]}</b><span>${typeKey(r,i)}</span>${bad[i]?'<em>倒水</em>':''}</div><div class="c13-rc">${Array.from({length:caps[i]},(_,k)=>{const c=r[k];return c===undefined?`<span class="c13-slot ${i===cur&&k===r.length?'c13-next':''}"></span>`:`<button class="c13-card ${ui.sel===c?'c13-selected':''} ${peek.includes(c)?'c13-peek':''} ${moved.includes(c)?'c13-moved':''}" data-c13-card="${c}" aria-label="${cardLabel(c)}" aria-pressed="${ui.sel===c}" ${editable?'':'disabled'}>${face(c,cw<=36?1:fullMode(cw))}</button>`}).join('')}</div></div>`).join(''));
- // The hand: three lines of overlapping cards (only the big index at the top left shows), by rank or by suit.
- const order=hand.slice().sort((a,b)=>ui.bySuit?(b%4-a%4)||(b-a):b-a),lines=[order.slice(0,5),order.slice(5,10),order.slice(10)];
- put('c13-pool',lines.map(l=>`<div class="c13-pl">${l.map((c,k)=>`<button class="c13-card ${peek.includes(c)?'c13-peek':''}" style="left:${Math.round(k*step)}px" data-c13-in="${c}" aria-label="${cardLabel(c)}" ${editable?'':'disabled'}>${face(c,step<cw&&k<l.length-1?2:fullMode(cw))}</button>`).join('')}</div>`).join(''));
+ const card=(c,x,m)=>`<button class="c13-card ${ui.sel===c?'c13-selected':''} ${peek.includes(c)?'c13-peek':''} ${moved.includes(c)?'c13-moved':''}" style="left:${px(x)}" data-c13-card="${c}" aria-label="${cardLabel(c)}" aria-pressed="${ui.sel===c}" ${editable?'':'disabled'}>${face(c,m)}</button>`;
+ const slot=(x,w,next)=>`<span class="c13-slot ${next?'c13-next':''}" style="left:${px(x)};width:${px(w)}"></span>`;
+ // Rows: the front row three side by side 4 apart; middle and back stack at the step, the last card whole, empty slots share what is left.
+ put('c13-hand',current.map((r,i)=>{const k=r.length,x0=g.lw+4;let h=`<div class="c13-row ${bad[i]?'c13-foul':''} ${i===cur?'c13-cur':''}" style="${box(g.E,g.ry[i],x0+g.rw,CH)}"><div class="c13-rl" ${editable?`data-c13-row="${i}"`:''} style="${box(0,18,g.lw,CH-36)}"><b>${rowNames[i]}</b><span${k&&k<caps[i]?' class="c13-cnt"':''}>${typeKey(r,i)}</span>${bad[i]?'<em>倒水</em>':''}</div>`;
+  if(!i)for(let j=0;j<3;j++){const x=x0+j*(CW+4);h+=j<k?card(r[j],x,0):slot(x,CW,i===cur&&j===k)}
+  else{r.forEach((c,j)=>h+=card(c,x0+j*g.st,fm(j,k,g.st)));if(k<5){const used=k?(k-1)*g.st+CW+4:0,rest=5-k,sw=(g.rw-used-(rest-1)*4)/rest;for(let j=0;j<rest;j++)h+=slot(x0+used+j*(sw+4),sw,i===cur&&!j)}}
+  return h+'</div>'}).join('')+(editable?`<button id="c13-swap"${bad[1]?' class="c13-fix"':''} style="${box(g.E+g.lw/2-11,g.ry[2]-18,30,30)}" aria-label="中墩和尾墩整排對調"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M8 4v15m0 0l-4-4m4 4l4-4M16 20V5m0 0l-4 4m4-4l4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`:''));
+ // The hand: up to seven cards on one line, eight or more on two; step = (column − card) / (cards − 1), at most 68.
+ put('c13-pool',hand.length?pl.lines.map((l,i)=>{const st=pl.st(l);return`<div class="c13-pl" style="${box(g.pX,g.y0+i*pl.gap,g.pW,CH)}">${l.map((c,k)=>`<button class="c13-card ${peek.includes(c)?'c13-peek':''}" style="left:${px(k*st)}" data-c13-in="${c}" aria-label="${cardLabel(c)}" ${editable?'':'disabled'}>${face(c,fm(k,l.length,st))}</button>`).join('')}</div>`}).join(''):`<div class="c13-empty" style="${box(g.pX,g.y0,g.pW,CH)}">手牌已全部放進墩</div>`);
  $('c13-sort').textContent=ui.bySuit?'依大小':'依花色';$('c13-sort').disabled=!editable||!hand.length;
  put('c13-types',ladder(current,bad,editable));
- $('c13-status').textContent=submitted?'已排好，等其他人':ui.waiting?'送出中…':ui.busy?'排牌中…':ui.notice||(!editable?'':ui.sel>=0?'點另一張對調・點手牌換上・再點一次收回':full?(legal?"排好了，按確認":"有一墩比後面大，倒水了"):`點手牌放進${rowNames[ui.cur]}・點墩名換墩`);
- $('c13-balance').textContent=`餘額 ${money(G.bk?.[meId()]??W.bal)}`;
- $('c13-submit').disabled=!editable||!legal;$('c13-submit').hidden=submitted;$('c13-clear').disabled=!editable;$('c13-suggest').disabled=!editable;frameC13();
+ $('c13-status').textContent=spec?'旁觀中・等大家排好':submitted?'已排好，等其他人':ui.waiting?'送出中…':ui.busy?'排牌中…':ui.notice||(!editable?'':ui.sel>=0?'點另一張對調・點手牌換上・再點一次收回':full?(legal?"排好了，按確認":bad[1]?"中墩比尾墩大・按 ⇅ 對調":"頭墩比中墩大・把大牌往後放"):`點手牌放進${rowNames[ui.cur]}・點墩名換墩`);
+ $('c13-status').classList.toggle('c13-bad',!spec&&!submitted&&editable&&full&&!legal&&!ui.notice&&ui.sel<0);$('c13-balance').textContent=`餘額 ${money(G.bk?.[meId()]??W.bal)}`;
+ $('c13-submit').disabled=!editable||!legal;$('c13-submit').hidden=submitted||spec;$('c13-clear').disabled=!editable;$('c13-suggest').disabled=!editable;frameC13();
 }
 function sendDraft(){if(!ui.waiting)return;ui.retryAt=Date.now()+800;if(!pending)doAct({t:'set',gid:G.gid,hand:G.hand,rows:ui.waiting.map(r=>r.slice())})}
 // Drag one card onto another to swap them (a tap on two cards does the same). Pointer deltas are turned into table pixels.
@@ -245,20 +266,32 @@ function revealSkip(){
  const p=ui.rvPlan,e=Math.max(0,Date.now()-(G.c13RevealAt??ui.rvAt))+(ui.rvSkip||0),first=f=>p.steps.find(f)?.t;
  const next=first(x=>x.seg&&x.t>e);
  if(next===undefined)ui.rvDone=C.handKey();else ui.rvSkip=(ui.rvSkip||0)+next-e}
+// Reveal geometry (proto/m0c13): the row being compared is 64px for all four (five cards 34 apart, 40 on 844+; three side by side).
+// Top seat: window left of the cards, lights left of the window, types right. Side seats: window at the edge, lights under it,
+// types under the cards. Mine: centred on the bottom, label left, the other two rows as 26px cards right, my window bottom left.
+function rvGeo(el){
+ const W=RW,H=RH,E=edgePx(el),cx=W/2,BOT=H-20,st5=W>=800?40:34,rw=CW+4*st5,oy=Math.max(0,(H-395)/2),TY=58+oy/2,SY=TY+CH+10+oy/2,sx=E+72+10;
+ return{W,H,E,cx,BOT,st5,rw,st3:(rw-CW)/2,TY,SY,MY:BOT-CH,tx:cx-rw/2,lx:sx,rx:W-sx-rw,midW:W-2*(sx+rw)-8};
+}
 function renderReveal(rv){
- const el=$('c13-rv'),key=C.handKey(),me=mySeat(),pov=Math.max(0,me),res=G.res,st=rv.step,who=s=>s===me?'你':esc(nameOf(s));
+ const el=$('c13-rv'),key=C.handKey(),me=mySeat(),pov=Math.max(0,me),res=G.res,st=rv.step,who=s=>s===me?'你':esc(nameOf(s)),g=rvGeo(el);
+ const rel=s=>(s-pov+4)%4,seatCls=s=>{const r=rel(s);return`c13-rv-seat c13-rv-pos${r}${r===2?' c13-rv-top c13-rv-opp':r===3?' c13-rv-side c13-rv-L c13-rv-opp':r===1?' c13-rv-side c13-rv-R c13-rv-opp':' c13-rv-mine'}`};
  const sight='<svg class="c13-rv-sight" viewBox="0 0 92 92" aria-hidden="true"><g fill="none" stroke="#ff8ad8" stroke-width="2.4"><circle cx="46" cy="46" r="36"/><circle cx="46" cy="46" r="4" fill="#fff6fc"/><path d="M46 2v20M46 70v20M2 46h20M70 46h20"/></g></svg>';
- if(el.dataset.key!==key){
-  el.dataset.key=key;ui.rvStep=-1;
+ const bkey=key+':'+RW+'x'+RH;
+ if(el.dataset.key!==bkey){
+  el.dataset.key=bkey;ui.rvStep=-1;el.style.setProperty('--c13-rw',px(g.rw));el.style.setProperty('--c13-midw',px(g.midW));
   for(const x of ui.rvPlan.steps)if(x.k==='big')c13Decode(evaluate(G.c13Rows[x.s][x.row])[0]);   // decode the calls this hand needs before they play
-  // Scores and balance stay at their pre-hand values until the table appears.
-  // Head-to-head lights (頭 中 尾, from my side) only for a seated player.
-  const h2h=s=>me>=0?`<span class="c13-rv-h2h" id="c13-rv-h2h${s}"><span class="c13-rv-hk">你對她</span><i>頭</i><i>中</i><i>尾</i></span>`:'';   // the lights are mine against her, said on the lights themselves
-  const seat=s=>`<div class="c13-rv-seat c13-rv-pos${(s-pov+4)%4}" id="c13-rv-seat${s}">${s===pov?'':`<div class="c13-rv-who"><span class="c13-rv-wb" id="c13-rv-win${s}">${portrait(s)}${me>=0?`${sight}<em class="c13-rv-tag c13-rv-tag-a">再一墩就打槍</em><em class="c13-rv-tag c13-rv-tag-d">她在瞄你</em>`:''}</span><b>${esc(nameOf(s))}</b>${h2h(s)}${validLayout(G.c13Rows[s])?'':'<em class="c13-rv-foul">倒水</em>'}</div>`}<div class="c13-rv-rows" id="c13-rv-rows${s}"></div></div>`;
-  el.innerHTML=`${ids.filter(s=>s!==pov).map(seat).join('')}<div class="c13-rv-mid"><div id="c13-rv-banner"></div></div><div class="c13-rv-mine"><div class="c13-rv-me" id="c13-rv-win${pov}">${portrait(pov)}${me>=0?'<em class="c13-rv-tag c13-rv-tag-d">小心被打槍</em>':''}<b>${esc(nameOf(pov))}</b>${validLayout(G.c13Rows[pov])?'':'<em class="c13-rv-foul">倒水</em>'}</div>${seat(pov)}</div><footer><span id="c13-rv-hint"${ui.rvTapped?' hidden':''}>點一下跳到下一段</span></footer>`;
+  // Head-to-head lights (頭 中 尾, from my side) only for a seated player; 你對她 says whose result they are.
+  const h2h=s=>me>=0?`<span class="c13-rv-h2h" id="c13-rv-h2h${s}"><span class="c13-rv-hk">你對她</span><i>頭</i><i>中</i><i>尾</i></span>`:'';
+  const seat=s=>{const r=rel(s);let wb='',rb;
+   if(r===2){wb=box(g.tx-12-66-8-40,g.TY,114,90);rb=box(g.tx,g.TY,g.rw+12+100,CH)}
+   else if(r){const L=r===3;wb=box(L?g.E:g.W-g.E-72,g.SY-6,72,128);rb=box(L?g.lx:g.rx,g.SY,g.rw,Math.min(CH+36,g.MY-4-g.SY))}
+   else rb=box(g.tx,g.MY,g.rw,CH);
+   return`<div class="${seatCls(s)}" id="c13-rv-seat${s}">${r?`<div class="c13-rv-who" style="${wb}"><span class="c13-rv-wb" id="c13-rv-win${s}">${portrait(s)}${me>=0?`${sight}<em class="c13-rv-tag c13-rv-tag-a">你瞄準她</em><em class="c13-rv-tag c13-rv-tag-d">她在瞄你</em>`:''}<b>${esc(nameOf(s))}</b>${validLayout(G.c13Rows[s])?'':'<em class="c13-rv-foul">倒水</em>'}</span>${h2h(s)}</div>`:''}<div class="c13-rv-rows" id="c13-rv-rows${s}" style="${rb}"></div></div>`};
+  el.innerHTML=`${ids.map(seat).join('')}<div class="c13-rv-mid" style="${box(0,g.SY,g.W,g.MY-8-g.SY)}"><div id="c13-rv-banner"></div><footer><span id="c13-rv-hint"${ui.rvTapped?' hidden':''}>點一下跳到下一段</span></footer></div><div class="c13-rv-me${me<0?' c13-rv-pov':''}" id="c13-rv-win${pov}" style="${box(g.E,g.BOT-84,72,84)}">${portrait(pov)}${me>=0?'<em class="c13-rv-tag c13-rv-tag-d">小心被打槍</em>':''}<b>${esc(nameOf(pov))}</b>${validLayout(G.c13Rows[pov])?'':'<em class="c13-rv-foul">倒水</em>'}</div>`;
  }
  if(ui.rvStep===rv.i)return;ui.rvStep=rv.i;
- const base=cfg().b,best=row=>Math.max(...ids.map(s=>pts(s,row))),cur=st.row??3,pts=(s,row)=>res.duels.reduce((n,d)=>n+(d.a===s?d.d[row]:d.b===s?-d.d[row]:0),0);
+ const best=row=>Math.max(...ids.map(s=>pts(s,row))),cur=st.row??3,pts=(s,row)=>res.duels.reduce((n,d)=>n+(d.a===s?d.d[row]:d.b===s?-d.d[row]:0),0);
  const past=ui.rvPlan.steps.slice(0,rv.i+1),hit=s=>past.some(x=>x.k==='shot'?x.to===s:x.k==='hr'&&x.s!==s);
  const compared=row=>past.some(x=>x.k==='cmp'&&x.row===row),warned=past.some(x=>x.k==='warn'),settled=o=>compared(2)||past.some(x=>x.lit===o);
  const cut=st.k==='shot'||st.k==='hr';   // while a shot plays, the earlier aim/danger marks step aside
@@ -271,22 +304,28 @@ function renderReveal(rv){
   else if(st.k==='warn'){const a=ids.filter(o=>stakeOf(res,me,o)==='aim').length;snd(a?'lock':'alarm');if(a&&ids.some(o=>stakeOf(res,me,o)==='danger'))later('alarm',400)}
   else if(st.k==='big'){snd('pon');c13Voice(evaluate(G.c13Rows[st.s][st.row])[0])}
   else snd(st.k==='flip'?'clack':st.k==='shot'?(st.to===me?'kan':'pon'):st.k==='hr'?'win':st.k==='miss'?'drawgame':st.k==='dodge'?'other':n0>0?'other':n0<0?'lose':'turn')}
+ // The row on show stays the back row once all three are compared (shots, home run).
+ const lay=Math.min(cur,2),others=[0,1,2].filter(x=>x!==lay);
  for(const s of ids){
-  const slow=st.k==='slow'&&st.s===s;
-  $('c13-rv-rows'+s).innerHTML=(G.c13Rows[s]||[[],[],[]]).map((r,row)=>{
-   const up=opened(s,row),now=!slow&&st.k==='flip'&&st.row===row&&(st.all||st.s===s),done=row<cur||(row===cur&&(st.k==='cmp'||st.k==='warn'));
-   // Row result (used for the best-hand frame only; money waits for the table).
-   const n=pts(s,row);
-   // Only the row being compared is shown large; finished and waiting rows shrink to one line (mine: small cards).
-   const big=row===cur,sl=slow&&row===2;
-   // Only the best hand of the compared row lights up; rows still face down carry no text.
-   const frame=done&&big&&n>0&&n===best(row)?'c13-rv-w':'';
-   return `<div class="c13-rv-row ${up?'c13-rv-up':'c13-rv-wait'} ${now?'c13-rv-now':''} ${sl?'c13-rv-slow':''} ${big?'c13-rv-cur':''} ${frame}"><div class="c13-rv-cards">${r.map((c,j)=>`<span class="c13-rv-card" style="--j:${j}${sl?`;--d:${j*RV.card+(j===r.length-1?RV.card*.8:0)}ms`:''}">${up?`<img src="${cardFace(c,big?(j===r.length-1?3:2):1)}" alt="${cardLabel(c)}">`:''}</span>`).join('')}</div><div class="c13-rv-lab">${up?`<b><small>${rowNames[row]}</small><span class="c13-rv-type${bigHand(r,row)&&res.valid?.[s]!==false?' c13-rv-bigt':''}">${typeKey(r,row)}</span></b>`:''}</div></div>`;
+  const slow=st.k==='slow'&&st.s===s,rows=G.c13Rows[s]||[[],[],[]],mine=s===pov,face=mine&&me>=0;
+  const tk=(row,cls='c13-rv-type')=>`<span class="${cls}${bigHand(rows[row],row)&&res.valid?.[s]!==false?' c13-rv-bigt':''}">${typeKey(rows[row],row)}</span>`;
+  let html=rows.map((r,row)=>{
+   const up=opened(s,row),now=!slow&&st.k==='flip'&&st.row===row&&(st.all||st.s===s),done=row<cur||(row===cur&&(st.k==='cmp'||st.k==='warn')),big=row===lay,sl=slow&&row===2;
+   // Frame on a compared row: the best hand of the row glows pink (any seat); green / red only on my own row. Opponents' result is in the 你對她 lights.
+   const n=pts(s,row),frame=done&&big&&n?(n>0&&n===best(row)?'c13-rv-w':!mine?'':n>0?'c13-rv-fw':'c13-rv-fl'):'';
+   const cls=`c13-rv-row ${up?'c13-rv-up':'c13-rv-wait'} ${now?'c13-rv-now':''} ${sl?'c13-rv-slow':''} ${big?'c13-rv-cur':''} ${frame}`;
+   if(big){const step=r.length===3?g.st3:g.st5;
+    return`<div class="${cls}"><div class="c13-rv-cards">${r.map((c,j)=>`<span class="c13-rv-card" style="left:${px(j*step)};--j:${j}${sl?`;--d:${j*RV.card+(j===r.length-1?RV.card*.8:0)}ms`:''}">${up?`<img src="${cardFace(c,fm(j,r.length,step))}" alt="${cardLabel(c)}">`:''}</span>`).join('')}</div>${up?`<div class="c13-rv-lab c13-rv-cl"><b><small>${rowNames[row]}</small>${sl?tk(row).replace('<span class="','<span style="--late:'+((r.length-1)*RV.card+RV.card*.8+250)+'ms" class="c13-rv-late '):tk(row)}</b></div>`:''}</div>`}
+   // Not on show: hidden for the others (their types are listed beside the big row); mine as 26px cards right of my big row.
+   const shown=up||face,oi=others.indexOf(row);
+   return`<div class="${cls}"${mine?` style="left:${px(g.rw+14)};top:${px(CH-36.4-(1-oi)*42)}"`:''}>${mine?`<span class="c13-rv-ml">${rowNames[row][0]}</span>`:''}<div class="c13-rv-cards" style="width:${px((r.length-1)*28+26)}">${r.map((c,j)=>`<span class="c13-rv-card${shown?' c13-rv-fc':''}" style="left:${px(j*28)};--j:${j}">${shown?`<img src="${cardFace(c,1)}" alt="${cardLabel(c)}">`:''}</span>`).join('')}</div>${mine&&shown?`<span class="c13-rv-lab c13-rv-mlab">${up?tk(row):tk(row,'c13-rv-mty')}</span>`:''}</div>`;
   }).join('');
+  if(!mine){const o=others.filter(x=>opened(s,x));if(o.length)html+=`<div class="c13-rv-oth">${o.map(x=>`<div class="c13-rv-lab c13-rv-ol"><small>${rowNames[x][0]}</small>${tk(x)}</div>`).join('')}</div>`}
+  $('c13-rv-rows'+s).innerHTML=html;
   const role=st.k==='flip'||st.k==='big'?(st.all||st.s===s?'c13-rv-on':''):st.k==='sus'||st.k==='slow'?(st.s===s?'c13-rv-spot':''):st.k==='shot'?(st.s===s?'c13-rv-shooter':st.to===s?'c13-rv-hit':''):st.k==='hr'?(st.s===s?'c13-rv-shooter':'c13-rv-hit'):'';
   const sk=s===me?'':stake(s);
-  $('c13-rv-seat'+s).className='c13-rv-seat c13-rv-pos'+((s-pov+4)%4)+' '+role+(sk?' c13-rv-'+sk:'');
-  el.classList?.toggle('c13-rv-fx',st.k==='shot'||st.k==='hr'||st.k==='big');   // the cut-in owns the middle: opponents' row lists step aside
+  $('c13-rv-seat'+s).className=seatCls(s)+' '+role+(sk?' c13-rv-'+sk:'');
+  el.classList?.toggle('c13-rv-fx',st.k==='shot'||st.k==='hr'||st.k==='big');   // the cut-in owns the middle: opponents' rows step aside
   // Seats that have been shot so far swap their window to the dejected pose (no dimming, no extra art).
   const w=$('c13-rv-win'+s),pose=hit(s)?'X':'n';if(w&&w.dataset.pose!==pose){w.dataset.pose=pose;const o=w.querySelector('.c13-window');if(o)o.outerHTML=portrait(s,pose);else w.innerHTML=portrait(s,pose);w.classList?.toggle('c13-rv-down',pose==='X')}
   // Head-to-head lights: row by row; the back-row light of a seat comes on when that seat is settled.
@@ -298,10 +337,10 @@ function renderReveal(rv){
  const step=(b,sub,cls='')=>`<div class="c13-rv-step ${cls}"><b>${b}</b><span>${sub}</span></div>`,names=l=>l.map(o=>esc(nameOf(o))).join('、');
  const aimL=ids.filter(o=>stakeOf(res,me,o)==='aim'),dgL=ids.filter(o=>stakeOf(res,me,o)==='danger');
  const tk=(s,row)=>typeKey(G.c13Rows[s]?.[row],row);
- $('c13-rv-banner').innerHTML=st.k==='flip'?`<div class="c13-rv-step c13-rv-say"><span>${rowNames[st.row]}・${'東南西北'[st.s]}家 ${who(st.s)}</span><b>${tk(st.s,st.row)}</b></div>`
+ $('c13-rv-banner').innerHTML=st.k==='flip'?`<div class="c13-rv-step c13-rv-say"><span>${rowNames[st.row]}・${who(st.s)}</span><b>${tk(st.s,st.row)}</b></div>`
   :st.k==='big'?`<div class="c13-rv-shot c13-rv-big">${art(st.s,'p','c13-rv-a')}<b>${type(G.c13Rows[st.s][st.row])}</b><span>${who(st.s)} ${rowNames[st.row]}${st.row?'':'・衝三'}</span></div>`
-  :st.k==='warn'?step('槍口對準了',[aimL.length?`你瞄準 ${names(aimL)}`:'',dgL.length?`${names(dgL)} 瞄準你`:''].filter(Boolean).join('・'),aimL.length?'c13-rv-pk':'c13-rv-rd')
-  :st.k==='sus'||st.k==='slow'?(st.st==='aim'?step(`${esc(nameOf(st.s))}……`,'贏這墩就打槍','c13-rv-pk'):step(`${esc(nameOf(st.s))}……`,'輸這墩就被打槍','c13-rv-rd'))
+  :st.k==='warn'?step('槍口對準了',[aimL.length?`<em class="c13-rv-ea">你瞄準 ${names(aimL)}</em>`:'',dgL.length?`<em class="c13-rv-ed">${names(dgL)} 瞄準你</em>`:''].join(''),aimL.length?'c13-rv-pk':'c13-rv-rd')
+  :st.k==='sus'||st.k==='slow'?(st.st==='aim'?step(`${esc(nameOf(st.s))}……`,'你贏這墩就打槍她','c13-rv-pk'):step(`${esc(nameOf(st.s))}……`,'她贏這墩就打槍你','c13-rv-rd'))
   :st.k==='miss'?step('被她逃了',`${esc(nameOf(st.s))} 尾墩 ${type(G.c13Rows[st.s][2])}`)
   :st.k==='dodge'?step('閃過！',`你的${type(G.c13Rows[me][2])}擋下來了`,'c13-rv-pk')
   :st.k==='cmp'?`<div class="c13-rv-step c13-rv-cmp"><b>${rowNames[st.row]}比牌</b></div>`
@@ -333,7 +372,7 @@ function renderResults(){
    return tag(vsMe(res,me,s,i),'贏她','輸她','平手')};
   body=`<div class="c13-result-grid c13-labels"><span>牌搭子</span><span>頭墩</span><span>中墩</span><span>尾墩</span><span>本局</span></div>`+ids.map(s=>{
    const duel=s===me?null:res.duels.find(x=>x.a===Math.min(s,me)&&x.b===Math.max(s,me));
-   const note=G.rdy?.[s]?'已準備':!validLayout(G.c13Rows[s])?'倒水':res.homeruns[s]?'全壘打 ×4':duel?.shot>=0?`${duel.shot===me?'你打槍她':'她打槍你'} ×${duel.multiplier}`:res.shots[s]?`打槍 ${res.shots[s]} 家`:'';
+   const note=G.rdy?.[s]?'已準備':!validLayout(G.c13Rows[s])?'倒水':res.homeruns[s]?'全壘打 <i class="c13-mx">×4</i>':duel?.shot>=0?(duel.shot===me?`你打槍她 <i class="c13-mx">×${duel.multiplier}</i>`:`<span class="c13-shotme">她打槍你 <i class="c13-mx">×${duel.multiplier}</i></span>`):res.shots[s]?`打槍 ${res.shots[s]} 家`:'';
    return `<div class="c13-result-grid ${s===me?'c13-me':''}">${person(s,note)}${G.c13Rows[s].map((r,i)=>{
     return `<div class="c13-reveal" style="--c13-delay:${i*160}ms"><div class="c13-result-cards">${r.map(c=>`<img src="${cardFace(c,1)}" alt="${cardLabel(c)}">`).join('')}</div><small>${wl(s,i)}${bigHand(r,i)&&validLayout(G.c13Rows[s])?`<span class="c13-bigt">${type(r)}</span>`:type(r)}</small></div>`;
    }).join('')}<strong class="${res.d[s]<0?'c13-negative':''}">${sgn(res.d[s])}</strong></div>`;
@@ -345,7 +384,7 @@ function renderResults(){
 function frameC13(){
  const el=$('c13-game');if(!el||el.hidden)return;
  if(G.st==='play'&&G.ph==='end'){const rv=revealNow();if(rv)renderReveal(rv);else if(!$('c13-rv').hidden)renderC13()}
- const clockEl=$('c13-clock');if(clockEl){clockEl.hidden=G.ph!=='arrange';const left=G.ph==='arrange'?Math.max(0,Math.ceil((G.c13Deadline-Date.now())/1000)):0;const txt=G.ph==='arrange'?`${G.pz?'暫停 ':''}${left}秒`:'';if(clockEl.textContent!==txt){clockEl.textContent=txt;const hot=left<=10&&!G.pz;clockEl.classList.toggle('c13-hot',hot);if(hot&&clockEl.animate&&!calm())clockEl.animate([{transform:'scale(1.35)'},{transform:'scale(1)'}],{duration:260,easing:'ease-out'})}}
+ const clockEl=$('c13-clock');if(clockEl){clockEl.hidden=G.ph!=='arrange';const left=G.ph==='arrange'?Math.max(0,Math.ceil((G.c13Deadline-Date.now())/1000)):0;const txt=G.ph==='arrange'?`${G.pz?'暫停 ':''}${left}秒`:'';if(clockEl.textContent!==txt){clockEl.textContent=txt;const hot=left<=10&&!G.pz;clockEl.classList.toggle('c13-hot',hot);if(hot&&clockEl.animate&&!calm())clockEl.animate([{transform:'scale(1.2)'},{transform:'scale(1)'}],{duration:260,easing:'ease-out'})}}
  if(G.ph==='arrange'&&ui.ready.some(t=>t&&Date.now()-t>=900&&Date.now()-t<1200)){put('c13-players',players());if(!$('c13-chips').hidden)put('c13-chips',chips())}
  const me=mySeat();if(G.st==='play'&&G.ph==='arrange'&&!G.pz&&me>=0&&!G.c13Ready?.[me]&&!ui.waiting&&!myAuto&&!AUTO&&G.c13Hands?.[me]?.[0]>=0&&Date.now()>=G.c13Deadline-400){fillRest();ui.waiting=ui.rows.map(r=>r.slice());sendDraft();renderC13();return}   // time is up: what is on screen goes in
  if(ui.waiting&&G.ph==='arrange'&&!G.pz&&Date.now()>=ui.retryAt&&!G.c13Ready?.[me])sendDraft();

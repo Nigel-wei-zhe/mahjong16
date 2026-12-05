@@ -15,79 +15,7 @@
 .c13-match-over .c13-result-person b{max-width:none}
 .c13-match-over .c13-result-person>small{grid-column:2;margin-top:2px}
 
-/* Row-by-row reveal, played on the table (portraits stay); the results panel follows it. */
-#c13-rv{position:absolute;inset:68px var(--edge) 8px;z-index:3;display:flex;flex-direction:column;cursor:pointer}
-.c13-rv-top{display:flex;justify-content:space-between;gap:4px}
-.c13-rv-mine{display:flex;justify-content:center}
-.c13-rv-seat{display:flex;align-items:flex-end;gap:5px;padding:3px 4px;border-radius:10px;border:1px solid transparent;transition:opacity .2s}
-.c13-rv-who{width:66px;flex-shrink:0;text-align:center}
-.c13-rv-who .c13-window{margin:0 auto}
-.c13-rv-who .c13-window.c13-wide img{max-height:70px}
-.c13-rv-who b{display:block;font:600 10px var(--ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px;color:#d8c8e3}
-.c13-rv-who small{display:block;font:12px var(--led);color:#ffc35a;margin-top:1px}
-.c13-rv-on .c13-rv-who b{color:#ff8ad8}
-.c13-rv-rows{display:flex;flex-direction:column;gap:3px;position:relative;z-index:1}
-.c13-rv-row{display:flex;align-items:center;gap:5px}
-.c13-rv-cards{display:flex;width:80px;perspective:300px}
-.c13-rv-card{box-sizing:border-box;width:20px;aspect-ratio:70/98;border-radius:3px;margin-left:-5px;flex-shrink:0;background:linear-gradient(135deg,#3a1f47,#170d21 60%,#2a1838);border:1px solid #a33476;box-shadow:0 2px 5px #0006}
-.c13-rv-card:first-child{margin-left:0}
-.c13-rv-up .c13-rv-card{border:0;background:#faf8f3}
-.c13-rv-card img{display:block;width:100%;height:100%;border-radius:3px}
-.c13-rv-lab{width:54px;line-height:13px;white-space:nowrap}
-.c13-rv-lab b{display:block;font:500 10px var(--ui);color:#8d7a9c}
-.c13-rv-up .c13-rv-lab b{color:#e9ddeb}
-.c13-rv-mark{display:block;font:900 10px var(--ng);font-style:normal}
-.c13-rv-mark i{font:12px var(--led);font-style:normal;color:#ffc35a}
-.c13-rv-win{color:#ff8ad8;text-shadow:0 0 8px #ff2fae88}
-.c13-rv-lose,.c13-rv-lose i{color:#ff4d5e}
-.c13-rv-tie,.c13-rv-tie i{color:#a899ba}
-.c13-rv-pop{animation:c13-rv-pop .32s cubic-bezier(.2,.9,.3,1.4) both}
-/* Your own three rows sit side by side where the hand was, larger. */
-.c13-rv-mine .c13-rv-rows{flex-direction:row;gap:18px}
-.c13-rv-mine .c13-rv-row{flex-direction:column;gap:3px}
-.c13-rv-mine .c13-rv-cards{width:auto}
-.c13-rv-mine .c13-rv-card{width:34px;border-radius:4px;margin-left:-10px}
-.c13-rv-mine .c13-rv-card:first-child{margin-left:0}
-.c13-rv-mine .c13-rv-card img{border-radius:4px}
-.c13-rv-mine .c13-rv-lab{width:auto;display:flex;gap:6px;align-items:baseline;justify-content:center;min-height:14px}
-/* The row being flipped is the one bright thing. */
-.c13-rv-now .c13-rv-cards{filter:drop-shadow(0 0 6px #ff2fae)}
-.c13-rv-now .c13-rv-card{animation:c13-rv-flip .42s ease-in-out both,c13-rv-bg .42s step-end both;animation-delay:calc(var(--j)*35ms)}
-.c13-rv-now .c13-rv-card img{animation:c13-rv-face .42s step-end both;animation-delay:calc(var(--j)*35ms)}
-.c13-rv-mid{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
-#c13-rv-banner{position:relative;z-index:2;text-align:center}
-.c13-rv-step b{display:block;font:900 18px var(--ng);letter-spacing:6px;text-indent:6px;color:#9fc9d6}
-.c13-rv-step span{display:block;font-size:10px;color:#a899ba;margin-top:3px}
-.c13-rv-cmp{display:flex;align-items:baseline;gap:12px;animation:c13-rv-pop .32s ease-out both}
-.c13-rv-cmp b{color:#7fe9ff;text-shadow:0 0 12px #14c8ff88}
-.c13-rv-cmp i{font:22px var(--led);font-style:normal;color:#ffc35a}
-.c13-rv-cmp i.c13-negative{color:#ff4d5e}
-.c13-rv-shot{position:relative;padding:7px 56px 8px;background:linear-gradient(90deg,transparent,#0b0713f2 22%,#0b0713f2 78%,transparent);animation:c13-rv-bang .34s cubic-bezier(.2,.9,.3,1.3) both}
-.c13-rv-shot:before,.c13-rv-shot:after{content:'';position:absolute;left:0;right:0;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#ff8ad8 22%,#fff6fc 50%,#ff8ad8 78%,transparent);box-shadow:0 0 10px #ff2fae}
-.c13-rv-shot:before{top:0}.c13-rv-shot:after{bottom:0}
-.c13-rv-shot b{display:block;font:900 32px/1.15 var(--ng);letter-spacing:8px;text-indent:8px;color:#fff6fc;text-shadow:0 0 6px #ff8ad8,0 0 22px #ff2fae}
-.c13-rv-shot span{display:block;font:600 11px var(--ui);color:#e9ddeb;margin-top:2px;white-space:nowrap}
-.c13-rv-shot u{text-decoration:none;color:#ff8ad8}
-.c13-rv-shot i{font:15px var(--led);font-style:normal;color:#ffc35a;margin-left:4px}
-.c13-rv-hr{padding:9px 84px 10px}
-.c13-rv-hr b{font-size:46px;letter-spacing:12px;text-indent:12px;text-shadow:0 0 8px #ff8ad8,0 0 30px #ff2fae,0 0 60px #ff2fae88}
-.c13-rv-dim{opacity:.4}
-.c13-rv-shooter{border-color:#ff8ad8;background:#ff2fae14;box-shadow:0 0 14px #ff2fae55}
-.c13-rv-hit{border-color:#ff4d5e88;animation:c13-rv-hit .4s .28s both}
-#c13-rv-beam{position:absolute;height:3px;border-radius:3px;transform-origin:0 50%;background:linear-gradient(90deg,#ff2fae00,#ff8ad8 30%,#fff6fc);box-shadow:0 0 8px #ff2fae;z-index:1;pointer-events:none}
-#c13-rv-beam:after{content:'';position:absolute;right:-2px;top:-4px;border:5px solid transparent;border-left:9px solid #fff6fc;border-right:0;filter:drop-shadow(0 0 4px #ff2fae)}
-#c13-rv-beam.c13-rv-go{animation:c13-rv-beam .3s ease-out both}
-#c13-rv footer{display:flex;justify-content:space-between;gap:10px;font-size:10px;color:#ba9dcc;margin-top:5px;flex-shrink:0}
-@keyframes c13-rv-flip{0%{transform:rotateY(0)}50%{transform:rotateY(90deg) translateY(-3px)}100%{transform:rotateY(0)}}
-@keyframes c13-rv-bg{0%{background:linear-gradient(135deg,#3a1f47,#170d21 60%,#2a1838);box-shadow:inset 0 0 0 1px #a33476}50%,100%{background:#faf8f3;box-shadow:0 2px 5px #0006}}
-@keyframes c13-rv-face{0%{opacity:0}50%,100%{opacity:1}}
-@keyframes c13-rv-pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
-@keyframes c13-rv-bang{from{opacity:0;transform:scale(1.5)}to{opacity:1;transform:scale(1)}}
-@keyframes c13-rv-hit{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
-@keyframes c13-rv-beam{from{clip-path:inset(-10px 100% -10px 0)}to{clip-path:inset(-10px -10px -10px 0)}}
-
-/* 四家面對面（2026-11-20 使用者要求：像麻將的座位）：自己左下、下家在右、對家在上、上家在左。排牌與開牌同一套座位。 */
-#c13-clock{left:132px;top:4px}
+/* 四家面對面（2026-11-20）：排牌時遮罩下的座位、旁觀時的座位。 */
 #c13-players{position:absolute;inset:0;display:block;pointer-events:none;z-index:1}
 #c13-players .c13-player{position:absolute;min-width:0;gap:6px}
 #c13-players .c13-pos2{top:62px;left:0;right:0;margin:auto;width:max-content}
@@ -100,70 +28,6 @@
 #c13-players .c13-pos0{left:var(--edge);bottom:46px}
 #c13-players .c13-pos0 .c13-window{width:72px;height:46px;border-color:#ff8ad888;box-shadow:0 0 10px #ff2fae44}
 #c13-players .c13-pos0 .c13-window.c13-wide img{max-height:100px}
-#c13-editor{left:calc(var(--edge) + 88px);right:calc(var(--edge) + 88px)}
-#c13-game .c13-zone-card{width:32px;margin-left:-9px}
-/* 開牌：每家三墩擺在自己那一側，中間留給比牌與打槍 */
-#c13-rv{display:block}
-#c13-rv .c13-rv-seat{position:absolute}
-#c13-rv .c13-rv-pos2{top:0;left:0;right:0;margin:auto;width:max-content}
-#c13-rv .c13-rv-pos3{left:0;top:100px}
-#c13-rv .c13-rv-pos1{right:0;top:100px;flex-direction:row-reverse}
-#c13-rv .c13-rv-pos1 .c13-rv-row{flex-direction:row-reverse}
-#c13-rv .c13-rv-pos1 .c13-rv-lab{text-align:right}
-#c13-rv .c13-rv-mid{position:absolute;left:0;right:0;top:104px;bottom:92px}
-#c13-rv .c13-rv-mine{position:absolute;left:0;right:0;bottom:17px;display:flex;justify-content:center}
-#c13-rv .c13-rv-mine .c13-rv-seat{position:static}
-#c13-rv .c13-rv-me{position:absolute;left:0;bottom:4px}
-#c13-rv .c13-rv-me .c13-window{width:72px;height:46px;border-color:#ff8ad888;box-shadow:0 0 10px #ff2fae44}
-#c13-rv .c13-rv-me .c13-window.c13-wide img{max-height:100px}
-#c13-rv footer{position:absolute;left:0;right:0;bottom:0;margin:0}
-.c13-rv-shot{padding:7px 30px 8px}
-.c13-rv-hr{padding:8px 20px 9px}
-.c13-rv-hr b{font-size:33px;letter-spacing:7px;text-indent:7px}
-#c13-hand{margin-left:64px}   /* the fan clears my own window at the bottom left */
-.c13-slots{height:48px}
-#c13-status{line-height:16px}
-/* 手機看得清楚（2026-11-21 使用者回饋「牌太小」後整頁重排）
-   排牌：十三張直接排成三墩（沒有另外的手牌區），大牌面、不重疊；右邊列出手上有的牌型；左右兩家立繪放大。
-   開牌：一次只放大正在比的那一墩，其他墩縮成一行。 */
-#c13-board{position:absolute;top:60px;bottom:56px;left:var(--edge);right:var(--edge);display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:4}
-#c13-hand{position:static;height:auto;margin:0;display:flex;flex-direction:column;gap:5px;isolation:auto}
-#c13-hand:empty:before{content:none}
-.c13-row{display:flex;align-items:stretch;justify-content:center;gap:8px}
-.c13-rl{position:relative;width:var(--c13-lw);flex-shrink:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;text-align:right}
-.c13-rl b{font:900 15px var(--ng);letter-spacing:2px;margin-right:-2px}
-.c13-rl span{font-size:11px;color:#7fe9ff;margin-top:1px}
-.c13-rl em{font:700 11px var(--ng);font-style:normal;color:#ff4d5e;border:1px solid #ff4d5e;border-radius:7px;padding:1px 7px;margin-top:3px;background:#2a0b12;box-shadow:0 0 10px #ff4d5e66}
-.c13-foul .c13-rl b,.c13-foul .c13-rl span{color:#ff4d5e}
-.c13-rc{display:flex;gap:5px}
-#c13-game .c13-card{position:relative;left:auto;bottom:auto;width:var(--c13-cw);transform:none;transition:transform .12s;box-shadow:0 3px 8px #0007;border-radius:6px;touch-action:none;flex-shrink:0;cursor:pointer}
-#c13-game .c13-card:disabled{opacity:1;cursor:default}
-.c13-card img{border-radius:6px}
-#c13-game .c13-card.c13-selected{transform:translateY(-8px);box-shadow:0 0 0 2px #ff8ad8,0 0 14px #ff2fae88;z-index:2}
-#c13-game .c13-card.c13-peek{transform:translateY(-6px);box-shadow:0 0 0 2px #7fe9ff,0 0 12px #14c8ff88;z-index:2}
-#c13-game .c13-card.c13-moved{animation:c13-moved .22s ease-out}
-#c13-game .c13-card.c13-drag{transition:none;z-index:5;pointer-events:none;box-shadow:0 10px 22px #000a,0 0 0 2px #ff8ad8}
-@keyframes c13-moved{from{transform:scale(.86);opacity:.5}to{transform:none;opacity:1}}
-#c13-game #c13-swap{position:absolute;left:0;top:-16px;width:26px;height:26px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;color:#7fe9ff;border-color:#7fe9ff55;background:#0d1a26;z-index:3}
-#c13-types{display:flex;flex-direction:column;gap:3px;width:var(--c13-tw);flex-shrink:0}
-#c13-game #c13-types button{position:relative;display:flex;align-items:center;justify-content:flex-start;gap:3px;font:700 12px var(--ng);padding:0 6px 1px 4px;min-height:0;height:24px;border-color:#7fe9ff66;color:#effcff;background:#0d1a26;white-space:nowrap;touch-action:manipulation;text-indent:0;letter-spacing:0}
-#c13-types button b{font:inherit}
-#c13-types button i{font:11px var(--led);font-style:normal;color:#ffc35a;margin-left:auto}
-#c13-game #c13-types button.c13-no{border-color:#ffffff14;background:#0a0812aa;color:#ffffff40;box-shadow:none;pointer-events:none}
-#c13-game #c13-types button.c13-no.c13-has{color:#ffffff8c;border-color:#ffffff30}
-.c13-mks{display:flex;gap:2px;min-width:16px}
-.c13-mk{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;font:900 10px var(--ng);text-decoration:none;color:#fff6fc;background:#ff2fae;box-shadow:0 0 6px #ff2fae99}
-.c13-mk.c13-mkbad{background:#ff4d5e;box-shadow:0 0 6px #ff4d5e}
-#c13-game #c13-types button.c13-on{border-color:#7fe9ff;background:#12303f;box-shadow:0 0 10px #14c8ff55}
-#c13-dock{position:absolute;bottom:9px;left:var(--edge);right:var(--edge);display:flex;align-items:center;gap:10px;z-index:4}
-.c13-dock-l,.c13-dock-r{display:flex;gap:8px;align-items:center}
-#c13-status{flex:1;text-align:center;font-size:10px;color:#d4c1df;line-height:16px}
-#c13-clock{position:static;min-width:0;padding:0;border:0;background:none;font:24px var(--led);color:#7fe9ff;display:inline-block}
-#c13-clock:after{content:'秒';font:10px var(--ui);color:#a899ba;margin-left:3px}
-#c13-clock.c13-hot{color:#ff4d5e}
-#c13-game #c13-submit{font-size:14px;padding:9px 16px}
-#c13-game #c13-submit:disabled{opacity:1;color:#8d7a9c;border-color:#9a7da94d;background:#160e20;box-shadow:none}
-#c13-balance{position:absolute;left:var(--edge);bottom:8px;font-size:10px;color:#ba9dcc;z-index:2}
 #c13-players .c13-pos0{bottom:26px}
 #c13-players .c13-pos0 .c13-window.c13-wide img{max-height:88px}
 #c13-players .c13-pos2{top:26px;left:50%;right:auto;margin:0 0 0 -32px}
@@ -180,65 +44,27 @@
 .c13-readied .c13-player-info span{animation:c13-okflash .8s ease-out}
 @keyframes c13-readied{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}
 @keyframes c13-okflash{0%{color:#fff;text-shadow:0 0 10px #14c8ff}100%{color:#7fe9ff;text-shadow:none}}
-/* 開牌 */
-.c13-rv-seat{align-items:flex-start}
-.c13-rv-rows{gap:2px}
-.c13-rv-row{flex-direction:column;align-items:flex-start;gap:2px}
-.c13-rv-row .c13-rv-cards{display:none;width:auto}
-.c13-rv-cur{order:-1}
-.c13-rv-cur .c13-rv-cards{display:flex}
-.c13-rv-card{width:44px;margin-left:-9px;border-radius:5px}
-.c13-rv-card img{border-radius:5px}
-.c13-rv-lab{width:auto;display:flex;gap:6px;align-items:baseline;line-height:14px}
-.c13-rv-lab b{font-size:10px;color:#8d7a9c}
-.c13-rv-cur .c13-rv-lab b{font-size:11px}
-.c13-rv-mark{display:inline}
-.c13-rv-foul{display:block;font:700 10px var(--ng);font-style:normal;color:#ff4d5e}
-#c13-rv footer .c13-rv-foul{display:inline}
-#c13-rv .c13-rv-pos1 .c13-rv-row{flex-direction:column;align-items:flex-end}
-#c13-rv .c13-rv-pos3,#c13-rv .c13-rv-pos1{top:87px}
-#c13-rv .c13-rv-pos3 .c13-rv-rows,#c13-rv .c13-rv-pos1 .c13-rv-rows{display:grid;grid-template-columns:auto auto;column-gap:10px;row-gap:1px;justify-content:start}
-#c13-rv .c13-rv-pos1 .c13-rv-rows{justify-content:end}
-#c13-rv .c13-rv-pos3 .c13-rv-cur,#c13-rv .c13-rv-pos1 .c13-rv-cur{grid-column:1 / -1}
-#c13-rv .c13-rv-pos3 .c13-rv-card,#c13-rv .c13-rv-pos1 .c13-rv-card{margin-left:-14px}
-#c13-rv .c13-rv-pos3 .c13-rv-card:first-child,#c13-rv .c13-rv-pos1 .c13-rv-card:first-child{margin-left:0}
-.c13-rv-seat{padding:2px 4px}
-#c13-rv .c13-rv-pos2 .c13-rv-rows{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto 1fr;column-gap:10px}
-#c13-rv .c13-rv-pos2 .c13-rv-cur{grid-row:1 / span 3;grid-column:1}
-#c13-rv .c13-rv-mid{top:86px;bottom:122px}
-.c13-rv-step b{letter-spacing:4px;text-indent:4px}
-.c13-rv-cmp{gap:8px}
-.c13-rv-mine .c13-rv-rows{flex-direction:row;align-items:flex-end;gap:16px}
-.c13-rv-mine .c13-rv-row{align-items:center}
-.c13-rv-mine .c13-rv-cur{order:0}
-.c13-rv-mine .c13-rv-row .c13-rv-cards{display:flex}
-.c13-rv-mine .c13-rv-card{width:30px;margin-left:-8px}
-.c13-rv-mine .c13-rv-cur .c13-rv-card{width:56px;margin-left:-12px}
-#c13-rv .c13-rv-mine{bottom:16px}
-.c13-rv-mine .c13-rv-row{gap:2px}
-.c13-rv-mine .c13-rv-lab{min-height:14px}
-.c13-result-cards img{width:26px;margin-left:-7px}
-/* 開牌第二輪（2026-11-21 使用者同意的六點）：左右立繪維持排牌時的大小、打槍用立繪演、輸贏用顏色框、本局累計、點一下跳下一段。 */
-#c13-rv .c13-rv-pos1 .c13-rv-who,#c13-rv .c13-rv-pos3 .c13-rv-who{width:var(--c13-ww)}
-#c13-rv .c13-rv-pos1 .c13-rv-who .c13-window,#c13-rv .c13-rv-pos3 .c13-rv-who .c13-window{width:var(--c13-ww);height:calc(var(--c13-ww)*1.1);border-radius:14px}
-#c13-rv .c13-rv-pos1 .c13-rv-who .c13-window.c13-wide img,#c13-rv .c13-rv-pos3 .c13-rv-who .c13-window.c13-wide img{max-height:calc(var(--c13-ww)*1.5)}
-#c13-rv .c13-rv-pos1 .c13-rv-who .c13-window img,#c13-rv .c13-rv-pos3 .c13-rv-who .c13-window img{max-height:calc(var(--c13-ww)*1.35)}
-.c13-rv-who b{display:inline;font-size:11px}
-.c13-rv-who small{display:inline;margin-left:5px}
-#c13-rv .c13-rv-pos3,#c13-rv .c13-rv-pos1{top:80px}
-#c13-rv .c13-rv-pos3 .c13-rv-rows,#c13-rv .c13-rv-pos1 .c13-rv-rows{margin-top:8px}
-.c13-rv-wait .c13-rv-lab{display:none}
-.c13-rv-seat:not(.c13-rv-pos0) .c13-rv-wait:not(.c13-rv-cur){display:none}
-.c13-rv-mine .c13-rv-seat .c13-rv-wait:not(.c13-rv-cur){display:flex}
-.c13-rv-w .c13-rv-cards,.c13-rv-l .c13-rv-cards,.c13-rv-t .c13-rv-cards{border-radius:7px;outline:2px solid #a899ba;outline-offset:2px}
-.c13-rv-w .c13-rv-cards{outline-color:#ff8ad8;box-shadow:0 0 14px 2px #ff2fae88}
-.c13-rv-l .c13-rv-cards{outline-color:#ff4d5e}
-.c13-rv-mark i{font-size:13px}
-.c13-rv-win i{color:#ffc35a}
-.c13-rv-row .c13-rv-lab{margin-top:2px}
-.c13-rv-sum{position:absolute;right:0;bottom:22px;font:700 11px var(--ng);color:#d8c8e3;letter-spacing:2px;text-align:right}
-.c13-rv-sum i{display:block;font:26px var(--led);font-style:normal;color:#ffc35a;letter-spacing:0}
-.c13-rv-sum i.c13-negative{color:#ff4d5e}
+
+/* Shot / home-run / big-hand banners and reveal effects (kept from the earlier rounds; only positions changed in m0). */
+.c13-rv-shot{position:relative;padding:7px 56px 8px;background:linear-gradient(90deg,transparent,#0b0713f2 22%,#0b0713f2 78%,transparent);animation:c13-rv-bang .34s cubic-bezier(.2,.9,.3,1.3) both}
+.c13-rv-shot:before,.c13-rv-shot:after{content:'';position:absolute;left:0;right:0;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#ff8ad8 22%,#fff6fc 50%,#ff8ad8 78%,transparent);box-shadow:0 0 10px #ff2fae}
+.c13-rv-shot:before{top:0}.c13-rv-shot:after{bottom:0}
+.c13-rv-shot b{display:block;font:900 32px/1.15 var(--ng);letter-spacing:8px;text-indent:8px;color:#fff6fc;text-shadow:0 0 6px #ff8ad8,0 0 22px #ff2fae}
+.c13-rv-shot span{display:block;font:600 11px var(--ui);color:#e9ddeb;margin-top:2px;white-space:nowrap}
+.c13-rv-shot u{text-decoration:none;color:#ff8ad8}
+.c13-rv-shot i{font:15px var(--led);font-style:normal;color:#ffc35a;margin-left:4px}
+.c13-rv-hr{padding:9px 84px 10px}
+.c13-rv-hr b{font-size:46px;letter-spacing:12px;text-indent:12px;text-shadow:0 0 8px #ff8ad8,0 0 30px #ff2fae,0 0 60px #ff2fae88}
+@keyframes c13-rv-flip{0%{transform:rotateY(0)}50%{transform:rotateY(90deg) translateY(-3px)}100%{transform:rotateY(0)}}
+@keyframes c13-rv-bg{0%{background:linear-gradient(135deg,#3a1f47,#170d21 60%,#2a1838);box-shadow:inset 0 0 0 1px #a33476}50%,100%{background:#faf8f3;box-shadow:0 2px 5px #0006}}
+@keyframes c13-rv-face{0%{opacity:0}50%,100%{opacity:1}}
+@keyframes c13-rv-pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+@keyframes c13-rv-bang{from{opacity:0;transform:scale(1.5)}to{opacity:1;transform:scale(1)}}
+@keyframes c13-rv-hit{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+@keyframes c13-rv-beam{from{clip-path:inset(-10px 100% -10px 0)}to{clip-path:inset(-10px -10px -10px 0)}}
+.c13-rv-shot{padding:7px 30px 8px}
+.c13-rv-hr{padding:8px 20px 9px}
+.c13-rv-hr b{font-size:33px;letter-spacing:7px;text-indent:7px}
 .c13-rv-shot{z-index:4}
 .c13-rv-art{position:absolute;bottom:-10px;height:132px;width:auto;pointer-events:none;filter:drop-shadow(0 6px 10px #000a)}
 .c13-rv-a{right:100%;margin-right:-30px;animation:c13-rv-ina .32s ease-out both}
@@ -246,45 +72,13 @@
 .c13-rv-hr .c13-rv-a{height:150px;margin-right:-22px}
 @keyframes c13-rv-ina{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:none}}
 @keyframes c13-rv-inb{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
-.c13-rv-mine .c13-rv-cur .c13-rv-card:first-child{margin-left:0}
-#c13-rv .c13-rv-pos3,#c13-rv .c13-rv-pos1{top:74px}
-#c13-rv .c13-rv-pos2 .c13-rv-cur{display:contents}
-#c13-rv .c13-rv-pos2 .c13-rv-cur .c13-rv-cards{grid-column:1;grid-row:1 / span 3}
-#c13-rv .c13-rv-pos2 .c13-rv-lab{white-space:nowrap;margin-top:0}
-#c13-rv .c13-rv-pos2 .c13-rv-cur .c13-rv-lab{grid-column:2;order:-1}
-#c13-rv .c13-rv-pos2 .c13-rv-row:not(.c13-rv-cur){grid-column:2}
-#c13-rv .c13-rv-pos1 .c13-rv-who .c13-window,#c13-rv .c13-rv-pos3 .c13-rv-who .c13-window{height:var(--c13-ww)}
-#c13-rv .c13-rv-me .c13-window.c13-wide img{max-height:88px}
 .c13-rv-art{height:112px}
 .c13-rv-b{height:92px}
 .c13-rv-hr .c13-rv-a{height:128px}
-/* 開牌第三輪（2026-11-21）：三墩標籤固定頭中尾、只有最大的那手發光、被打的人換落寞圖 */
-#c13-rv .c13-rv-seat:not(.c13-rv-pos0) .c13-rv-rows{display:grid;grid-template-columns:auto auto;column-gap:10px;row-gap:1px;justify-content:start;justify-items:start}
-#c13-rv .c13-rv-seat:not(.c13-rv-pos0) .c13-rv-row{display:contents}
-#c13-rv .c13-rv-seat:not(.c13-rv-pos0) .c13-rv-cards{grid-column:1 / -1;grid-row:1;margin-bottom:4px}
-#c13-rv .c13-rv-seat:not(.c13-rv-pos0) .c13-rv-lab{grid-column:1;order:0;margin-top:0;white-space:nowrap;text-shadow:0 1px 3px #0b0713,0 0 6px #0b0713}
-#c13-rv .c13-rv-seat:not(.c13-rv-pos0) .c13-rv-row:nth-child(1) .c13-rv-lab{grid-row:2}
-#c13-rv .c13-rv-seat:not(.c13-rv-pos0) .c13-rv-row:nth-child(2) .c13-rv-lab{grid-row:2;grid-column:2}
-#c13-rv .c13-rv-seat:not(.c13-rv-pos0) .c13-rv-row:nth-child(3) .c13-rv-lab{grid-row:3}
-#c13-rv .c13-rv-pos1 .c13-rv-rows{justify-content:end;justify-items:end}
-#c13-rv .c13-rv-pos2 .c13-rv-rows{grid-template-columns:auto auto;grid-template-rows:auto auto auto;align-content:center}
-#c13-rv .c13-rv-seat.c13-rv-pos2 .c13-rv-cards{grid-column:1;grid-row:1 / span 3;margin-bottom:0}
-#c13-rv .c13-rv-seat.c13-rv-pos2 .c13-rv-row:nth-child(1) .c13-rv-lab{grid-row:1;grid-column:2}
-#c13-rv .c13-rv-seat.c13-rv-pos2 .c13-rv-row:nth-child(2) .c13-rv-lab{grid-row:2;grid-column:2}
-#c13-rv .c13-rv-seat.c13-rv-pos2 .c13-rv-row:nth-child(3) .c13-rv-lab{grid-row:3;grid-column:2}
-#c13-rv .c13-rv-rows{z-index:3}
-.c13-rv-cur .c13-rv-lab b{color:#fff6fc}
-.c13-rv-hit{border-color:transparent}
 .c13-rv-art{height:164px;bottom:-34px}
 .c13-rv-hr .c13-rv-a{height:172px;margin-right:-14px}
 .c13-rv-shot{margin-left:36px}
 .c13-rv-down .c13-window img{max-height:none!important;height:150%}
-#c13-results:not(.c13-match-over) .c13-result-person{display:grid;grid-template-columns:30px minmax(0,1fr);gap:0 6px;align-content:center}
-#c13-results:not(.c13-match-over) .c13-result-person .c13-window{grid-row:1 / span 2}
-#c13-results:not(.c13-match-over) .c13-result-person>small{grid-column:2;width:auto;margin-top:1px}
-#c13-rv .c13-rv-seat:not(.c13-rv-pos0) .c13-rv-rows{transition:opacity .15s}
-#c13-rv.c13-rv-fx .c13-rv-seat:not(.c13-rv-pos0) .c13-rv-rows{opacity:0}
-#c13-rv .c13-rv-shooter,#c13-rv .c13-rv-hit{border-color:transparent;background:none;box-shadow:none}
 /* Gun warning (2026-11-21, prototype proto/c13rv): head-to-head lights, sight on seats I can shoot, red frame when I can be shot,
    spotlight + slow flip on the deciding back rows. Labels and frames only; portraits are never dimmed. */
 .c13-rv-wb{position:relative;display:block}
@@ -310,12 +104,8 @@
 .c13-rv-step{animation:c13-rv-bang .3s cubic-bezier(.2,1.3,.4,1) both}
 .c13-rv-shot-me:before,.c13-rv-shot-me:after{background:linear-gradient(90deg,transparent,#ff4d5e 22%,#fff 50%,#ff4d5e 78%,transparent);box-shadow:0 0 10px #ff4d5e}
 .c13-rv-shot-me b{color:#ffe3e6;text-shadow:0 0 6px #ff4d5e,0 0 22px #ff4d5e}
-/* top seat: the lights stand left of the window (under the name they run into the side seats' big row) */
-#c13-rv .c13-rv-pos2 .c13-rv-who{position:relative}
-#c13-rv .c13-rv-pos2 .c13-rv-h2h{position:absolute;right:calc(100% + 5px);top:6px;flex-direction:column;margin:0}
 
-/* 理牌遮罩（2026-11-21 使用者：深色遮罩壓上去，整個畫面都拿來理牌）
-   開局三墩全空；左＝三墩空格、中＝手牌（三行疊放只露左上大字）、右＝牌型梯子。另外三家在上方小標籤。 */
+/* 理牌遮罩（2026-11-21） */
 #c13-mask{position:absolute;inset:0;z-index:3;background:#0c0716b8;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 .c13-arr .c13-head{z-index:4}
 #c13-chips{position:absolute;top:12px;left:50%;translate:-50% 0;display:flex;gap:6px;z-index:4;white-space:nowrap}
@@ -324,33 +114,12 @@
 .c13-chip i{font-style:normal;font-size:10px;color:#a899ba}
 .c13-chip.c13-ok{border-color:#7fe9ff55}.c13-chip.c13-ok i{color:#7fe9ff}
 .c13-chip.c13-readied{animation:c13-readied .5s ease-out}.c13-chip.c13-readied i{animation:c13-okflash .8s ease-out}
-.c13-rl[data-c13-row]{cursor:pointer;border-radius:8px;padding-right:6px;margin-right:-6px}
-.c13-cur .c13-rl{background:linear-gradient(90deg,transparent,#ff2fae26);box-shadow:inset -3px 0 0 #ff2fae}
-.c13-cur .c13-rl b{color:#ff8ad8;text-shadow:0 0 10px #ff2fae}
-.c13-slot{width:var(--c13-cw);aspect-ratio:70/98;flex-shrink:0;border:1.5px dashed #ffffff3a;border-radius:6px;background:#0b071240;box-sizing:border-box}
-.c13-cur .c13-slot{border-color:#ff8ad8aa;background:#ff2fae14}
-.c13-slot.c13-next{box-shadow:0 0 0 1px #ff8ad8,0 0 12px #ff2fae66}
-#c13-pool{position:relative;width:var(--c13-pw);flex-shrink:0;display:flex;flex-direction:column;gap:5px;align-self:center}
-.c13-pl{position:relative;height:calc(var(--c13-cw)*1.4)}
-#c13-game #c13-pool .c13-card{position:absolute;top:0;touch-action:manipulation}
-#c13-game #c13-pool .c13-card:active:not(:disabled){transform:translateY(-6px)}
-#c13-game #c13-pool .c13-card.c13-peek{transform:translateY(-6px)}
-.c13-arr .c13-row{justify-content:flex-start}
-/* One seat at a time (2026-11-21): the seat's place and name above, her hand type large below. */
-.c13-rv-step.c13-rv-say span{margin:0 0 2px;font-size:11px;color:#c9bfd8}
-.c13-rv-step.c13-rv-say b{font-size:24px;color:#fff;text-shadow:0 0 6px #7fe9ff,0 0 16px #14c8ff}
-/* Compare beat stacks the points under the title so it fits between two five-card rows. */
-.c13-rv-cmp{flex-direction:column;align-items:center;gap:2px}
-/* Calm reveal (2026-11-22): no money during the reveal; the hand type is the star. */
-#c13-rv .c13-rv-lab b{display:flex;align-items:baseline;gap:5px;color:#e9ddeb}
-#c13-rv .c13-rv-lab b small{font:500 10px var(--ui);color:#8d7a9c;letter-spacing:1px}
-#c13-rv .c13-rv-type{font:900 13px var(--ng);color:#fff6fc;text-shadow:0 0 6px #ffffff40;letter-spacing:.5px}
-#c13-rv .c13-rv-cur .c13-rv-type{font-size:15px}
-#c13-rv .c13-rv-type.c13-rv-bigt{color:#ff8ad8;text-shadow:0 0 8px #ff2fae,0 0 2px #fff6fc}
-#c13-rv .c13-rv-pos1 .c13-rv-lab b{justify-content:flex-end}
-#c13-rv .c13-rv-seat:not(.c13-rv-pos0) .c13-rv-type{font-size:12px}
-#c13-rv .c13-rv-seat:not(.c13-rv-pos0) .c13-rv-cur .c13-rv-type{font-size:14px}
-#c13-rv .c13-rv-lab{line-height:15px}
+
+/* Result table */
+.c13-result-cards img{width:26px;margin-left:-7px}
+#c13-results:not(.c13-match-over) .c13-result-person{display:grid;grid-template-columns:30px minmax(0,1fr);gap:0 6px;align-content:center}
+#c13-results:not(.c13-match-over) .c13-result-person .c13-window{grid-row:1 / span 2}
+#c13-results:not(.c13-match-over) .c13-result-person>small{grid-column:2;width:auto;margin-top:1px}
 /* Result table: win/lose tag in front of the hand type (user 2026-11-22: 勝 green, 負 red; neon-tube look, not flat stickers). */
 .c13-wl{--c:#4dffa6;--g:#00e676;--d:#06251a;display:inline-block;font:900 10px/9px var(--ng);font-style:normal;padding:0 3px;margin-right:5px;border-radius:4px;vertical-align:0;
  color:#effff6;background:linear-gradient(180deg,#ffffff1f,#ffffff00 55%),var(--d);border:1px solid var(--c);
@@ -370,57 +139,212 @@
 .c13-bigt{color:#ff8ad8;font-weight:700;text-shadow:0 0 6px #ff2fae}
 .c13-hbal{font-size:10px;color:#ad94bd;margin-right:4px;white-space:nowrap}
 .c13-hbal i{font:13px var(--led);font-style:normal;color:#ffc35a;margin-left:3px}
-/* 走查修正（2026-12-05，docs/c13-walkfix.md）：離下緣 ≥20px、可點元件 ≥44px、手牌每張露出 ≥36px、秒數琥珀「60秒」、我的窗口有名字。 */
-#c13-game .c13-tools button,#c13-game #c13-dock button,#c13-game .c13-result-head button{min-height:44px;min-width:44px}
-#c13-game #c13-submit{padding:0 16px}
-#c13-dock{bottom:20px}
-#c13-board{bottom:72px;gap:10px}
-.c13-rc{gap:4px}
-#c13-types{align-self:stretch;justify-content:center}
-#c13-game #c13-types button{height:auto;flex:1 1 0;max-height:32px;min-height:24px}
-#c13-game #c13-types button:disabled{opacity:1}
-#c13-game #c13-swap{width:30px;height:30px;top:-18px}
-#c13-game #c13-swap:before{content:'';position:absolute;inset:-7px;border-radius:50%}
-#c13-clock{font:16px var(--led);color:#ffc35a;border:1px solid #ffc35a55;border-radius:8px;padding:5px 8px 4px;background:#100c1dcc;white-space:nowrap}
-#c13-clock:after{content:none}
-#c13-clock.c13-hot{color:#ff4d5e;border-color:#ff4d5e88}
-#c13-balance{bottom:20px}
-#c13-players .c13-pos0 .c13-player-info b{font-size:11px}
 #c13-results{inset:64px var(--edge) 20px}
-#c13-rv{inset:68px var(--edge) 20px}
-#c13-rv footer{left:auto}
-#c13-rv .c13-rv-me{bottom:0}
-/* My name sits on the window's own bottom edge (a name plate, so the window stays low and clear of the left seat's lights). */
-#c13-rv .c13-rv-me>b{position:absolute;left:2px;right:2px;bottom:3px;z-index:2;text-align:center;font:600 11px/13px var(--ui);color:#fff6fc;text-shadow:0 1px 2px #0b0713,0 0 6px #0b0713;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
-#c13-rv .c13-rv-me>.c13-rv-foul{position:absolute;left:calc(100% + 6px);bottom:2px;white-space:nowrap;line-height:12px}
 #c13-game #c13-results .c13-result-person{min-height:44px}
 #c13-results.c13-match-over .c13-result-person{align-content:center}
-/* My window sits 8px higher than before (20px floor); the left seat's lights stay on top of my portrait's head. */
-#c13-rv .c13-rv-h2h{position:relative;z-index:4}
-/* #c13-rv now ends 20px up (was 8): my three rows keep their old height on screen (24px from the bottom), clear of the side seats' row labels. */
-#c13-rv .c13-rv-mine{bottom:4px}
-/* 走查第二輪（2026-12-05，docs/walkfix-uireview.md） */
-/* Five games alike: 託管／設定 48×44, the sign unlit (pink is for whose turn), result buttons 44 high and 16 apart. */
+.c13-result-head>div:last-child{gap:16px}
+.c13-wl{line-height:11px;padding:0 4px;letter-spacing:.5px;text-shadow:0 0 2px var(--g)}
+
+/* Five games alike (2026-12-05 walkthrough): 託管／設定 48×44, unlit sign, buttons ≥44. */
+#c13-game .c13-tools button,#c13-game #c13-dock button,#c13-game .c13-result-head button{min-height:44px;min-width:44px}
 #c13-game .c13-tools button{height:44px;min-width:48px;padding:0 12px}
 .c13-head b{font:900 18px/1 var(--ng);letter-spacing:4px;color:#9c88a8;text-shadow:0 0 4px #ff2fae33}
 .c13-head small{margin-top:5px}
-.c13-result-head>div:last-child{gap:16px}
+
+/* Ladder rungs (2026-11-21) and their tap areas */
+#c13-game #c13-types button{position:relative;display:flex;align-items:center;justify-content:flex-start;gap:3px;font:700 12px var(--ng);padding:0 6px 1px 4px;min-height:0;height:24px;border-color:#7fe9ff66;color:#effcff;background:#0d1a26;white-space:nowrap;touch-action:manipulation;text-indent:0;letter-spacing:0}
+#c13-types button b{font:inherit}
+#c13-types button i{font:11px var(--led);font-style:normal;color:#ffc35a;margin-left:auto}
+#c13-game #c13-types button.c13-no{border-color:#ffffff14;background:#0a0812aa;color:#ffffff40;box-shadow:none;pointer-events:none}
+#c13-game #c13-types button.c13-no.c13-has{color:#ffffff8c;border-color:#ffffff30}
+.c13-mks{display:flex;gap:2px;min-width:16px}
+.c13-mk{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;font:900 10px var(--ng);text-decoration:none;color:#fff6fc;background:#ff2fae;box-shadow:0 0 6px #ff2fae99}
+.c13-mk.c13-mkbad{background:#ff4d5e;box-shadow:0 0 6px #ff4d5e}
+#c13-game #c13-types button.c13-on{border-color:#7fe9ff;background:#12303f;box-shadow:0 0 10px #14c8ff55}
 /* Ladder: a lit rung's tap area reaches toward its neighbours (dark rungs take no taps); two lit neighbours split the 3px gap. */
 #c13-types button[data-c13-type]::before{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}
 #c13-types button.c13-nu::before{top:-1.5px}
 #c13-types button.c13-nd::before{bottom:-1.5px}
 #c13-types button.c13-top::before{top:-4px}
-/* ⇅ sits in the label column's empty left strip; the current row's pink highlight starts right of it, so the button never lies on a label. */
-.c13-cur .c13-rl{background:none;box-shadow:none}
-.c13-cur .c13-rl::after{content:'';position:absolute;inset:0 0 0 34px;border-radius:8px;background:linear-gradient(90deg,transparent,#ff2fae26);box-shadow:inset -3px 0 0 #ff2fae;pointer-events:none;z-index:-1}
-.c13-rl{isolation:isolate}
-/* Head-to-head lights say whose result they are: 你對她 in front of the three lights. */
-.c13-rv-h2h{align-items:center}
-.c13-rv-h2h .c13-rv-hk{font:500 10px/1 var(--ui);color:#a899ba;margin-right:2px;white-space:nowrap}
-#c13-rv .c13-rv-pos2 .c13-rv-h2h .c13-rv-hk{position:absolute;right:calc(100% + 4px);top:3px;margin:0}
-/* 小心被打槍 lives inside my window, just above my name, so it never covers my face. */
+
+/* ── 64px 版面（2026-12-05，定稿 proto/m0c13：理牌做法 A、開牌四家當前那墩 64px）──
+   Positions come from game.mjs (arrGeo / rvGeo, logical px); this file only says how things look. */
+#c13-game #c13-board,#c13-game #c13-hand,#c13-game #c13-pool,#c13-game #c13-dock{position:absolute;inset:0;width:auto;height:auto;margin:0;padding:0;display:block;pointer-events:none;isolation:auto}
+#c13-game #c13-board,#c13-game #c13-dock{z-index:4}
+#c13-game #c13-hand:empty:before{content:none}
+/* Rows: label column 46 wide (tap area 46×54), the current row's label pink with a bar on its right edge. */
+.c13-row{position:absolute;pointer-events:auto}
+.c13-rl{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;padding-right:6px;border-radius:8px;text-align:right}
+.c13-rl[data-c13-row]{cursor:pointer}
+.c13-rl b{font:900 15px/18px var(--ng);letter-spacing:1px;color:#e9ddeb}
+.c13-rl span{font-size:10px;line-height:13px;color:#7fe9ff;white-space:nowrap;margin-top:2px}
+.c13-rl em{font:700 10px/13px var(--ng);font-style:normal;color:#ff4d5e;border:1px solid #ff4d5e;border-radius:6px;padding:0 4px;margin-top:2px;background:#2a0b12;box-shadow:0 0 8px #ff4d5e66;white-space:nowrap}
+.c13-foul .c13-rl b,.c13-foul .c13-rl span{color:#ff4d5e}
+.c13-cur .c13-rl{background:linear-gradient(90deg,transparent,#ff2fae26);box-shadow:inset -3px 0 0 #ff2fae}
+.c13-cur .c13-rl b{color:#ff8ad8;text-shadow:0 0 10px #ff2fae}
+/* Cards: one size. A lifted card rises 10px with a pink ring and keeps its place in the stack (its neighbour stays tappable). */
+#c13-game .c13-card{position:absolute;top:0;bottom:auto;width:var(--c13-cw,64px);height:calc(var(--c13-cw,64px)*1.4);padding:0;border:0;min-height:0;border-radius:5px;background:none;transform:none;transition:transform .12s;box-shadow:-2px 2px 5px #0009;touch-action:none;cursor:pointer}
+#c13-game .c13-card img{display:block;width:100%;height:100%;border-radius:5px;pointer-events:none}
+#c13-game .c13-card:disabled{opacity:1;cursor:default}
+#c13-game .c13-card.c13-selected{transform:translateY(-10px);box-shadow:0 0 0 2px #ff8ad8,0 0 14px #ff2fae,-2px 2px 5px #0009}
+#c13-game .c13-card.c13-peek{transform:translateY(-6px);box-shadow:0 0 0 2px #7fe9ff,0 0 12px #14c8ff88}
+#c13-game .c13-card.c13-moved{animation:c13-moved .22s ease-out}
+#c13-game .c13-card.c13-drag{transition:none;z-index:5;pointer-events:none;box-shadow:0 10px 22px #000a,0 0 0 2px #ff8ad8}
+@keyframes c13-moved{from{transform:scale(.86);opacity:.5}to{transform:none;opacity:1}}
+.c13-slot{position:absolute;top:0;height:calc(var(--c13-cw,64px)*1.4);box-sizing:border-box;border:1.5px dashed #ffffff3a;border-radius:6px;background:#0b071240}
+.c13-cur .c13-slot{border-color:#ff8ad8aa;background:#ff2fae14}
+.c13-slot.c13-next{box-shadow:0 0 0 1px #ff8ad8,0 0 12px #ff2fae66}
+#c13-game #c13-swap{position:absolute;pointer-events:auto;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;color:#7fe9ff;border:1px solid #7fe9ff88;background:#0e1a24;z-index:3}
+#c13-game #c13-swap:before{content:'';position:absolute;inset:-7px;border-radius:50%}
+/* The hand */
+.c13-pl{position:absolute;pointer-events:auto}
+#c13-game #c13-pool .c13-card{touch-action:manipulation}
+#c13-game #c13-pool .c13-card:active:not(:disabled){transform:translateY(-6px)}
+.c13-empty{position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:12px;color:#8b86a0;letter-spacing:1px;border:1px dashed #ffffff1c;border-radius:8px}
+#c13-status{position:absolute;left:var(--c13-px);top:var(--c13-sy);width:var(--c13-pw);flex:none;font-size:11px;line-height:16px;letter-spacing:1px;color:#c9a9cc;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+/* Ladder: 96 wide, nine rungs 26 high; the row marks sit at the left, ×n at the right. */
+#c13-game #c13-types{position:absolute;left:var(--c13-lx);top:var(--c13-ly);width:var(--c13-ladw);display:flex;flex-direction:column;gap:3px;pointer-events:auto}
+#c13-game #c13-types button{height:var(--c13-rung);max-height:none;min-height:0;flex:none;justify-content:center;padding:0 4px;border-radius:7px;letter-spacing:1px}
+#c13-game #c13-types button:disabled{opacity:1}
+#c13-types .c13-mks{position:absolute;left:4px;top:50%;translate:0 -50%;min-width:0}
+#c13-types button i{position:absolute;right:6px;margin:0}
+/* Buttons: 44 high, 20 from the bottom; the clock sits right next to 確認排好. */
+#c13-dock .c13-dock-l{position:absolute;left:var(--c13-px);top:var(--c13-bary);display:flex;gap:8px;pointer-events:auto}
+#c13-dock .c13-dock-r{position:absolute;right:var(--edge);top:var(--c13-bary);display:flex;gap:8px;align-items:center;pointer-events:auto}
+#c13-game #c13-dock button{height:44px;padding:0;font:900 13px var(--ng);letter-spacing:1px;text-indent:1px;border-radius:10px}
+#c13-game #c13-suggest,#c13-game #c13-clear{width:76px}
+#c13-game #c13-sort{width:64px}
+#c13-game #c13-dock #c13-submit{width:104px;font-size:15px}
+#c13-game #c13-submit:disabled{opacity:1;color:#6d6880;border-color:#4a4460;background:#160c1e;box-shadow:none}
+#c13-clock{position:static;height:44px;box-sizing:border-box;display:flex;align-items:center;min-width:0;padding:0 8px;font:16px var(--led);color:#ffc35a;border:1px solid #ffc35a55;border-radius:8px;background:#100c1dcc;white-space:nowrap}
+#c13-clock.c13-hot{color:#ff4d5e;border-color:#ff4d5e88}
+#c13-game #c13-clock[hidden]{display:none!important}
+#c13-balance{position:absolute;left:var(--edge);bottom:20px;font-size:10px;color:#ba9dcc;z-index:2}
+/* Spectator while the four arrange: seats as usual, one line of status, the clock. */
+.c13-spec #c13-dock .c13-dock-l{display:none}
+.c13-spec #c13-status{left:0;right:0;width:auto;top:auto;bottom:34px;text-align:center}
+
+/* Reveal */
+#c13-game #c13-rv{position:absolute;inset:0;z-index:1;display:block;cursor:pointer}
+#c13-rv .c13-rv-seat{position:absolute;inset:0;pointer-events:none;padding:0;border:0;border-radius:0;transition:none}
+#c13-rv .c13-rv-who,#c13-rv .c13-rv-rows,#c13-rv .c13-rv-me{position:absolute}
+#c13-rv .c13-rv-rows{z-index:2;transition:opacity .15s}
+#c13-rv.c13-rv-fx .c13-rv-opp .c13-rv-rows{opacity:0}
+#c13-rv .c13-rv-row{position:absolute;left:0;top:0}
+#c13-rv .c13-rv-cur{width:var(--c13-rw);height:89.6px}
+#c13-rv .c13-rv-cards{position:relative;width:100%;height:100%;perspective:300px}
+#c13-rv .c13-rv-card{position:absolute;top:0;width:64px;height:89.6px;margin:0;box-sizing:border-box;border-radius:5px;background:linear-gradient(135deg,#3a1f47,#170d21 60%,#2a1838);border:1px solid #a33476;box-shadow:-2px 2px 5px #0009}
+#c13-rv .c13-rv-up .c13-rv-card{border:0;background:#faf8f3}
+#c13-rv .c13-rv-card img{display:block;width:100%;height:100%;border-radius:5px}
+.c13-rv-opp .c13-rv-row:not(.c13-rv-cur){display:none}
+/* Frame on a compared row: green won, red lost (that seat's own result), the best hand of the row glows pink. */
+#c13-rv .c13-rv-cur .c13-rv-cards::after{content:'';position:absolute;inset:-3px;border-radius:8px;pointer-events:none}
+#c13-rv .c13-rv-fw .c13-rv-cards::after{box-shadow:0 0 0 1.5px #4dffa6aa}
+#c13-rv .c13-rv-fl .c13-rv-cards::after{box-shadow:0 0 0 1.5px #ff6b7aaa}
+#c13-rv .c13-rv-w .c13-rv-cards::after{box-shadow:0 0 0 2px #ff8ad8,0 0 14px #ff2fae}
+.c13-rv-now .c13-rv-cards{filter:drop-shadow(0 0 6px #ff2fae)}
+#c13-rv .c13-rv-now .c13-rv-card{animation:c13-rv-flip .42s ease-in-out both,c13-rv-bg .42s step-end both;animation-delay:calc(var(--j)*35ms)}
+#c13-rv .c13-rv-now .c13-rv-card img{animation:c13-rv-face .42s step-end both;animation-delay:calc(var(--j)*35ms)}
+#c13-rv .c13-rv-slow .c13-rv-card{animation:c13-rv-flip .5s ease-in-out both,c13-rv-bg .5s step-end both;animation-delay:var(--d)}
+#c13-rv .c13-rv-slow .c13-rv-card img{animation:c13-rv-face .5s step-end both;animation-delay:var(--d)}
+/* Hand types: label small grey, type neon. Top seat: right of the cards; side seats: under them; mine: left of my cards. */
+#c13-rv .c13-rv-lab{position:absolute;white-space:nowrap;line-height:18px;margin:0;width:auto;text-shadow:0 1px 3px #0b0713,0 0 6px #0b0713}
+#c13-rv .c13-rv-lab b{display:flex;align-items:baseline;gap:5px;font-weight:400;color:#e9ddeb}
+#c13-rv .c13-rv-lab small{font:500 10px var(--ui);color:#8d7a9c;letter-spacing:1px}
+#c13-rv .c13-rv-type{font:900 15px var(--ng);color:#fff6fc;text-shadow:0 0 6px #ffffff40;letter-spacing:.5px}
+#c13-rv .c13-rv-type.c13-rv-bigt{color:#ff8ad8;text-shadow:0 0 8px #ff2fae,0 0 2px #fff6fc}
+#c13-rv .c13-rv-top .c13-rv-cl{left:calc(var(--c13-rw) + 12px);top:4px}
+#c13-rv .c13-rv-L .c13-rv-cl{left:0;top:94.6px}
+#c13-rv .c13-rv-R .c13-rv-cl{right:0;top:94.6px}
+#c13-rv .c13-rv-mine .c13-rv-cl{right:calc(100% + 12px);bottom:6px;text-align:right}
+#c13-rv .c13-rv-mine .c13-rv-cl b{display:block}
+#c13-rv .c13-rv-mine .c13-rv-cl small{display:block;line-height:13px}
+/* The others' finished rows: one line each, row name in one character (頭 散牌 A). */
+#c13-rv .c13-rv-oth{position:absolute;display:flex;gap:10px}
+#c13-rv .c13-rv-top .c13-rv-oth{left:calc(var(--c13-rw) + 12px);top:28px;flex-direction:column;gap:0}
+#c13-rv .c13-rv-L .c13-rv-oth{left:0;top:113.6px}
+#c13-rv .c13-rv-R .c13-rv-oth{right:0;top:113.6px}
+#c13-rv .c13-rv-ol{position:static;font-size:11px;line-height:15px;color:#c9bfd8}
+#c13-rv .c13-rv-ol small{margin-right:4px}
+#c13-rv .c13-rv-ol .c13-rv-type,#c13-rv .c13-rv-mlab .c13-rv-type,#c13-rv .c13-rv-mty{font:500 11px var(--ui);color:#c9bfd8;text-shadow:none;letter-spacing:0}
+#c13-rv .c13-rv-ol .c13-rv-bigt,#c13-rv .c13-rv-mlab .c13-rv-bigt{color:#ff8ad8;font-weight:700;text-shadow:0 0 6px #ff2fae}
+/* My other two rows: 26px cards right of my row, row name in front, type after. */
+#c13-rv .c13-rv-mine .c13-rv-row:not(.c13-rv-cur){display:flex;align-items:flex-start;height:36.4px}
+#c13-rv .c13-rv-ml{width:22px;flex:none;font-size:10px;line-height:13px;color:#8d7a9c;padding-top:2px}
+#c13-rv .c13-rv-mine .c13-rv-row:not(.c13-rv-cur) .c13-rv-cards{flex:none;height:36.4px}
+#c13-rv .c13-rv-mine .c13-rv-row:not(.c13-rv-cur) .c13-rv-card{width:26px;height:36.4px;border-radius:3px;box-shadow:-1px 1px 2px #0008}
+#c13-rv .c13-rv-mine .c13-rv-row:not(.c13-rv-cur) .c13-rv-card img{border-radius:3px}
+#c13-rv .c13-rv-mlab{position:static;margin:16px 0 0 4px;line-height:15px}
+/* Windows: top 66×90 left of the cards (lights further left), sides 72×90 at the edge (lights under), mine 72×84 bottom left. */
+#c13-rv .c13-rv-who{width:auto;text-align:left;pointer-events:none}
+#c13-rv .c13-rv-wb{position:absolute;top:0;display:block}
+#c13-rv .c13-rv-top .c13-rv-wb{right:0;width:66px;height:89.6px}
+#c13-rv .c13-rv-side .c13-rv-wb{left:0;width:72px;height:90px}
+#c13-rv .c13-rv-wb .c13-window,#c13-rv .c13-rv-me .c13-window{position:absolute;inset:0;width:auto;height:auto;margin:0;border-radius:9px;overflow:hidden;background:#1a1226;border:1px solid #4a4460}
+#c13-rv .c13-rv-wb .c13-window img,#c13-rv .c13-rv-me .c13-window img{top:-2px;bottom:auto;left:50%;width:110%;height:auto;max-height:none;transform:translateX(-50%)}
+#c13-rv .c13-rv-wb .c13-window.c13-wide img,#c13-rv .c13-rv-me .c13-window.c13-wide img{width:176%;left:50%;max-height:none}
+#c13-rv .c13-rv-down .c13-window img{top:0;left:0;width:100%!important;height:100%;transform:none;object-fit:contain;object-position:50% 100%}
+#c13-rv .c13-rv-me .c13-window{border-color:#ff8ad8;box-shadow:0 0 10px #ff2fae44}
+#c13-rv .c13-rv-wb>b,#c13-rv .c13-rv-me>b{position:absolute;left:2px;right:2px;bottom:3px;z-index:2;display:block;margin:0;text-align:center;font:600 11px/13px var(--ui);color:#fff6fc;text-shadow:0 1px 2px #0b0713,0 0 6px #0b0713;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#c13-rv .c13-rv-on .c13-rv-wb>b{color:#ff8ad8}
+#c13-rv .c13-rv-wb>.c13-rv-foul{position:absolute;left:50%;top:4px;translate:-50% 0;z-index:3;display:block;padding:0 5px;font:700 10px/14px var(--ng);font-style:normal;color:#ff4d5e;background:#2a0b12e6;border:1px solid #ff4d5e;border-radius:6px;white-space:nowrap}
+#c13-rv .c13-rv-me>.c13-rv-foul{position:absolute;left:calc(100% + 6px);bottom:2px;font:700 10px/12px var(--ng);font-style:normal;color:#ff4d5e;white-space:nowrap}
 #c13-rv .c13-rv-me .c13-rv-tag-d{top:auto;bottom:17px;padding:2px 5px;font-size:10px;letter-spacing:0}
-/* Two-glyph and 2勝1負 tags: a little air and a thinner glow so the strokes stay apart at 10px. */
-.c13-wl{line-height:11px;padding:0 4px;letter-spacing:.5px;text-shadow:0 0 2px var(--g)}
-/* review 2026-12-05: the opposite and right players' row of cards keeps ≥12px from her portrait */
-#c13-rv .c13-rv-pos2,#c13-rv .c13-rv-pos1{gap:12px}
+/* Head-to-head lights (mine against her): top seat in a column left of her window, side seats under the window. */
+#c13-rv .c13-rv-h2h{position:absolute;display:flex;align-items:center;justify-content:center;gap:3px;margin:0;z-index:4}
+#c13-rv .c13-rv-top .c13-rv-h2h{left:0;top:6px;width:40px;flex-direction:column}
+#c13-rv .c13-rv-side .c13-rv-h2h{left:0;top:95px;width:72px;flex-wrap:wrap;row-gap:2px}
+#c13-rv .c13-rv-h2h .c13-rv-hk{position:static;margin:0 0 1px;font:500 10px/12px var(--ui);color:#a899ba;white-space:nowrap}
+#c13-rv .c13-rv-side .c13-rv-hk{width:100%;text-align:center}
+#c13-rv .c13-rv-h2h i{width:17px;height:17px;box-sizing:border-box;border-radius:50%;border:1px solid #5a5070;background:#1a1226;font:900 10px/15px var(--ng);font-style:normal;color:#6d6880;text-align:center}
+#c13-rv .c13-rv-h2h i.c13-rv-hw{background:linear-gradient(180deg,#ffffff1f,#ffffff00 55%),#06251a;border-color:#4dffa6;color:#effff6;text-shadow:0 0 4px #00e676;box-shadow:0 0 5px #00e67699,inset 0 0 5px #00e67673}
+#c13-rv .c13-rv-h2h i.c13-rv-hl{background:linear-gradient(180deg,#ffffff1f,#ffffff00 55%),#2a070d;border-color:#ff6b7a;color:#fff0f2;text-shadow:0 0 4px #ff2d48;box-shadow:0 0 5px #ff2d4899,inset 0 0 5px #ff2d4873}
+#c13-rv .c13-rv-h2h i.c13-rv-ht{background:#4a4458;border-color:#9a93a8;color:#ddd}
+/* The middle: compare words and the hand type, between the side seats; the tap hint once, under it. */
+#c13-rv .c13-rv-mid{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:4;margin:0}
+#c13-rv-banner{position:relative;z-index:2;text-align:center}
+#c13-rv-banner .c13-rv-step{max-width:var(--c13-midw)}
+.c13-rv-step b{display:block;font:900 18px var(--ng);letter-spacing:2px;text-indent:2px;color:#9fc9d6}
+.c13-rv-step span{display:block;font-size:10px;line-height:13px;color:#a899ba;margin-top:3px}
+.c13-rv-step.c13-rv-say span{margin:0 0 2px;font-size:11px;color:#c9bfd8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c13-rv-step.c13-rv-say b{font-size:22px;letter-spacing:1px;text-indent:0;color:#fff;text-shadow:0 0 6px #7fe9ff,0 0 16px #14c8ff;white-space:nowrap}
+.c13-rv-cmp b{color:#7fe9ff;text-shadow:0 0 12px #14c8ff88}
+#c13-rv footer{position:static;margin-top:8px;font-size:10px;line-height:13px;letter-spacing:1px;color:#ba9dcc;white-space:nowrap}
+#c13-rv .c13-rv-hit .c13-rv-who,#c13-rv .c13-rv-hit.c13-rv-mine~.c13-rv-me{animation:c13-rv-hit .4s .28s both}
+#c13-rv .c13-rv-mine .c13-rv-card.c13-rv-fc{border:0;background:#faf8f3}
+/* While a cut-in plays, the tap hint steps aside (it comes back after). A spectator's bottom seat is not "you": no pink. */
+#c13-rv.c13-rv-fx footer{visibility:hidden}
+#c13-rv .c13-rv-me.c13-rv-pov .c13-window{border-color:#4a4460;box-shadow:none}
+#c13-clock{transform-origin:100% 100%}   /* the last-10-seconds pulse grows upward, not past the 20px floor */
+/* Gun warning: one fixed line per side (你瞄準… / …瞄準你), never broken inside a name. */
+#c13-rv-banner .c13-rv-step span em{display:block;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 審查後修正（2026-12-05，docs/c13-uireview-m0.md） */
+#c13-mask{background:#0c0716eb}   /* M4: covers the table without relying on backdrop-filter (WebKit) */
+.c13-arr #c13-players{display:none}
+#c13-rv .c13-rv-late{animation:c13-rv-late .2s ease-out var(--late) both}   /* M2: the type shows when the last card lands */
+@keyframes c13-rv-late{from{opacity:0}to{opacity:1}}
+#c13-status.c13-bad{color:#ff4d5e}   /* M6 */
+#c13-game #c13-swap.c13-fix{border-color:#ff8ad8;color:#ff8ad8}
+#c13-rv-banner .c13-rv-step span em.c13-rv-ea{color:#ff8ad8}   /* M7 */
+#c13-rv-banner .c13-rv-step span em.c13-rv-ed{color:#ff6b7a}
+#c13-players .c13-window:not(.c13-wide) img{border-radius:0 0 13px 13px}   /* M8: no square corner under the rounded frame */
+.c13-shotme{color:#ff6b7a}   /* S5 */
+.c13-result-grid>strong{padding-right:12px}   /* S6 */
+#c13-game .c13-result-head button{height:44px}   /* S7 */
+.c13-rl span.c13-cnt{font:11px var(--led);color:#ffc35a}   /* S12 */
+.c13-rv-art{height:146px}   /* S9: cut-in art stays below the top seat's name */
+.c13-rv-hr .c13-rv-a{height:150px}
+/* review m0-2 */
+#c13-game #c13-types button{justify-content:flex-start;gap:2px;padding:0 5px 0 3px;letter-spacing:0}
+#c13-types .c13-mks{position:static;translate:none;flex:none;gap:0;min-width:0}
+#c13-types .c13-mk+.c13-mk{margin-left:-4px}
+#c13-types button b{flex:1;min-width:0;text-align:center;overflow:hidden}
+#c13-types button i{position:static;flex:none;margin:0}
+#c13-results:not(.c13-match-over) .c13-result-grid{grid-template-columns:96px repeat(3,minmax(0,1fr)) 82px}
+#c13-results:not(.c13-match-over) .c13-result-grid>strong,#c13-results:not(.c13-match-over) .c13-result-grid.c13-labels>span:last-child{justify-self:stretch;text-align:right;white-space:nowrap;padding-right:10px;box-sizing:border-box}
+.c13-result-grid.c13-me>strong{font-size:19px}
+.c13-mx{font:12px var(--led);font-style:normal;color:#ffc35a}
+#c13-players .c13-window{overflow:hidden}
+#c13-players .c13-pos0 .c13-window{border-radius:11px}
+#c13-game #c13-swap::before{border-radius:0}   /* hit area is a full 44x44 square, not a circle */
