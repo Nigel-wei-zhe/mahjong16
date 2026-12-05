@@ -6,103 +6,116 @@
 #b2-game button:focus-visible{outline:2px solid #7fe9ff;outline-offset:2px}
 #b2-game .b2-primary{color:#fff6fc;border-color:#ff8ad8;background:#46132f;box-shadow:0 0 13px #ff2fae55,inset 0 0 8px #ff2fae44;text-shadow:0 0 6px #ff2fae}
 #b2-game .b2-primary:disabled{color:#c7a9bd;border-color:#6a4a62;background:#1c1020;box-shadow:none;text-shadow:none;opacity:1}
-.b2-felt{position:absolute;left:calc(var(--edge) + 70px);right:calc(var(--edge) + 70px);top:44px;bottom:calc(var(--bot) + var(--b2-cw) * 1.4 + 66px);border-radius:120px;border:8px solid #170d21;background:radial-gradient(ellipse at 50% 42%,#2b3062,#10112a 78%);box-shadow:0 0 0 2px #a33476,0 0 24px #ff2fae22,inset 0 0 70px #0007;pointer-events:none}
+/* the 64px table (proto/m0big2). game.mjs sets --b2-edge --b2-ht (hand top) --b2-bar (bar top) --b2-fb (felt bottom) --b2-py (hand on top) --b2-sy (side seats) from the logical window */
+.b2-felt{position:absolute;left:calc(var(--b2-edge,40px) - 18px);right:calc(var(--b2-edge,40px) - 18px);top:58px;height:calc(var(--b2-fb,213px) - 58px);box-sizing:border-box;border-radius:90px;border:6px solid #170d21;background:radial-gradient(ellipse at 50% 45%,#2b3062,#10112a 80%);box-shadow:0 0 0 2px #a33476,0 0 20px #ff2fae22,inset 0 0 50px #0008;pointer-events:none}
 .b2-head{position:absolute;top:8px;left:var(--edge);right:var(--edge);display:flex;justify-content:space-between;align-items:flex-start;z-index:3;pointer-events:none}
 .b2-head>*{pointer-events:auto}
-.b2-head b{font:900 18px/1 var(--ng);letter-spacing:4px;color:#9c88a8;text-shadow:0 0 4px #ff2fae33}   /* the sign stays unlit, like 吹牛／二十一點: pink is for whose turn */
-.b2-head small{display:block;color:#a899ba;font-size:10px;margin-top:5px}
-.b2-tools{display:flex;gap:8px}
-#b2-game .b2-tools button{height:44px;min-width:48px}   /* 託管／設定: what you see is what you tap (48×44, like 十三支) */
-/* seats: 下家 right, 對家 top, 上家 left */
-.b2-seat{position:absolute;display:flex;align-items:center;gap:6px;z-index:2}
-.b2-pos2{top:6px;left:50%;transform:translateX(-50%)}
-.b2-pos1{right:var(--edge);top:66px;flex-direction:column}
-.b2-pos3{left:var(--edge);top:66px;flex-direction:column}
+.b2-head b{display:block;font:900 13px/1 var(--ng);letter-spacing:3px;color:#8a809c;margin-top:4px}   /* the sign stays unlit: pink is for whose turn */
+.b2-head small{display:block;color:#a899ba;font-size:10px;margin-top:6px}
+.b2-tools{display:flex;gap:10px}
+#b2-game .b2-tools button{height:44px;min-width:48px;padding:0 8px 1px}   /* 託管／設定: what you see is what you tap (48×44) */
+/* seats: a window (portrait) and a plate as one piece. 上家／下家 92 wide, 對家 sideways 176×50 at the top */
+.b2-seat{position:absolute;z-index:2;width:92px}
+.b2-pos1{right:var(--b2-edge,40px);top:var(--b2-sy,76px)}
+.b2-pos3{left:var(--b2-edge,40px);top:var(--b2-sy,76px)}
+.b2-pos2{top:3px;left:50%;transform:translateX(-50%);width:176px;height:50px;display:flex;border-radius:9px}
 .b2-win{position:relative;width:84px;height:92px;border-radius:12px;overflow:hidden;background:linear-gradient(#31213e88,#100919);border:1px solid #8f629b66;flex-shrink:0}
 .b2-win:after{content:'';position:absolute;inset:auto 0 0;height:16px;background:linear-gradient(transparent,#100919cc);pointer-events:none}
+.b2-seat .b2-win:after{display:none}
 .b2-win img{position:absolute;top:0;left:0;width:100%;height:auto;pointer-events:none}
 .b2-win.b2-wide img{width:160%;left:-30%}
-.b2-pos2 .b2-win{width:70px;height:72px}
-.b2-on .b2-win{border-color:#ff8ad8;box-shadow:0 0 0 1px #ff2fae,0 0 16px #ff2fae77}
-.b2-plate{position:relative;min-width:104px;box-sizing:border-box;padding:4px 8px 7px;background:#120a1ae6;border-radius:8px;box-shadow:inset 0 0 0 1px #4a4458;text-align:center}
+.b2-seat .b2-win{width:auto;height:52px;box-sizing:border-box;border-radius:9px 9px 0 0;background:#1a1226;border:1px solid #4a4460;border-bottom:0}
+.b2-seat .b2-win img,.b2-seat .b2-win.b2-wide img{left:50%;top:-2px;transform:translateX(-50%);width:100%}
+.b2-seat .b2-win.b2-wide img{width:160%}
+.b2-pos2 .b2-win{width:70px;height:50px;border-radius:9px 0 0 9px;border:1px solid #4a4460;border-right:0}
+.b2-pos2 .b2-win img{width:115%}
+.b2-pos2 .b2-win.b2-wide img{width:184%}
+.b2-plate{position:relative;display:flex;flex-direction:column;align-items:flex-start;box-sizing:border-box;padding:3px 6px 6px;background:#120a1a;border:1px solid #4a4460;border-radius:0 0 9px 9px;text-align:left;white-space:nowrap}
+.b2-pos2 .b2-plate{flex:1;min-width:0;height:50px;border-radius:0 9px 9px 0;padding:6px 8px}
 .b2-plate:after,#b2-me:after{content:'';position:absolute;left:10px;right:10px;bottom:2px;height:2px;border-radius:2px;background:#4a4458}
+.b2-on .b2-win,.b2-on .b2-plate{border-color:#ff8ad8}
+.b2-on .b2-plate{box-shadow:0 3px 9px -2px #ff2fae}
+.b2-pos2.b2-on{box-shadow:0 0 10px #ff2fae}
+.b2-pos2.b2-on .b2-plate{box-shadow:none}
 .b2-on .b2-plate:after,#b2-me.b2-on:after{background:#ff8ad8;box-shadow:0 0 6px #ff2fae,0 0 12px #ff2fae}
-.b2-pl1{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}
-.b2-plate b{display:block;min-width:0;font:600 11px/15px var(--ui);max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.b2-pl1{display:flex;align-items:center;gap:4px;min-width:0;height:16px;align-self:stretch}
+.b2-plate b{flex:1;min-width:0;font:700 11px/15px var(--ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.b2-pos2 .b2-plate b{font-size:12px}
 .b2-left{display:inline-block;font:500 10px/16px var(--ui);color:#a899ba;white-space:nowrap}
-.b2-left i{font:normal 13px var(--led);color:#ffc35a;margin:0 2px}
-.b2-left.b2-low{color:#ffd9de;padding:0 5px;border-radius:4px;background:#2a070d;border:1px solid #ff6b7a;box-shadow:0 0 6px #ff2d4866}
+.b2-left i{display:inline-block;min-width:15px;text-align:center;font:normal 13px var(--led);font-style:normal;color:#ffc35a;margin:0 1px}   /* two digits wide: 13 → 9 does not jump */
+.b2-pos2 .b2-left{margin-top:3px}
+.b2-left.b2-low{color:#ffd9de;padding:0 4px;border-radius:4px;background:#2a070d;box-shadow:inset 0 0 0 1px #ff6b7a,0 0 6px #ff2d4866}
 .b2-left.b2-low i{color:#ff6b7a}
-.b2-clock{display:inline-flex;align-items:baseline;gap:1px;flex-shrink:0;padding:1px 4px 2px;border-radius:5px;background:#2a1d0a;box-shadow:inset 0 0 0 1px #ffc35a66;font:normal 13px/14px var(--led);font-style:normal;color:#ffc35a}
+.b2-clock{display:inline-flex;align-items:baseline;gap:1px;flex-shrink:0;padding:0 3px 1px;border-radius:4px;background:#2a1d0a;box-shadow:inset 0 0 0 1px #ffc35a99;font:normal 12px/14px var(--led);font-style:normal;color:#ffc35a}
 .b2-clock small{font:500 10px/1 var(--ui);color:#e9c98f}
 .b2-clock:empty{display:none}
 .b2-clock.b2-hot{color:#ff4d5e;background:#2a070d;box-shadow:inset 0 0 0 1px #ff6b7a}
 .b2-clock.b2-hot small{color:#ffb3bb}
-.b2-pass{position:absolute;font:900 12px/1 var(--ng);font-style:normal;letter-spacing:.15em;text-indent:.15em;color:#e9fbff;padding:5px 8px;border-radius:6px;background:#0b0710ee;box-shadow:inset 0 0 0 1px #7fe9ff99,0 0 10px #14c8ff55;text-shadow:0 0 6px #14c8ff;animation:b2-pop .25s ease-out both;white-space:nowrap}
-.b2-pos1 .b2-pass{right:calc(100% + 6px);top:34px}
-.b2-pos3 .b2-pass{left:calc(100% + 6px);top:34px}
-.b2-pos2 .b2-pass{right:calc(100% + 8px);top:24px}
+/* PASS: on the plate's first line, where the clock was */
+.b2-pass{flex:none;font:900 10px/14px var(--ng);font-style:normal;letter-spacing:.12em;text-indent:.12em;color:#e9fbff;padding:0 4px;border-radius:6px;background:#0b0710ee;box-shadow:inset 0 0 0 1px #7fe9ff99,0 0 10px #14c8ff55;text-shadow:0 0 6px #14c8ff;animation:b2-pop .25s ease-out both;white-space:nowrap}
 @keyframes b2-pop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
-/* middle: the hand to beat, the one before it faded above */
-#b2-mid{position:absolute;left:calc(var(--edge) + 104px);right:calc(var(--edge) + 104px);top:79px;height:160px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;z-index:1;pointer-events:none}
-#b2-prev{height:28px;display:flex;align-items:center}
-#b2-top{position:relative;display:flex;flex-direction:column;align-items:center}
-.b2-play{position:relative;display:flex;align-items:center}
-/* both hands the same way: cards centred, who + type to their right */
-.b2-play .b2-lab{position:absolute;left:calc(100% + 10px);top:50%;margin:0;translate:0 -50%}
-.b2-cards{display:flex}
-.b2-cards span{width:var(--w);margin-left:calc(var(--w) * -.36)}
-.b2-cards span:first-child{margin-left:0}
-.b2-cards img{display:block;width:100%;border-radius:4px;box-shadow:0 4px 10px #0008}
-.b2-now{--w:68px}
-.b2-now .b2-cards span{margin-left:4px}   /* the hand to beat: big and side by side, no overlap */
-.b2-now .b2-cards span:first-child{margin-left:0}
-/* the big hand's label sits in the flow, so cards + label centre together and five 68px cards clear the side seats */
-.b2-now .b2-lab{position:static;translate:none;margin-left:8px}
-.b2-now .b2-lab b{max-width:64px;overflow:hidden;text-overflow:ellipsis}
-.b2-old{--w:20px;opacity:.62}
-.b2-old .b2-cards span{margin-left:-6px}
-.b2-old .b2-cards span:first-child{margin-left:0}
-.b2-lab{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
-.b2-lab b{font:600 11px var(--ui);color:#d8c8e3}
+/* middle: the hand on top, 64px side by side, its label under it */
+#b2-mid{position:absolute;left:0;right:0;top:var(--b2-py,80px);z-index:1;pointer-events:none}
+#b2-top{display:flex;flex-direction:column;align-items:center}
+.b2-play{display:flex;flex-direction:column;align-items:center;gap:5px}
+.b2-cards{display:flex;gap:4px}
+.b2-cards span{width:64px}
+.b2-cards img{display:block;width:64px;border-radius:5px;box-shadow:-2px 2px 5px #0009}
+.b2-lab{display:flex;align-items:baseline;gap:6px;white-space:nowrap;height:17px}
+.b2-lab b{font:600 11px var(--ui);color:#d8c8e3;max-width:90px;overflow:hidden;text-overflow:ellipsis}
 .b2-lab span{font:900 14px var(--ng);letter-spacing:.1em;color:#fff6fc}
-.b2-old .b2-lab span{font-size:11px;text-shadow:none}
-.b2-lab .b2-bombt{color:#fff6fc;text-shadow:0 0 3px #fff,0 0 10px #ff2fae,0 0 22px #ff2fae}
-.b2-now.b2-bombp .b2-cards img{box-shadow:0 0 0 2px #ff8ad8,0 0 14px #ff2fae88}   /* only the hand on top glows; the faded one before it never does */
+.b2-lab .b2-k{font:normal 13px var(--led);font-style:normal;color:#ffc35a}
+.b2-pv{font:normal 10px var(--ui);color:#8b86a0;margin-left:8px;padding-left:10px;border-left:1px solid #4a4460;letter-spacing:.04em;font-style:normal}
+.b2-pv i{font:normal 11px var(--led);font-style:normal;color:#a89a70}
+/* a bomb on the table: only a small unlit tag in the label (the cut-in already shouted it once) */
+.b2-btag{align-self:center;font:900 10px/14px var(--ng);font-style:normal;letter-spacing:.1em;text-indent:.1em;color:#e9fbff;padding:0 4px;border-radius:4px;box-shadow:inset 0 0 0 1px #7fe9ff99;background:#0b1620}
+/* suits are not numbers: ♠♣ light, ♥♦ red; amber stays for the number */
+.b2-su{text-decoration:none;font:500 11px var(--ui);color:#d8d2e4;margin-right:1px}
+.b2-su.b2-red{color:#ff6b7a}
+.b2-pv .b2-su{color:#a9a3bd}
+.b2-pv .b2-su.b2-red{color:#d0606c}
+/* the cut-in plays over an empty table: the hand and its label come back after it */
+#b2-mid{transition:opacity .25s}
+#b2-game.b2-bombing #b2-mid{opacity:0;transition:none}
+.b2-out{font:900 11px/16px var(--ng);letter-spacing:.1em;color:#fff6fc;padding:0 5px;border-radius:4px;box-shadow:inset 0 0 0 1px #ff8ad8;background:#2a0f22}
+.b2-wtag{font:700 10px/14px var(--ui);font-style:normal;color:#e9fbff;padding:0 5px;border-radius:4px;box-shadow:inset 0 0 0 1px #7fe9ff99;background:#0b1620}
 .b2-land{animation:b2-land .34s cubic-bezier(.2,.8,.3,1) both}
 @keyframes b2-land{from{opacity:0;transform:translate(var(--fx),var(--fy)) scale(.75)}to{opacity:1;transform:none}}
-/* the table's one status line: whose turn / what to beat. Small and unlit, so the buttons stay the brightest thing */
-.b2-say{position:relative;z-index:1;margin-top:10px;padding:0 10px 1px;border-radius:10px;background:#100c22;font:500 12px/15px var(--ui);color:#cbbbd8;letter-spacing:.04em;white-space:nowrap}   /* backed, so the felt rim never runs through it */
-.b2-say.b2-sayfree{margin-top:36px;font-size:13px;color:#e6dbef}
-/* bottom bar, above the hand: my plate (left) · what to do now · the four buttons (right). All 44px tall. */
-#b2-bar{position:absolute;left:var(--edge);right:var(--edge);bottom:calc(var(--bot) + var(--b2-cw) * 1.4 + 20px);height:44px;display:flex;align-items:center;gap:12px;z-index:3}
-#b2-me{position:relative;flex:0 0 auto;min-width:150px;max-width:210px;height:44px;box-sizing:border-box;display:flex;align-items:center;gap:7px;padding:4px 10px 6px 5px;background:#120a1ae6;border-radius:8px;box-shadow:inset 0 0 0 1px #4a4458}
+/* a cleared table: one quiet line where the cards were (who leads) */
+.b2-say{margin-top:34px;padding:2px 12px 3px;border-radius:10px;background:#100c22;font:500 13px/16px var(--ui);color:#cbbbd8;letter-spacing:.06em;white-space:nowrap}
+/* the bar right above my hand (44 high, 8 above a lifted card): my plate · what to do now · buttons */
+#b2-bar{position:absolute;left:var(--edge);right:var(--edge);top:var(--b2-bar,219px);height:44px;display:flex;align-items:center;gap:12px;z-index:3}
+#b2-me{position:relative;flex:0 0 206px;width:206px;height:44px;box-sizing:border-box;display:flex;align-items:center;gap:7px;padding:0 8px 2px 5px;background:#120a1a;border-radius:9px;box-shadow:inset 0 0 0 1px #4a4460}
 #b2-me:empty{display:none}
-.b2-mface{width:30px;height:32px;border-radius:6px;overflow:hidden;flex-shrink:0;background:#1c1226;box-shadow:inset 0 0 0 1px #8f629b66}
+#b2-me.b2-on{box-shadow:inset 0 0 0 1px #ff8ad8}   /* same as the other plates: the brightest thing stays the button to press */
+.b2-mface{width:32px;height:32px;border-radius:7px;overflow:hidden;flex-shrink:0;background:#1c1226;box-shadow:inset 0 0 0 1px #8f629b66}
 .b2-mface img{width:100%;height:100%;object-fit:cover;object-position:50% 12%;display:block}
-#b2-me.b2-on .b2-mface{box-shadow:0 0 0 1px #ff2fae,0 0 10px #ff2fae77}
-.b2-mtxt{flex:1;min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:2px}
-#b2-me .b2-pl1{justify-content:space-between}
-#b2-me b{font:600 11px/14px var(--ui);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.b2-mtxt{flex:1;min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:1px}
+#b2-me b{flex:1;font:700 11px/14px var(--ui);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .b2-ml2{display:flex;align-items:center;gap:8px;white-space:nowrap}
-#b2-me .b2-left{line-height:13px}
-#b2-me .b2-left i{display:inline-block;min-width:15px;text-align:center}   /* 13 → 9 cards does not shift the bar */
-.b2-bal{font-size:10px;line-height:13px;color:#a899ba;white-space:nowrap}
-.b2-bal i{font:normal 13px var(--led);font-style:normal;color:#ffc35a;margin-left:3px}
-#b2-me .b2-pass{left:calc(100% + 8px);top:10px}   /* my PASS hangs on my plate's right end */
+#b2-me .b2-left{line-height:14px}
+.b2-bal{font-size:10px;line-height:14px;color:#a899ba;white-space:nowrap}
+.b2-bal i{font:normal 12px var(--led);font-style:normal;color:#ffc35a;margin-left:2px}
 #b2-status{flex:1;min-width:0;font-size:11px;line-height:15px;max-height:30px;overflow:hidden;color:#d4c1df;text-align:center}
 #b2-status.b2-bad{color:#ff8a96}
+#b2-status.b2-wait{font-size:12px;color:#a9a3bd;letter-spacing:1px;text-align:right;padding-right:4px;white-space:nowrap;text-overflow:ellipsis}
 #b2-btns{flex:0 0 auto;display:flex;gap:12px}
 #b2-btns #b2-play{margin-left:8px}   /* PASS and 出牌 20px apart: PASS sends at once */
-#b2-game #b2-btns button{height:44px;min-width:64px;padding:0 12px 1px;font-size:13px}
-#b2-game #b2-btns #b2-play{min-width:88px;font-size:15px;letter-spacing:.2em;text-indent:.2em}
-#b2-hand{position:absolute;left:var(--edge);right:var(--edge);bottom:var(--bot);height:calc(var(--b2-cw) * 1.4 + 18px);z-index:4}
-#b2-game .b2-card{position:absolute;bottom:0;width:var(--b2-cw);height:auto;padding:0;border:0;border-radius:5px;background:none;transition:transform .12s;box-shadow:0 4px 10px #0009}
+#b2-game #b2-btns button{height:44px;width:64px;min-width:64px;padding:0 0 1px;font-size:13px}
+#b2-game #b2-btns #b2-play{width:88px;font-size:15px;letter-spacing:.2em;text-indent:.2em}
+#b2-game #b2-btns #b2-pass.b2-primary{letter-spacing:.1em;text-indent:.1em}
+#b2-game #b2-btns #b2-hint.b2-sub{border-color:#ff8ad8;color:#ffd6f0}   /* nothing picked yet: the way in, thin pink, no glow */
+/* my hand: 64px cards, 20 above the bottom edge (positions from game.mjs) */
+#b2-hand{position:absolute;left:var(--edge);right:var(--edge);top:calc(var(--b2-ht,285px) - 14px);height:calc(64px * 1.4 + 14px);z-index:4}
+#b2-game .b2-card{position:absolute;bottom:0;width:64px;height:auto;padding:0;border:0;border-radius:5px;background:none;transition:transform .12s,left .2s;box-shadow:-2px 2px 5px #0009}
 .b2-card img{display:block;width:100%;border-radius:5px;pointer-events:none}
-#b2-game .b2-card.b2-sel{transform:translateY(-16px);box-shadow:0 0 0 2px #ff8ad8,0 0 14px #ff2fae99}
+#b2-game .b2-card.b2-sel{transform:translateY(-14px);box-shadow:0 0 0 2px #ff8ad8,0 0 12px #ff2fae99}
+#b2-game .b2-card.b2-c3:not(.b2-sel):before{content:'';position:absolute;inset:0;border:1px solid #ff8ad8;border-radius:5px;pointer-events:none}   /* the first lead: ♣3 marked with a 1px line inside the card, no glow, not lifted (unlike a picked card) */
+/* the card left of a lifted one: its bottom-right corner (the index) would peek out half cut, so that corner stays blank paper */
+#b2-game .b2-card.b2-cov:after{content:'';position:absolute;right:0;bottom:0;width:calc(64px - var(--b2-st,51px));height:30px;background:#fbf8f1;border-radius:0 0 5px 0;box-shadow:inset -.5px -.5px 0 #e2dacb}
 /* bomb cut-in (once, no loop) */
 #b2-fx{position:absolute;inset:0;pointer-events:none;z-index:6}
-.b2-bomb{position:absolute;left:0;right:0;top:calc(50% - 70px);height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:linear-gradient(90deg,transparent,#2a0a22ee 22%,#2a0a22ee 78%,transparent);border-top:2px solid #ff8ad8;border-bottom:2px solid #ff8ad8;box-shadow:0 0 18px #ff2fae66;animation:b2-bomb 1.5s ease-out both}
+.b2-bomb{position:absolute;left:0;right:0;top:calc((58px + var(--b2-fb,213px)) / 2 - 56px);height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:linear-gradient(90deg,transparent,#2a0a22ee 22%,#2a0a22ee 78%,transparent);border-top:2px solid #ff8ad8;border-bottom:2px solid #ff8ad8;box-shadow:0 0 18px #ff2fae66;animation:b2-bomb 1.5s ease-out both}
 .b2-bomb img{position:absolute;left:calc(50% - 250px);bottom:-2px;height:150px;width:auto;filter:drop-shadow(0 0 10px #ff2fae66)}
 .b2-bomb b{font:900 44px/1 var(--ng);letter-spacing:.15em;text-indent:.15em;color:#fff6fc;text-shadow:0 0 4px #fff,0 0 14px #ff2fae,0 0 30px #ff2fae}
 .b2-bomb span{font:600 12px var(--ui);color:#7fe9ff;letter-spacing:.1em}
@@ -147,7 +160,7 @@
 .b2-row>strong,.b2-amt strong{font:normal 17px var(--led);color:#ffc35a;text-align:right}
 .b2-row>strong.b2-neg,.b2-amt strong.b2-neg{color:#ff4d5e}
 .b2-amt{display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:0}
-.b2-amt small{font:normal 10px/1 var(--led);color:#a899ba;white-space:nowrap}
+.b2-amt small{font:500 11px/1.2 var(--ui);color:#cdc2da;white-space:nowrap}
 .b2-over .b2-row{grid-template-columns:28px 140px minmax(0,1fr) 96px}
 .b2-rank{font:22px var(--led);color:#ffc35a;text-align:center}
 .b2-ostat{font-size:11px;color:#d8c8e3}
