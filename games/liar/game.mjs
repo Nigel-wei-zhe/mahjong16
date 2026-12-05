@@ -123,7 +123,7 @@ function die(f,cls=''){if(!f)return `<svg class="lr-d lr-dq ${cls}" viewBox="0 0
  return `<svg class="lr-d ${cls}" viewBox="0 0 40 40" role="img" aria-label="${f} 點"><rect x="2" y="2" width="36" height="36" rx="8"/>${PIP[f].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${f===1?6.5:3.6}"${f===1?' class="lr-p1"':''}/>`).join('')}</svg>`}
 const CUP=`<svg class="lr-cupsvg" viewBox="0 0 64 48" aria-hidden="true"><path class="lr-cb" d="M12 42 L18 12 Q32 2 46 12 L52 42 Z"/><path class="lr-cr" d="M20 16 Q32 9 44 16"/><ellipse class="lr-cl" cx="32" cy="42" rx="24" ry="4.5"/></svg>`;
 const MYCUP=`<div class="lr-mycup"><svg viewBox="0 0 100 56" aria-hidden="true"><path class="lr-cb" d="M14 50 L22 14 Q50 0 78 14 L86 50 Z"/><path class="lr-cr" d="M26 18 Q50 8 74 18"/><ellipse class="lr-cl" cx="50" cy="50" rx="37" ry="5.5"/></svg></div>`;
-const head=s=>{const a=window.AVATARS?.[chr(s)]?.a;return `<span class="lr-face">${a?`<img alt="${esc(nameOf(s))}" src="${a}" draggable="false">`:''}</span>`};
+const head=s=>{const a=window.AVATARS?.[chr(s)]?.a;return `<span class="lr-face${s===mySeat()?' lr-faceme':''}">${a?`<img alt="${esc(nameOf(s))}" src="${a}" draggable="false">`:''}</span>`};
 const bidHTML=(b,size='')=>b?`<span class="lr-bid ${size}"><i>${b.c}</i><small>個</small>${die(b.f)}</span>`:'';
 function mount(){let el=$('lr-game');if(el)return el;el=document.createElement('div');el.id='lr-game';
  el.innerHTML=`<div class="lr-felt"></div><header class="lr-head"><div class="lr-sign" id="lr-sign"></div><div class="lr-tools"><button id="lr-auto">託管</button><button id="lr-set">設定</button></div></header>`+
@@ -170,13 +170,13 @@ function seats(st){const me=mySeat(),pov=Math.max(0,me);return [1,2,3].map(rel=>
   `<div class="lr-zone"><div class="lr-bubw">${bubHTML(s)}</div><div class="lr-tray${open?' lr-open':''}${Date.now()<ui.rollEnd&&!open?' lr-shake':''}">${open?`<div class="lr-dice">${diceRow(s,st,'')}</div>`:CUP}</div><div class="lr-tags">${kindTag(s,st)}${cntTag(s,st)}</div></div></div>`}).join('')}
 // how many of face f my five dice count for (the same number in the gauge and in the bid panel — UI review H3)
 function mineOf(f){const me=mySeat(),d=me>=0?G.lrDice?.[me]:null;return d&&f?countHand(d,f,!!G.lrWild&&f!==1):-1}
-// pressure gauge, hung right under the standing bid's big numbers (4th round): its count lit, all cyan (pink means "me"); its face at the
-// left end, nothing on it (how many I hold lives on my dice and the face buttons — review4 H1). 平均約 N 個 on a line that runs through the
-// tubes (review4 M1); 5/10/15 under the middle of tubes 5/10/15 (M4). No probabilities.
-function gauge(){const b=G.lrBid;if(!b)return'';const f=b.f,c=b.c,wild=!!G.lrWild&&f!==1,avg=MAXC*(wild?1/3:1/6),at=x=>`left:${(Math.min(MAXC,x)/MAXC*100).toFixed(1)}%`;
+// pressure gauge, hung right under the big numbers: always the standing bid only, lit cyan, on every turn (7th round: a draft of mine here
+// was read as a picture of the bid above it — review6 H1); none before the first bid. Its face at the left end; 全桌平均約 N 個 right above
+// its line through the tubes, kept inside the bar near the ends (review6 M1); 5/10/15 under tubes 5/10/15. Nothing about how many I hold.
+function gauge(){const b=G.lrBid;if(!b)return'';const f=b.f,c=b.c,wild=!!G.lrWild&&f!==1,avg=MAXC*(wild?1/3:1/6),pc=(Math.min(MAXC,avg)/MAXC*100).toFixed(1),at=x=>`left:${(Math.min(MAXC,x)/MAXC*100).toFixed(1)}%`;
  const segs=Array.from({length:MAXC},(_,i)=>`<i class="${i<c?'lr-gc':''}" style="--k:${(.5+.5*(i+1)/MAXC).toFixed(2)}"></i>`).join('');
  const nums=[5,10,15].map(n=>`<b class="lr-gn" style="--n:${n-1}">${n}</b>`).join('');   // tube n's middle: (n-1)·(tube+gap) + tube/2
- return `<div class="lr-gauge"><span class="lr-gf">${die(f)}</span><div class="lr-gbar"><b class="lr-gm lr-gavg" style="${at(avg)}">平均約 <i>${Math.round(avg)}</i> 個</b><div class="lr-gsegs">${segs}</div><span class="lr-gline" style="${at(avg)}"></span>${nums}</div></div>`}
+ return `<div class="lr-gauge"><span class="lr-gf">${die(f)}</span><div class="lr-gbar"><b class="lr-gm lr-gavg" style="left:clamp(38px,${pc}%,calc(100% - 38px))">全桌平均約 <i>${Math.round(avg)}</i> 個</b><div class="lr-gsegs">${segs}</div><span class="lr-gline" style="${at(avg)}"></span>${nums}</div></div>`}
 // the result, told from this player's side (or neutrally when she is not in it)
 function resultHTML(r,me){const d=(G.lrD?.[me]||0)*cfg().b,T=me===r.caller?(r.held?['抓錯了…',0]:['抓到了！',1]):me===r.bidder?(r.held?['喊中了！',1]:['被抓包！',0]):null;
  if(!T)return `<b class="lr-say lr-mid0">${r.held?`${esc(nameOf(r.bidder))} 喊中了`:`${esc(nameOf(r.caller))} 抓到 ${esc(nameOf(r.bidder))}`}</b>`;
@@ -195,7 +195,9 @@ function midHTML(st,me){const r=G.lrRes,b=G.lrBid;
  const L=G.lrBids||[],prev=L[L.length-2],jump=b&&prev&&b.c-prev.c>=2?b.c-prev.c:0,slam=ui.slam===L.length?' lr-slam':'';
  const hero=b?`<div class="lr-now${slam}">${head(b.s)}${bidHTML(b,'lr-lg')}${jump?`<em class="lr-jump">跳 +${jump}</em>`:''}</div>`
   :myTurn()?'<b class="lr-first">你先喊・至少 <i>5</i> 個</b>':G.lrPh==='bid'&&G.ph==='play'?`<span class="lr-line">${who(G.lrTurn)} 先喊</span>`:'';
- return `${hero}${G.lrPh==='bid'?gauge():''}`}   // two layers: the bid, its gauge right under it (4th round; no history row)
+ return {hero,gauge:G.lrPh==='bid'?gauge():''}}   // two layers: the bid, its gauge right under it (4th round; no history row); drawn apart (putMid)
+// the middle: during bidding two boxes (display:contents) so − ＋ and the faces redraw only the gauge, not the slamming bid above it
+function putMid(m){if(typeof m==='string'){put('lr-mid',m);return}if(!$('lr-hero'))put('lr-mid','<div id="lr-hero" class="lr-mbox"></div><div id="lr-gw" class="lr-mbox"></div>');put('lr-hero',m.hero);put('lr-gw',m.gauge)}
 function myBal(st){const me=mySeat();let v=G.bk?.[meId()]??W.bal;if(G.lrRes&&st&&!st.done&&G.lrD?.[me])v-=G.lrD[me]*cfg().b;return v}   // the balance moves when the result shows, not before
 function kindMine(d){const k=handKind(d);return k==='str'?'<em class="lr-kt lr-ks">順子・算 0 顆</em>':k==='leo'?'<em class="lr-kt lr-kl">豹子 +1</em>':''}
 // bottom right, two groups (UI review H1, M1, M2, M10): "what I bid" (count stepper + how many I hold of the picked face, the six faces) and,
@@ -203,7 +205,7 @@ function kindMine(d){const k=handKind(d);return k==='str'?'<em class="lr-kt lr-k
 function ctlHTML(){const me=mySeat();if(me<0||G.st!=='play'||G.ph!=='play'||G.lrPh!=='bid'||G.lrTurn!==me||Date.now()<ui.rollEnd)return'';
  const ok=canAct(),b=G.lrBid,c=ui.selC,f=ui.selF,valid=validBid(G,c,f),wild=G.lrWild&&f!==1,d=G.lrDice[me],n=mineOf(f),k=handKind(d);
  // 順子: no corner numbers (every face counts 0; the tray says 順子・算 0 顆)
- const faces=UP.map(x=>{const h=k==='str'?0:mineOf(x);return `<button class="lr-fb${x===f?' lr-sel':''}" data-lr-f="${x}" ${ok&&validBid(G,c,x)?'':'disabled'} aria-label="${x} 點${h?`，我有 ${h} 顆`:''}">${die(x)}${h?`<b class="lr-fn" title="我有 ${h} 顆">${h}</b>`:''}</button>`}).join('');
+ const faces=UP.map(x=>{const h=k==='str'?0:mineOf(x);return `<button class="lr-fb${x===f?' lr-sel':''}" data-lr-f="${x}" ${ok&&validBid(G,c,x)?'':'disabled'} aria-label="${x} 點${h?`，我有 ${h} 顆`:''}">${die(x)}${h?`<b class="lr-fn" title="我有 ${h} 顆">×${h}</b>`:''}</button>`}).join('');
  return `<div class="lr-pick"><div class="lr-row"><button class="lr-st" data-lr-c="-1" ${ok&&c>lowC()?'':'disabled'} aria-label="少一個">−</button><span class="lr-n"><i>${c}</i><small>個</small></span><button class="lr-st" data-lr-c="1" ${ok&&c<MAXC?'':'disabled'} aria-label="多一個">＋</button></div><div class="lr-row lr-faces">${faces}</div></div>`+
   `<div class="lr-acts"><button id="lr-call" class="lr-cyan" ${ok&&b?'':'disabled'}>抓</button><button id="lr-bid" class="lr-primary" ${ok&&valid?'':'disabled'} aria-label="喊 ${c} 個 ${f} 點"><span>喊</span><i>${c}</i><small>個</small>${die(f)}</button></div>`}
 // the smallest count any legal bid can have now (no standing bid: 5; else the same count with a bigger face, or one more after 1s)
@@ -223,7 +225,7 @@ function renderLR(){
  if(over&&R&&myAuto&&me>=0&&ui.autoOff!==G.gid){ui.autoOff=G.gid;setTimeout(()=>{if(G.st==='over'&&myAuto)$('auto').click()},0)}   // 託管 ends with the match, so 再來一場 counts this player
  $('lr-auto').textContent=myAuto?'取消託管':'託管';
  syncSel();fixSel();
- put('lr-seats',seats(st));put('lr-mid',midHTML(st,me));put('lr-sign',signHTML());
+ put('lr-seats',seats(st));putMid(midHTML(st,me));put('lr-sign',signHTML());
  $('lr-mid').classList.toggle('lr-midme',myTurn());
  $('lr-mid').classList.toggle('lr-hush',!!(st&&st.cut));el.classList.toggle('lr-rdone',!!(st&&st.done));   // under the 抓！ banner the middle waits (2nd review 中6); the result line alone is brightest (低4)
  const turn=myTurn();
@@ -247,6 +249,10 @@ function renderLR(){
  $('lr-mine').classList.toggle('lr-cer',cer);$('lr-mine').classList.toggle('lr-pick',canAct());
  put('lr-ctl',ctlHTML());
  frameLR()}
+// the newest bid's bubble pops once, when this tab first draws that bid; a later redraw shows it plain (the CSS animation used to restart on
+// every redraw of the seats, so a redraw caught it small and faint — 6th round)
+function popTop(){const k=B.handKey()+':'+(G.lrBids||[]).length;if(ui.popKey===k)return;ui.popKey=k;if(quick()||calm())return;
+ const e=document.querySelector('#lr-game .lr-bub.lr-top .lr-bid');try{e?.animate([{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'none'}],{duration:250,easing:'ease-out'})}catch{}}
 // the opening ritual (this tab's clock, from the moment it sees the new hand): shake, 叩, my cup lifts, my dice pop out
 function ritual(){const ms=rollMs();if(!ms)return;ui.rollEnd=Date.now()+ms;const snd=(k,t)=>setTimeout(()=>{try{sfx(k)}catch{}},t);
  snd('shake',0);snd('cup',900);for(let i=0;i<5;i++)ping(1568*semi(i*2),980+i*70,.06,.05,'sine');
@@ -268,7 +274,7 @@ function quip(s,t,ms=2600){const me=mySeat(),rel=(s-Math.max(0,me)+4)%4;if(!rel)
  const d=document.createElement('div');d.className='lr-quip lr-q'+rel;d.style.animationDuration=ms+'ms';d.textContent=t;fx.appendChild(d);setTimeout(()=>d.remove(),ms);
  const wb=box(document.querySelector(`.lr-seat[data-lr-seat="${s}"] .lr-who`)),win=box(document.querySelector(`.lr-seat[data-lr-seat="${s}"] .lr-win`));if(!wb||!win)return;
  const w=d.offsetWidth,cx=win.x+win.w/2,x=rel===1?win.x+win.w-w:win.x;
- d.style.left=x.toFixed(1)+'px';d.style.top=(wb.y+wb.h+9).toFixed(1)+'px';d.style.setProperty('--tx',Math.max(10,Math.min(w-10,cx-x)).toFixed(1)+'px')}
+ d.style.left=x.toFixed(1)+'px';d.style.top=(wb.y+wb.h+(rel===2?4:9)).toFixed(1)+'px';d.style.setProperty('--tx',Math.max(10,Math.min(w-10,cx-x)).toFixed(1)+'px')}
 // an element's box in #lr-game's own coordinates
 function box(el){if(!el)return null;const w=el.offsetWidth,h=el.offsetHeight;let x=0,y=0;while(el&&el.id!=='lr-game'){x+=el.offsetLeft;y+=el.offsetTop;el=el.offsetParent}return el?{x,y,w,h}:null}
 // a window's (or my plate's) centre in #lr-game's own coordinates (the root may be zoomed or turned)
@@ -296,6 +302,7 @@ function renderRes(){
  el.innerHTML=head+`<div class="lr-rbody"><div class="lr-rart">${wsrc?`<img alt="" src="${wsrc}">`:''}</div><div class="lr-rows">${rows}</div></div>`}
 function frameLR(){
  const el=$('lr-game');if(!el||el.hidden)return;
+ popTop();
  if(G.pz&&G.ph==='play'&&isHost)clock();
  if(pending!==ui.pend){ui.pend=pending;renderLR();return}   // the shell drops pending after 2.5 s without telling the game: redraw the controls
  if(ui.rollEnd&&Date.now()>=ui.rollEnd&&ui.rollEnd!==ui.drawnRoll){ui.drawnRoll=ui.rollEnd;renderLR();return}

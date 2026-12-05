@@ -9,7 +9,7 @@
 #lr-game .lr-primary:disabled{color:#c7a9bd;border-color:#6a4a62;background:#1c1020;box-shadow:none;text-shadow:none;opacity:1}
 #lr-game .lr-cyan{color:#effcff;border-color:#7fe9ff;background:#0c2532;box-shadow:0 0 11px #14c8ff55,inset 0 0 8px #14c8ff33;text-shadow:0 0 6px #14c8ff}
 #lr-game .lr-cyan:disabled{color:#8aa3ad;border-color:#33505c;background:#101a20;box-shadow:none;text-shadow:none;opacity:1}
-.lr-felt{position:absolute;left:calc(var(--edge) + 70px);right:calc(var(--edge) + 70px);top:40px;bottom:100px;border-radius:120px;border:8px solid #170d21;background:radial-gradient(ellipse at 50% 42%,#2b3062,#10112a 78%);box-shadow:0 0 0 2px #a33476,0 0 24px #ff2fae22,inset 0 0 70px #0007;pointer-events:none}
+.lr-felt{position:absolute;left:calc(var(--edge) + 70px);right:calc(var(--edge) + 70px);top:40px;bottom:140px;border-radius:120px;border:8px solid #170d21;background:radial-gradient(ellipse at 50% 42%,#2b3062,#10112a 78%);box-shadow:0 0 0 2px #a33476,0 0 24px #ff2fae22,inset 0 0 70px #0007;pointer-events:none}
 .lr-head{position:absolute;top:8px;left:var(--edge);right:var(--edge);display:flex;justify-content:space-between;align-items:flex-start;z-index:3;pointer-events:none}
 .lr-head>*{pointer-events:auto}
 .lr-sign{display:flex;flex-direction:column;align-items:flex-start;gap:5px;pointer-events:none}
@@ -44,7 +44,7 @@
 .lr-who{position:absolute;display:flex;flex-direction:column;align-items:center;gap:4px;z-index:2}
 .lr-pos3 .lr-who{left:var(--edge);top:58px;align-items:flex-start}
 .lr-pos1 .lr-who{right:var(--edge);top:58px;align-items:flex-end}
-.lr-pos2 .lr-who{right:calc(50% + 8px);top:6px;flex-direction:row;align-items:flex-end}   /* plate on the window's bottom line: room above it for 託管／被抓 */
+.lr-pos2 .lr-who{right:calc(50% + 4px);top:6px;flex-direction:row;align-items:flex-end}   /* plate on the window's bottom line: room above it for 託管／被抓 */
 .lr-win{position:relative;width:80px;height:88px;border-radius:12px;overflow:hidden;background:linear-gradient(#31213e88,#100919);border:1px solid #8f629b66;flex-shrink:0}
 .lr-win:after{content:'';position:absolute;inset:auto 0 0;height:16px;background:linear-gradient(transparent,#100919cc);pointer-events:none}
 .lr-win img{position:absolute;top:0;left:0;width:100%;height:auto;pointer-events:none}
@@ -55,6 +55,7 @@
 .lr-plate{position:relative;box-sizing:border-box;width:96px;padding:3px 5px 6px 7px;background:#120a1ae6;border-radius:8px;box-shadow:inset 0 0 0 1px #4a4458;display:flex;flex-direction:column;align-items:center;gap:2px}
 .lr-pl1{display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;min-width:0;min-height:18px}
 .lr-pres{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.lr-pres strong{font:normal 14px/1 var(--led);color:#ffc35a}.lr-pres strong.lr-neg{color:#ff4d5e}   /* money: DotGothic amber, red when lost (6th round) */
 .lr-ptag{position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);display:flex;gap:3px;white-space:nowrap;z-index:1}
 .lr-ptag em{background:#0b0712}
 .lr-caught{font:700 10px/1 var(--ng);font-style:normal;color:#efe6f5;padding:2px 4px;border-radius:3px;box-shadow:inset 0 0 0 1px #b3a3c2}   /* neutral until the result: red/green belong to win/lose only (4th round) */
@@ -70,15 +71,23 @@
 .lr-clock.lr-hot small,.lr-bsec.lr-hot small{color:#ffb3bb}
 /* each seat's zone: her latest bid, the cup (or her dice once open), tags */
 .lr-zone{position:absolute;display:flex;flex-direction:column;gap:4px;z-index:2;width:124px}
-.lr-pos3 .lr-zone{left:calc(var(--edge) + 104px);top:58px;align-items:flex-start}
-.lr-pos1 .lr-zone{right:calc(var(--edge) + 104px);top:58px;align-items:flex-end}
-.lr-pos2 .lr-zone{left:calc(50% + 8px);top:4px;align-items:flex-start;width:236px;display:grid;grid-template-columns:auto 1fr;grid-template-areas:"tray bub" "tags tags";column-gap:8px;row-gap:2px}
-.lr-pos2 .lr-tray{grid-area:tray}.lr-pos2 .lr-bubw{grid-area:bub;align-self:end}.lr-pos2 .lr-tags{grid-area:tags}
+.lr-pos3 .lr-zone{left:calc(var(--edge) + 104px)}
+.lr-pos1 .lr-zone{right:calc(var(--edge) + 104px)}
+/* 7th round: a side seat's bubble sits beside her own cup (toward the middle), clearly hers and away from the top seat's face */
+:is(.lr-pos3,.lr-pos1) .lr-zone{top:88px;width:auto;display:grid;grid-template-columns:auto auto;column-gap:8px;row-gap:4px;align-items:end}
+.lr-pos3 .lr-zone{grid-template-areas:"tray bub" "tags tags"}
+.lr-pos1 .lr-zone{grid-template-areas:"bub tray" "tags tags";justify-items:end}
+:is(.lr-pos3,.lr-pos1) .lr-tray{grid-area:tray}:is(.lr-pos3,.lr-pos1) .lr-bubw{grid-area:bub;min-height:0}:is(.lr-pos3,.lr-pos1) .lr-tags{grid-area:tags}
+.lr-pos2 .lr-zone{left:calc(50% + 12px);top:4px;width:auto;align-items:center}   /* 6th round: right beside her plate; the bubble under the cup, inside the felt (not on its rim) */
+.lr-pos2 .lr-tray{order:0}.lr-pos2 .lr-bubw{order:1;min-height:0}.lr-pos2 .lr-tags{order:2}
+.lr-pos2 .lr-bubw:empty{display:none}
+.lr-pos2 .lr-tray.lr-open{height:26px;align-items:flex-start}   /* 7th round: her open dice wholly above the felt's rim, not cut by it */
+.lr-pos2 .lr-tray.lr-open~.lr-tags{margin-top:18px}
 .lr-bubw{min-height:24px;display:flex;align-items:center}
 /* a seat's last bid: dim; the standing (latest) one simply brighter — no pink frame, pink means whose turn (M14) */
 .lr-bub{display:inline-flex}
 .lr-bub .lr-bid{padding:2px 7px 2px 8px;border-radius:12px;background:#120a1ae6;box-shadow:inset 0 0 0 1px #4a4458;opacity:.6}
-.lr-bub.lr-top .lr-bid{opacity:1;background:#1d1528;box-shadow:inset 0 0 0 1px #d9cde6;animation:lr-pop .25s ease-out both}
+.lr-bub.lr-top .lr-bid{opacity:1;background:#1d1528;box-shadow:inset 0 0 0 1px #d9cde6}
 .lr-tray{position:relative;height:46px;min-width:64px;display:flex;align-items:flex-end}
 .lr-cupsvg{width:64px;height:48px;display:block;overflow:visible}
 .lr-cb{fill:#1c0f28;stroke:#ff8ad8;stroke-width:2;filter:drop-shadow(0 0 4px #ff2fae88)}
@@ -105,12 +114,13 @@
 .lr-wl-l{--c:#ff6b7a;--g:#ff2d48;--d:#2a070d;color:#fff0f2}
 @keyframes lr-pop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
 /* middle */
-#lr-mid{transition:opacity .12s;position:absolute;left:calc(var(--edge) + 222px);right:calc(var(--edge) + 222px);top:max(96px,calc(50% - 104px));height:180px;box-sizing:border-box;padding-bottom:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;z-index:1;pointer-events:none;text-align:center}
+#lr-mid{transition:opacity .12s;position:absolute;left:calc(var(--edge) + 222px);right:calc(var(--edge) + 222px);top:max(84px,calc(50% - 116px));height:160px;box-sizing:border-box;padding-bottom:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;z-index:1;pointer-events:none;text-align:center}
 .lr-nx{font:500 11px/1.2 var(--ui);color:#d4c7e0;letter-spacing:.04em}
 .lr-nx i{font:normal 13px/1 var(--led);font-style:normal;color:#ffc35a;margin-right:2px}
 .lr-say{font:900 22px/1.1 var(--ng);letter-spacing:.14em;text-indent:.14em;color:#e9fbff;text-shadow:0 0 3px #fff,0 0 10px #14c8ff}
 .lr-now{line-height:1;display:flex;align-items:center;gap:9px;position:relative}
-.lr-face{width:34px;height:34px;border-radius:50%;overflow:hidden;flex-shrink:0;background:#1c1226;box-shadow:0 0 0 1px #ff8ad8,0 0 10px #ff2fae66}
+.lr-face{width:34px;height:34px;border-radius:50%;overflow:hidden;flex-shrink:0;background:#1c1226;box-shadow:0 0 0 1px #b8a9c8}
+.lr-face.lr-faceme{box-shadow:0 0 0 1px #ff8ad8,0 0 8px #ff2fae55}   /* pink = me (6th round) */
 .lr-face img{width:100%;height:100%;object-fit:cover;object-position:50% 15%;display:block}
 .lr-slam .lr-bid{animation:lr-slam .42s cubic-bezier(.2,1.5,.45,1) both}
 .lr-slam .lr-face{animation:lr-pop .3s ease-out both}
@@ -119,7 +129,8 @@
 /* pressure gauge right under the standing bid (4th round): lit tubes all cyan, unlit = off; the face at the left end carries my count as
    the face buttons' corner badge; 全桌平均 an unlit label on its tick; 5/10/15 under the bar */
 .lr-gauge{display:flex;align-items:center;gap:8px;margin-top:3px}
-.lr-gf{width:20px;flex-shrink:0}
+.lr-gf{position:relative;width:20px;flex-shrink:0}
+.lr-mbox{display:contents}
 .lr-gbar{position:relative;width:196px;padding:15px 0 13px}
 .lr-gsegs{display:flex;gap:2px;height:9px}
 .lr-gsegs i{flex:1;border-radius:2px;background:#ffffff0d;box-shadow:inset 0 0 0 1px #ffffff1a}
@@ -174,14 +185,14 @@
 #lr-me b{font:600 11px/14px var(--ui);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lr-bal{font-size:10px;line-height:13px;color:#a899ba;white-space:nowrap}
 .lr-bal i{font:normal 13px var(--led);font-style:normal;color:#ffc35a;margin-left:3px}
-#lr-mine{position:absolute;left:var(--edge);bottom:var(--bot);width:246px;height:52px;display:flex;align-items:center;justify-content:center;z-index:3}
+#lr-mine{position:absolute;left:var(--edge);bottom:var(--bot);width:236px;height:52px;display:flex;align-items:center;justify-content:center;z-index:3}
 #lr-mine:empty{display:none}
 .lr-mytray{position:absolute;inset:0;border-radius:14px;background:#0b0613d9;box-shadow:inset 0 0 0 1px #ff8ad855,0 0 12px #ff2fae22;pointer-events:none}
 .lr-mk{position:absolute;right:0;bottom:calc(100% + 6px);max-width:90px;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
 .lr-mk:empty{display:none}
 #lr-mine .lr-tray{height:48px}
 .lr-big{gap:5px;position:relative}
-.lr-big .lr-d{width:42px}
+.lr-big .lr-d{width:40px}
 #lr-mine.lr-pick .lr-big .lr-d{cursor:pointer}
 /* my own cup: during the ritual it covers my dice, shakes, slams, then lifts away and is gone (L7: no faint cup left on the tray's edge) */
 .lr-mycup{position:absolute;left:50%;bottom:-2px;width:124px;margin-left:-62px;opacity:0;pointer-events:none;transform-origin:50% 100%;z-index:2}
@@ -192,23 +203,24 @@
 .lr-cer .lr-big .lr-d{animation:lr-popin .22s cubic-bezier(.3,1.6,.5,1) .95s both}
 .lr-cer .lr-big .lr-d:nth-child(2){animation-delay:1.02s}.lr-cer .lr-big .lr-d:nth-child(3){animation-delay:1.09s}.lr-cer .lr-big .lr-d:nth-child(4){animation-delay:1.16s}.lr-cer .lr-big .lr-d:nth-child(5){animation-delay:1.23s}
 @keyframes lr-popin{from{opacity:0;transform:translateY(10px) scale(.5)}to{opacity:1;transform:none}}
-#lr-ctl{position:absolute;left:calc(var(--edge) + 256px);right:var(--edge);bottom:var(--bot);height:108px;display:flex;justify-content:space-between;z-index:3}
+#lr-ctl{position:absolute;left:calc(var(--edge) + 246px);right:var(--edge);bottom:var(--bot);height:108px;display:flex;justify-content:space-between;z-index:3}
 #lr-ctl:empty{display:none}
-.lr-pick{width:279px;height:100px;align-self:flex-end;display:flex;flex-direction:column;justify-content:space-between}
+.lr-pick{width:304px;height:100px;align-self:flex-end;display:flex;flex-direction:column;justify-content:space-between}
 .lr-row{display:flex;align-items:center;gap:4px}
-.lr-faces{gap:3px}
+.lr-faces{gap:8px}
 #lr-ctl .lr-st{width:44px;height:44px;padding:0 0 2px;font:700 20px/1 var(--ui);color:#7fe9ff}
 .lr-n{display:inline-flex;align-items:baseline;justify-content:center;gap:2px;min-width:50px}
 .lr-n i{font:normal 26px/1 var(--led);font-style:normal;color:#ffc35a}
 .lr-n small{font:500 10px var(--ui);color:#cdbfdc}
 /* how many of the picked face I hold: in the "what I bid" group, with that face drawn (M1) */
-#lr-ctl .lr-fb{position:relative;overflow:visible;width:44px;height:44px;padding:6px;border-radius:8px;background:#120a1a}
+#lr-ctl .lr-fb{position:relative;overflow:hidden;flex-shrink:0;width:44px;height:44px;padding:0;border-radius:8px;background:#120a1a}
+#lr-ctl .lr-fb .lr-d{position:absolute;left:5px;bottom:5px;width:26px}
 /* how many of this face I hold: a corner number on the face itself (2nd review 高1); same count as the gauge's 我有 */
-.lr-fn{position:absolute;top:-6px;right:-5px;min-width:16px;height:16px;box-sizing:border-box;padding:0 3px;border-radius:8px;background:#1d1306;box-shadow:inset 0 0 0 1px #ffc35a;font:normal 12px/16px var(--led);color:#ffc35a;text-align:center;pointer-events:none}
+.lr-fn{position:absolute;top:3px;right:3px;height:14px;box-sizing:border-box;padding:0 2px;border-radius:4px;background:#1d1306e6;font:normal 12px/14px var(--led);color:#ffc35a;text-align:center;pointer-events:none}   /* ×N inside its own button's top-right corner (review6 M2, M3) */
 #lr-ctl .lr-fb:disabled .lr-fn{opacity:1}
 #lr-ctl .lr-fb.lr-sel{border-color:#ff8ad8;box-shadow:0 0 0 1px #ff2fae,0 0 10px #ff2fae88;background:#2a0d22}
 #lr-ctl .lr-fb:disabled{opacity:.25}
-.lr-acts{width:112px;display:flex;flex-direction:column;justify-content:space-between}   /* 108 tall: 抓 and 喊 20px apart (2nd review 中3) */
+.lr-acts{width:104px;display:flex;flex-direction:column;justify-content:space-between}   /* 108 tall: 抓 and 喊 20px apart (2nd review 中3) */
 #lr-ctl #lr-call,#lr-ctl #lr-bid{width:100%;height:44px;padding:0 8px 1px}
 #lr-ctl #lr-call{font-size:16px;letter-spacing:.3em;text-indent:.3em}
 #lr-ctl #lr-bid{display:flex;align-items:center;justify-content:center;gap:4px;letter-spacing:0}
