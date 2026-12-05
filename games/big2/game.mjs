@@ -1,4 +1,4 @@
-import {NAMES,classify,whyNot,legalPlays,smallest,deal as dealCards,scoreHand,redact as privateView,choose,profileFor,faceId,label} from './engine.mjs';
+import {NAMES,RANKS,classify,whyNot,legalPlays,smallest,deal as dealCards,scoreHand,redact as privateView,choose,profileFor,faceId,label} from './engine.mjs';
 import {cardFace} from '../c13/cards.mjs';
 import {MEASURED} from './stats.mjs';
 const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./style.css',import.meta.url);document.head.appendChild(css);
@@ -72,17 +72,21 @@ Object.assign(B,{
 // Selection, hint position, sort order and effect timing stay in this module, never in G.
 const ui={key:'',sel:new Set(),bySuit:false,hint:-1,note:'',ev:-1,pass:[0,0,0,0],endKey:'',endAt:0,seen:'',land:'',pend:false};
 function mount(){let el=$('b2-game');if(el)return el;el=document.createElement('div');el.id='b2-game';
- el.innerHTML=`<div class="b2-felt"></div><header class="b2-head"><div><b>大老二</b><small id="b2-round"></small></div><div class="b2-tools"><button id="b2-auto">託管</button><button id="b2-set">設定</button></div></header><div id="b2-seats"></div><section id="b2-mid"><div id="b2-prev"></div><div id="b2-top"></div></section><div id="b2-me"></div><div id="b2-status" role="status"></div><div id="b2-btns"><button id="b2-sort">依花色</button><button id="b2-hint">提示</button><button id="b2-pass">PASS</button><button id="b2-play" class="b2-primary">出牌</button></div><div id="b2-hand"></div><div id="b2-fx"></div><section id="b2-res" hidden></section>`;
+ el.innerHTML=`<div class="b2-felt"></div><header class="b2-head"><div><b>大老二</b><small id="b2-round"></small></div><div class="b2-tools"><button id="b2-auto">託管</button><button id="b2-set">設定</button></div></header><div id="b2-seats"></div><section id="b2-mid"><div id="b2-prev"></div><div id="b2-top"></div></section><div id="b2-bar"><div id="b2-me"></div><div id="b2-status" role="status"></div><div id="b2-btns"><button id="b2-sort">依花色</button><button id="b2-hint">提示</button><button id="b2-pass">PASS</button><button id="b2-play" class="b2-primary">出牌</button></div></div><div id="b2-hand"></div><div id="b2-fx"></div><section id="b2-res" hidden></section>`;
  root.appendChild(el);el.addEventListener('click',onClick);return el}
 function put(id,html){const e=$(id);if(e&&e._h!==html){e._h=html;e.innerHTML=html}}
 function portrait(s,key='n'){const a=window.AVATARS?.[chr(s)]||{};if(!a[key])key='n';const wide=(a.nx||[]).includes(key);return `<div class="b2-win ${wide?'b2-wide':''}">${a[key]?`<img alt="${esc(BOTS[chr(s)]||'')}" src="${a[key]}" draggable="false">`:''}</div>`}
 const face=(c,mini)=>`<img alt="${label(c)}" src="${cardFace(faceId(c),mini)}" draggable="false">`;
 const who=s=>s===mySeat()?'你':esc(nameOf(s));
+// signed amount with thousands, from the shell's fmt() (± without $; the $ form is money())
+const sgn=n=>fmt(n).replace(/\d+/,d=>(+d).toLocaleString('en-US'));
+// the hand to beat, in words: 對子 8, 單張 ♦8, 葫蘆 K (straights: just the type)
+function beatTxt(top){if(!top)return'';const k=top.k,t=top.t;return NAMES[t]+(t==='single'?' '+label(k):t==='pair'?' '+RANKS[k>>2]:t==='full'||t==='quad'?' '+RANKS[k]:'')}
 const left=s=>(G.b2Hands?.[s]||[]).length;
 function secs(){return Math.max(0,Math.ceil(((G.b2Deadline||0)-Date.now())/1000))}
 const passing=s=>!!G.b2Pass?.[s]||Date.now()-ui.pass[s]<1300;
 function seats(){const me=mySeat(),pov=Math.max(0,me);return [1,2,3].map(rel=>{const s=(pov+rel)%4,n=left(s),on=G.ph==='play'&&G.b2Turn===s;
- return `<div class="b2-seat b2-pos${rel}${on?' b2-on':''}" data-b2-seat="${s}">${portrait(s,n<=3?'n3':'n')}<div class="b2-plate"><b>${esc(nameOf(s))}</b><span class="b2-left${n<=3?' b2-low':''}">剩 <i>${n}</i> 張</span>${on?`<em class="b2-clock" id="b2-clock${s}"></em>`:''}</div>${passing(s)?'<em class="b2-pass">PASS</em>':''}</div>`}).join('')}
+ return `<div class="b2-seat b2-pos${rel}${on?' b2-on':''}" data-b2-seat="${s}">${portrait(s,n<=3?'n3':'n')}<div class="b2-plate"><span class="b2-pl1"><b>${esc(nameOf(s))}</b>${on?`<em class="b2-clock" id="b2-clock${s}"></em>`:''}</span><span class="b2-left${n<=3?' b2-low':''}">剩 <i>${n}</i> 張</span></div>${passing(s)?'<em class="b2-pass">PASS</em>':''}</div>`}).join('')}
 function playHTML(p,cls){if(!p)return'';const cl=classify(p.cards),bomb=cl?.bomb;
  return `<div class="b2-play ${cls}${bomb?' b2-bombp':''}"><div class="b2-cards">${p.cards.map(c=>`<span>${face(c,cls==='b2-old'?1:0)}</span>`).join('')}</div><div class="b2-lab"><b>${who(p.s)}</b><span class="${bomb?'b2-bombt':''}">${NAMES[p.t]||''}</span></div></div>`}
 function myView(){const me=mySeat(),hand=(G.b2Hands?.[me]||[]).filter(c=>c>=0),top=topOf(),turn=G.st==='play'&&G.ph==='play'&&G.b2Turn===me&&!G.pz;return{me,hand,top,turn}}
@@ -106,21 +110,26 @@ function renderB2(){
  const lk=G.b2Top?G.b2Top.s+':'+G.b2Top.cards.join():'';
  const fresh=lk&&ui.land!==lk;ui.land=lk;
  put('b2-prev',playHTML(G.b2Top?G.b2Prev:G.b2Prev,'b2-old'));
- const lead=G.ph==='play'&&!G.b2Top?`<div class="b2-free"><b>${G.b2First?'梅花 3 先出':'自由出牌'}</b><span>${G.b2Turn===me?'輪到你':who(G.b2Turn)+' 出牌'}</span></div>`:'';
+ // the one status line of the table (whose turn, what to beat); the bar below only says how to operate
+ const say=G.ph!=='play'?'':G.pz?'牌局暫停':G.b2Turn===me&&me>=0?`輪到你・${top?'要壓過 '+beatTxt(top):G.b2First?'第一手要有梅花 3':'自由出牌'}`:`等 ${esc(nameOf(G.b2Turn))} 出牌…`;
+ const lead=say?`<div class="b2-say${G.b2Top?'':' b2-sayfree'}">${say}</div>`:'';
  const tp=$('b2-top');const th=playHTML(G.b2Top,'b2-now')+lead;
  if(tp._h!==th){tp._h=th;tp.innerHTML=th;const p=tp.querySelector('.b2-now');if(p&&fresh&&!calm()){const rel=(G.b2Top.s-Math.max(0,me)+4)%4;p.style.setProperty('--fx',[0,140,0,-140][rel]+'px');p.style.setProperty('--fy',[120,0,-110,0][rel]+'px');p.classList.add('b2-land')}}
  // my plate, buttons and hand
  const n=hand.length;
- put('b2-me',me<0?'':`<b>${esc(nameOf(me))}</b><span class="b2-left${n<=3?' b2-low':''}">剩 <i>${n}</i> 張</span>${turn?'<em class="b2-clock" id="b2-clockme"></em>':''}${passing(me)?'<em class="b2-pass">PASS</em>':''}`);
+ // my plate, like 吹牛 / 二十一點: face, name, clock box; under it cards left and balance (the shell's ledger)
+ const fa=me>=0?window.AVATARS?.[chr(me)]?.a:'';
+ put('b2-me',me<0?'':`<span class="b2-mface">${fa?`<img alt="${esc(BOTS[chr(me)]||'')}" src="${fa}" draggable="false">`:''}</span><div class="b2-mtxt"><span class="b2-pl1"><b>${esc(nameOf(me))}</b>${turn?'<em class="b2-clock" id="b2-clockme"></em>':''}</span><span class="b2-ml2"><span class="b2-left${n<=3?' b2-low':''}">剩 <i>${n}</i> 張</span><span class="b2-bal">餘額 <i>${money(G.bk?.[meId()]??W.bal)}</i></span></span></div>${passing(me)?'<em class="b2-pass">PASS</em>':''}`);
  $('b2-me').classList.toggle('b2-on',turn);
  for(const c of [...ui.sel])if(!hand.includes(c))ui.sel.delete(c);
  const cards=[...ui.sel],why=whyNot(hand,cards,top,G.b2First),act=canAct(),ok=act&&!why;
  $('b2-play').disabled=!ok;$('b2-pass').disabled=!act||!top;$('b2-hint').disabled=!act;$('b2-sort').disabled=me<0||!n;$('b2-sort').textContent=ui.bySuit?'依點數':'依花色';
- ['b2-btns','b2-hand','b2-status','b2-me'].forEach(id=>$(id).hidden=me<0||open);
- const status=ui.note||(G.pz?'牌局暫停':!turn?(G.ph==='play'?`等 ${who(G.b2Turn)} 出牌…`:''):myAuto||AUTO?'託管中':pending?'送出中…':!cards.length?(top?`壓過 ${NAMES[top.t]}，或 PASS`:G.b2First?'第一手要有梅花 3':'自由出牌，出什麼都行'):why?why:`出 ${NAMES[classify(cards).t]}`);
+  ['b2-btns','b2-hand','b2-status','b2-me'].forEach(id=>$(id).hidden=me<0||open);
+ // how to operate, only on my turn (the table's centre line says whose turn it is and what to beat)
+ const status=myAuto||AUTO?'託管中':!turn||G.pz?'':ui.note||(pending?'送出中…':!cards.length?'點牌選取，再按出牌':why?why:`出 ${NAMES[classify(cards).t]}`);
  const st=$('b2-status');st.textContent=status;st.classList.toggle('b2-bad',!!(turn&&cards.length&&why));
  // hand: one row, overlapping only as much as needed; the index at the top left always shows
- const hw=$('b2-hand').offsetWidth||RW-80,cw=Math.round(Math.max(44,Math.min(62,RH*.14))),step=n>1?Math.min(cw+4,(hw-cw)/(n-1)):0,x0=Math.max(0,(hw-(cw+step*(n-1)))/2);
+ const hw=$('b2-hand').offsetWidth||RW-80,cw=Math.round(Math.max(44,Math.min(60,RH*.132))),step=n>1?Math.min(cw+4,(hw-cw)/(n-1)):0,x0=Math.max(0,(hw-(cw+step*(n-1)))/2);
  el.style.setProperty('--b2-cw',cw+'px');
  put('b2-hand',sorted(hand).map((c,i)=>`<button class="b2-card${ui.sel.has(c)?' b2-sel':''}" style="left:${Math.round(x0+i*step)}px;z-index:${i+1}" data-b2-card="${c}" aria-label="${label(c)}" aria-pressed="${ui.sel.has(c)}">${face(c)}</button>`).join(''));
  frameB2();
@@ -132,6 +141,7 @@ function events(){const e=G.ev;if(!e){return}if(ui.ev<0||e.n<ui.ev){ui.ev=e.n;re
  else if(e.t==='b2:play'||e.t==='b2:end')snd('clack');
  else if(e.t==='b2:bomb'||e.t==='b2:endbomb'){snd('kan');bombFx(e.s)}
  else if(e.t==='b2:deal')snd('clack');
+ if(e.t!=='b2:pass'&&e.s>=0)ui.pass[e.s]=0;   // a seat that just played is no longer passing
  if(G.ph==='play'&&G.b2Turn===me&&me>=0&&e.s!==me)setTimeout(()=>snd('turn'),e.t==='b2:pass'?120:220);
  if(e.t==='b2:end'||e.t==='b2:endbomb')setTimeout(()=>snd(G.res?.w===me?'win':me>=0&&G.res?.d?.[me]<0?'lose':'other'),quick()?0:1400)}
 function bombFx(s){if(quick())return;const fx=$('b2-fx'),t=G.b2Top?.t,a=window.AVATARS?.[chr(s)]||{};
@@ -142,17 +152,19 @@ function renderRes(){
  const me=mySeat(),res=G.res,over=G.st==='over',hum=R&&humans().length>1;
  const ready=hum?`<span class="b2-ready">${humans().filter(s=>G.rdy?.[s]).length}／${humans().length} 人準備</span>`:'';
  const title=over?'今晚的勝負':res.w===me?'你出完了！':`${esc(nameOf(res.w))} 出完了`;
- const head=`<header class="b2-rh"><div><small>${over?`整場結束・共 ${cfg().r} 局`:`第 ${G.hand+1} 局結算`}</small><h2>${title}</h2></div><div><span class="b2-hbal">你的餘額 <i>${money(G.bk?.[meId()]??W.bal)}</i></span>${ready}<button data-b2-next class="b2-primary" ${R&&G.rdy?.[me]?'disabled':''}>${R&&G.rdy?.[me]?'已準備':over?'再來一場':'下一局'}<span id="b2-next-clock"></span></button><button data-b2-leave>離開</button></div></header>`;
+ const head=`<header class="b2-rh"><div><small>${over?`整場結束・共 ${cfg().r} 局`:`第 ${G.hand+1} 局結算`}</small><h2>${title}</h2></div><div><span class="b2-hbal">你的餘額 <i>${money(G.bk?.[meId()]??W.bal)}</i></span>${ready}<small class="b2-nx" id="b2-next-clock"></small><button data-b2-next class="b2-primary" ${R&&G.rdy?.[me]?'disabled':''}>${R&&G.rdy?.[me]?'已準備':over?'再來一場':'下一局'}</button><button data-b2-leave>離開</button></div></header>`;
  const person=(s,note)=>`<button class="b2-person" data-b2-prof="${s}">${portrait(s)}<b>${esc(nameOf(s))}${s===me?'<s>你</s>':''}</b><small>${note}</small></button>`;
  const star=over?ids.slice().sort((a,b)=>G.score[b]-G.score[a])[0]:res.w,art=window.AVATARS?.[chr(star)]||{},wsrc=art.W||(art.Wp&&art.Wp[0])||art.n||'';
  let rows;
  if(over){const order=ids.slice().sort((a,b)=>G.score[b]-G.score[a]);
   rows=order.map(s=>{const rank=order.findIndex(p=>G.score[p]===G.score[s])+1,st=G.stat?.[s]||[0,0,0];
-   return `<div class="b2-row b2-orow${s===me?' b2-mine':''}"><span class="b2-rank">${rank}</span>${person(s,hum&&G.rdy?.[s]?'已準備':'')}<div class="b2-ostat">出完 <i>${st[0]}</i> 局・炸彈 <i>${st[1]}</i> 次</div><strong class="${G.score[s]<0?'b2-neg':''}">${fmt(G.score[s])}</strong></div>`}).join('')}
+   return `<div class="b2-row b2-orow${s===me?' b2-mine':''}"><span class="b2-rank">${rank}</span>${person(s,hum&&G.rdy?.[s]?'已準備':'')}<div class="b2-ostat">出完 <i>${st[0]}</i> 局・炸彈 <i>${st[1]}</i> 次</div><strong class="${G.score[s]<0?'b2-neg':''}">${sgn(G.score[s])}</strong></div>`}).join('')}
  else{const order=[res.w,...ids.filter(s=>s!==res.w)];
   rows=order.map(s=>{const p=res.p[s],h=(G.b2Hands[s]||[]).filter(c=>c>=0),win=s===res.w;
-   const tags=win?'':[p.m>1?`<i class="b2-tag">×${p.m} 剩 ${p.n} 張</i>`:'',p.two?'<i class="b2-tag">老二 ×2</i>':''].join('');
-   return `<div class="b2-row${s===me?' b2-mine':''}">${person(s,hum&&G.rdy?.[s]?'已準備':'')}<span class="b2-wl b2-wl-${win?'w':'l'}">${win?'勝':'負'}</span><div class="b2-rest">${win?'<em class="b2-done">出完</em>':`<div class="b2-mini">${h.map(c=>face(c,1)).join('')}</div><small>剩 <i class="b2-n">${p.n}</i> 張${tags}</small>`}</div><strong class="${res.d[s]<0?'b2-neg':''}">${fmt(res.d[s])}</strong></div>`}).join('')}
+   // count once (剩 N 張), tags only the multiplier and why, and the sum beside the amount: 13張×4×2×20
+   const why_=p.n>=13?'沒出牌':p.n>=10?'剩 10 張以上':'剩 8 張以上',tags=win?'':[p.m>1?`<i class="b2-tag">×${p.m} ${why_}</i>`:'',p.two?'<i class="b2-tag">×2 有老二</i>':''].join('');
+   const sum=win||!p.n?'':`${p.n}張${p.m>1?'×'+p.m:''}${p.two?'×2':''}×${cfg().b}`;
+   return `<div class="b2-row${s===me?' b2-mine':''}">${person(s,hum&&G.rdy?.[s]?'已準備':'')}<span class="b2-wl b2-wl-${win?'w':'l'}">${win?'勝':'負'}</span><div class="b2-rest">${win?'<em class="b2-done">出完</em>':`<div class="b2-mini">${h.map(c=>face(c,1)).join('')}</div><small>剩 <i class="b2-n">${p.n}</i> 張${tags}</small>`}</div><div class="b2-amt"><strong class="${res.d[s]<0?'b2-neg':''}">${sgn(res.d[s])}</strong>${sum?`<small>${sum}</small>`:''}</div></div>`}).join('')}
  el.classList.toggle('b2-over',over);
  el.innerHTML=head+`<div class="b2-rbody"><div class="b2-rart">${wsrc?`<img alt="" src="${wsrc}">`:''}</div><div class="b2-rows">${rows}</div></div>`}
 function frameB2(){
@@ -161,9 +173,10 @@ function frameB2(){
  if(pending!==ui.pend){ui.pend=pending;renderB2();return}   // the shell drops pending after 2.5 s without telling the game: redraw the controls
  if(G.ph==='end'&&$('b2-res').hidden&&Date.now()>=ui.endAt){renderB2();return}
  if(G.ph==='play'){put('b2-seats',seats());const m=$('b2-me').querySelector('.b2-pass');if(m&&!passing(mySeat()))m.remove()}
- const t=secs(),hot=t<=5&&!G.pz,txt=G.pz?'暫停':String(t);
- for(const c of el.querySelectorAll('.b2-clock'))if(c.textContent!==txt){c.textContent=txt;c.classList.toggle('b2-hot',hot)}
- const nx=$('b2-next-clock');if(nx)nx.textContent=G.st!=='over'&&G.ph==='end'&&(R||myAuto)&&!(R&&G.rdy?.[mySeat()])?` ${Math.max(0,Math.ceil(((G.b2NextAt||0)-Date.now())/1000))}`:''}
+ const t=secs(),hot=t<=5&&!G.pz,h=G.pz?'暫停':`${Math.min(99,t)}<small>秒</small>`;   // one clock look on every plate: number + 秒 in a small box, red for the last 5 s
+ for(const c of el.querySelectorAll('.b2-clock'))if(c._v!==h){c._v=h;c.innerHTML=h;c.classList.toggle('b2-hot',hot)}
+ // only when the next hand really starts by itself (network room, or 託管): "N 秒後下一局"
+ const nx=$('b2-next-clock');if(nx){const v=G.st!=='over'&&G.ph==='end'&&(R||myAuto||AUTO)?`<i>${Math.max(0,Math.ceil(((G.b2NextAt||0)-Date.now())/1000))}</i> 秒後${G.hand>=cfg().r-1?'看總結':'下一局'}`:'';if(nx._v!==v){nx._v=v;nx.innerHTML=v}}}
 function onClick(e){
  const b=e.target.closest('button');if(!b)return;
  if(b.id==='b2-set'){$('cfgBtn').click();return}

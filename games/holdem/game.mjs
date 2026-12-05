@@ -18,6 +18,8 @@ function quick(){return(typeof SPEED!=='undefined'&&SPEED>50)||AUTO||!!G.hdFast}
 function calm(){return typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches}
 const out=s=>!cash()&&!!(G.hdPlace&&G.hdPlace[s]>1);   // knocked out of the tourney (place 2–4; 1 = the winner)
 const fmtc=n=>cash()?money(n):Math.round(n).toLocaleString('en-US');   // cash: money; tourney: chips, no $
+const fmtd=n=>(n>0?'+':n<0?'-':'')+fmtc(Math.abs(n));   // a hand's net, signed, thousands separated (cash: $)
+const fmtm=n=>(n>0?'+':'')+money(n);   // match money (prizes, cash totals): the shell's money() with a sign
 /* ---------- host ---------- */
 // Everyone human is out or on 託管: the computers play fast and the humans may jump to the end.
 function fastAll(){return G.st==='play'&&humans().every(s=>out(s))}
@@ -149,7 +151,7 @@ function mount(){let el=$('hd-game');if(el)return el;el=document.createElement('
   `<div id="hd-seats"></div><section id="hd-mid"><div id="hd-pot"></div><div id="hd-board"></div><div id="hd-lv"></div></section>`+
   `<div id="hd-hole"></div><div id="hd-me"></div><div id="hd-tip"></div><div id="hd-mybet"></div>`+
   `<div id="hd-rp" hidden><div class="hd-pre"><button data-hd-pre="min">最小</button><button data-hd-pre="0.5">½ 池</button><button data-hd-pre="0.67">⅔ 池</button><button data-hd-pre="1">滿池</button><button data-hd-pre="all">全下</button></div>`+
-  `<div class="hd-amt"><button id="hd-minus" aria-label="少一個大盲">−</button><b id="hd-amtv"></b><button id="hd-plus" aria-label="多一個大盲">＋</button><button id="hd-go" class="hd-primary"></button></div></div>`+
+  `<div class="hd-amt"><button id="hd-minus" aria-label="少一個大盲">−</button><div id="hd-amtv"></div><button id="hd-plus" aria-label="多一個大盲">＋</button><button id="hd-go" class="hd-primary"></button></div></div>`+
   `<div id="hd-bar"><small id="hd-odds"></small><div class="hd-btns"><button id="hd-fold">棄牌</button><button id="hd-call">過牌</button><button id="hd-raise">加注</button></div></div>`+
   `<div id="hd-fx"></div><section id="hd-res" hidden></section>`;
  root.appendChild(el);el.addEventListener('click',onClick);return el}
@@ -164,14 +166,18 @@ function canAct(){const v=myView();return v.turn&&v.me>=0&&!pending&&!myAuto&&!A
 function potTotal(h){return h?h.tot.reduce((a,b)=>a+b,0):0}
 function actText(l){if(!l)return'';if(l.a==='fold')return'棄牌';if(l.a==='check')return'過牌';if(l.ai&&(l.a==='raise'||l.a==='call'))return'全下';
  if(l.a==='call')return `跟注 ${fmtc(l.amt)}`;if(l.a==='raise')return l.op?`下注 ${fmtc(l.amt)}`:`加注到 ${fmtc(l.amt)}`;return''}
-function tags(s){const h=H();if(!h)return'';return (h.btn===s?'<i class="hd-d">D</i>':'')+(h.sbS===s&&h.inH[s]?'<i class="hd-bl">小盲</i>':'')+(h.bbS===s&&h.inH[s]?'<i class="hd-bl">大盲</i>':'')}
+function tags(s){const h=H();if(!h)return'';return (h.btn===s?'<i class="hd-d" title="莊家位">莊</i>':'')+(h.sbS===s&&h.inH[s]?'<i class="hd-bl">小盲</i>':'')+(h.bbS===s&&h.inH[s]?'<i class="hd-bl">大盲</i>':'')}
 // the host's G holds every hole card: draw only mine and those turned up (showdown / all-in run-out), never a folded one
 const shownHole=s=>{const h=H(),x=(G.hdHole||[])[s];if(!x||x[0]==null)return null;if(s===mySeat())return x;return h&&h.show.includes(s)&&!h.fold[s]?x:null};
 const bestSet=()=>{const h=H(),r=h&&h.res;if(!r||r.fold)return new Set();const w=r.w&&r.w.length?r.w:[];return new Set(w.flatMap(s=>(r.best&&r.best[s])||[]))};
-function result(s){const h=H(),r=h&&G.ph==='end'?h.res:null;if(!r)return'';const win=r.w.includes(s),net=r.won[s]-h.tot[s];
+// A hand's result on each seat: the NET this hand (what she collected minus what she put in, uncalled chips already returned) — the four add
+// up to zero and equal her chip change. Everyone who put chips in shows it, folded blinds too.
+function netOf(s){const h=H(),r=h&&h.res;return r?(r.won[s]||0)-(h.tot[s]||0):0}
+function result(s){const h=H(),r=h&&G.ph==='end'?h.res:null;if(!r)return'';const win=r.w.includes(s),net=netOf(s);
  const name=!r.fold&&r.show.includes(s)&&r.sc[s]?handName(r.sc[s]):'';
- if(win)return `<div class="hd-out"><em class="hd-wl">勝</em>${name?`<b class="hd-hn">${name}</b>`:''}<span class="hd-won">+${fmtc(r.won[s])}</span></div>`;
- if(name)return `<div class="hd-out"><em class="hd-wl hd-l">負</em><b class="hd-hn hd-dim">${name}</b>${net<0?`<span class="hd-lost">${fmtc(net)}</span>`:''}</div>`;return''}
+ const amt=net?`<span class="${net>0?'hd-won':'hd-lost'}" data-hd-net="${net}">${fmtd(net)}</span>`:'';
+ if(win)return `<div class="hd-out"><em class="hd-wl">勝</em>${name?`<b class="hd-hn">${name}</b>`:''}${amt}</div>`;
+ if(name||net<0)return `<div class="hd-out"><em class="hd-wl hd-l">負</em>${name?`<b class="hd-hn hd-dim">${name}</b>`:''}${amt}</div>`;return''}
 function seatTag(s){const h=H();if(out(s))return G.ph==='end'&&h&&h.inH[s]?'':'<em class="hd-tag hd-tag-out">出局</em>';   // the hand that knocked her out shows its result first
 if(G.hdTop&&G.hdTop[s]===G.hand&&G.ph==='play')return '<em class="hd-tag hd-tag-top">補碼</em>';
  if(G.ph==='end')return'';const l=h&&h.last[s];const t=actText(l);return t?`<em class="hd-tag${l.a==='fold'?' hd-tag-fold':l.ai?' hd-tag-ai':''}">${t}</em>`:''}
@@ -179,11 +185,11 @@ function seats(){const me=mySeat(),pov=Math.max(0,me),h=H(),best=bestSet();retur
  const hole=shownHole(s),inH=h&&h.inH[s]&&!h.fold[s];
  const cards=hole?`<div class="hd-sh">${hole.map(c=>face(c,best.has(c)?'hd-best':'',1)).join('')}</div>`:inH?'<div class="hd-backs"><i></i><i></i></div>':'';
  const bet=h&&h.bet[s]>0&&G.ph==='play'?`<div class="hd-bet" data-hd-bet="${s}"><i></i>${fmtc(h.bet[s])}</div>`:'';
- return `<div class="hd-seat hd-pos${rel}${on?' hd-on':''}" data-hd-seat="${s}">${portrait(s,G.ph==='end'&&h?.res?.w.includes(s)&&!h.res.fold?'p':'n')}<div class="hd-tags">${tags(s)}</div>${cards}`+
-  `${on?`<em class="hd-clock" id="hd-clock${s}"></em>`:''}<div class="hd-plate">${autoTag(s)?'<em class="hd-au">託管</em>':''}<b>${esc(nameOf(s))}</b><span class="hd-chips"><i>${fmtc((h&&G.ph==='play'?h.stack[s]:G.hdChips?.[s])||0)}</i></span></div>${seatTag(s)}${result(s)}${bet}</div>`}).join('')}
+ return `<div class="hd-seat hd-pos${rel}${on?' hd-on':''}" data-hd-seat="${s}">${portrait(s,G.ph==='end'&&h?.res?.w.includes(s)&&!h.res.fold?'p':'n')}${cards}`+
+  `<div class="hd-plate">${autoTag(s)?'<em class="hd-au">託管</em>':''}<span class="hd-pl1"><b>${esc(nameOf(s))}</b>${on?`<em class="hd-clock" id="hd-clock${s}"></em>`:''}</span><span class="hd-ml2"><span class="hd-tags">${tags(s)}</span><span class="hd-chips"><i>${fmtc((h&&G.ph==='play'?h.stack[s]:G.hdChips?.[s])||0)}</i></span></span></div>${seatTag(s)}${result(s)}${bet}</div>`}).join('')}
 function boardHTML(){const h=H(),b=h?h.board:[],best=bestSet();let o='';for(let i=0;i<5;i++)o+=b[i]!=null?`<span class="hd-card${i>=ui.boardShown?' hd-flip':''}" style="--d:${Math.max(0,i-ui.boardShown)*.16}s">${face(b[i],best.has(b[i])?'hd-best':'')}</span>`:'<span class="hd-slot"></span>';return o}
 function potHTML(){const h=H();if(!h)return'';const tot=potTotal(h);
- if(G.ph==='end'&&h.res){const ps=h.res.pots;return ps.length>1?ps.map((p,i)=>`<span>${i?'邊池':'主池'} <i>${fmtc(p.amt)}</i></span>`).join(''):`<span>底池 <i>${fmtc(tot)}</i></span>`}
+ if(G.ph==='end')return'';   // the pot is shared out: each seat's net says where it went
  const col=h.tot.map((t,s)=>t-h.bet[s]),ps=pots(col,h.fold,h.allin),street=h.bet.reduce((a,b)=>a+b,0);
  if(ps.length>1)return ps.map((p,i)=>`<span>${i?'邊池':'主池'} <i>${fmtc(p.amt)}</i></span>`).join('')+(street?`<small>本輪 ${fmtc(street)}</small>`:'');
  return `<span>底池 <i>${fmtc(tot)}</i></span>`}
@@ -192,7 +198,7 @@ function lvHTML(){const h=H();if(!h)return'';const c=cfg();
  const P=paceOf(G.hdPace),lv=levelOf(G.hand,G.hdPace),left=P.per-G.hand%P.per;return `<span>盲注 <i>${h.sb}/${h.bb}</i></span><span>第 <i>${lv+1}</i> 級・${lv>=P.lv.length-1?'盲注到頂':`再 <i>${left}</i> 手升盲`}</span>`}
 function tipText(me,h){
  if(me<0||!h)return'';if(out(me))return '你出局了，留下來看結果';const hole=shownHole(me);if(!hole||!h.inH[me])return'';
- if(h.fold[me])return '已棄牌，等下一手';
+ if(G.ph==='end')return'';if(h.fold[me])return '已棄牌，等下一手';
  if(!h.board.length)return `起手：${startName(hole[0],hole[1])}`;return `目前：${handName(score([...hole,...h.board]))}`}
 function renderHd(){
  const el=mount(),on=G.game==='holdem'&&(G.st==='play'||G.st==='over');el.hidden=!on;if(!on)return;
@@ -204,34 +210,39 @@ function renderHd(){
  $('hd-res').hidden=!over;el.classList.toggle('hd-resOn',over);if(over)renderRes();
  // the match is over: 託管 ends with it, so the shell counts this player again when everyone presses 再來一場 (it skips seats on 託管)
  if(over&&R&&myAuto&&me>=0&&ui.autoOff!==G.gid){ui.autoOff=G.gid;setTimeout(()=>{if(G.st==='over'&&myAuto)$('auto').click()},0)}
- const c=cfg();$('hd-info').textContent=c.mode===1?`現金桌・盲注 ${fmtc(c.b/2)}/${fmtc(c.b)}`:`淘汰賽・${G.hdPace===1?'標準':'快速'}・進場 ${money(c.fee)}`;
+ const c=cfg();$('hd-info').textContent=c.mode===1?`現金桌・盲注 ${fmtc(c.b/2)}/${fmtc(c.b)}`:`淘汰賽・${G.hdPace===1?'標準':'快速'}・進場 ${money(c.fee)}・籌碼不是錢`;
  $('hd-auto').textContent=myAuto?'取消託管':'託管';$('hd-fin').hidden=!(G.hdFast&&G.st==='play'&&me>=0);
  put('hd-seats',seats());
  const bh=boardHTML();put('hd-board',bh);ui.boardShown=h?h.board.length:0;
- put('hd-pot',potHTML());put('hd-lv',lvHTML()+(G.ph==='end'&&!R&&G.st==='play'?'<small class="hd-skip">點一下發下一手</small>':''));
+ put('hd-pot',potHTML());put('hd-lv',lvHTML()+(G.ph==='end'&&G.st==='play'?'<small class="hd-skip" id="hd-skip"></small>':''));
  // me
  const hole=me>=0?shownHole(me):null,best=bestSet(),meIn=h&&me>=0&&h.inH[me];
  const fresh=ui.dealt!==key&&hole;if(fresh)ui.dealt=key;
  put('hd-hole',hole&&meIn?hole.map((x,i)=>`<span class="hd-mine${fresh&&!quick()&&!calm()?' hd-in':''}" style="--d:${i*.12}s">${face(x,best.has(x)?'hd-best':'')}</span>`).join(''):'');
  $('hd-hole').classList.toggle('hd-folded',!!(h&&me>=0&&h.fold[me]));
- put('hd-me',me<0?'':`<div class="hd-tags">${tags(me)}</div><b>${esc(nameOf(me))}</b><span class="hd-chips"><i>${fmtc((h&&G.ph==='play'?h.stack[me]:G.hdChips?.[me])||0)}</i></span>${turn?'<em class="hd-clock" id="hd-clockme"></em>':''}${seatTag(me)}${result(me)}`);
+ const myFace=me>=0?window.AVATARS?.[chr(me)]?.a:'';   // my character's face: the same one the all-in cut-in and the standings use for me
+ put('hd-me',me<0?'':`<span class="hd-mface">${myFace?`<img alt="" src="${myFace}" draggable="false">`:''}</span><div class="hd-mtxt"><span class="hd-pl1"><b>${esc(nameOf(me))}</b>${turn?'<em class="hd-clock" id="hd-clockme"></em>':''}</span>`+
+  `<span class="hd-ml2"><span class="hd-tags">${tags(me)}</span><span class="hd-chips"><i>${fmtc((h&&G.ph==='play'?h.stack[me]:G.hdChips?.[me])||0)}</i></span></span></div>${autoTag(me)?'<em class="hd-au">託管</em>':''}${seatTag(me)}${result(me)}`);
  $('hd-me').classList.toggle('hd-on',!!turn);
  put('hd-tip',tipText(me,h));
  put('hd-mybet',h&&me>=0&&h.bet[me]>0&&G.ph==='play'?`<div class="hd-bet" data-hd-bet="${me}"><i></i>${fmtc(h.bet[me])}</div>`:'');
  // bar
- const act=canAct()&&!!L,pot=potTotal(h);
+ const act=canAct()&&!!L;
  if(!act)ui.rp=false;
  $('hd-fold').disabled=!act||!L.call;
  const cb=$('hd-call');cb.disabled=!act;cb.textContent=act&&L.call?(L.toCall>=h.stack[me]?`跟注 全下`:`跟注 ${fmtc(L.toCall)}`):'過牌';
  const rb=$('hd-raise');rb.disabled=!act||!L.canRaise;rb.textContent=ui.rp?'收起':h&&h.cur>0?'加注':'下注';rb.classList.toggle('hd-open',ui.rp);
  cb.classList.toggle('hd-primary',!ui.rp);
- const odds=$('hd-odds'),waiting=G.ph==='play'&&h&&h.phase==='bet'&&!turn?`等 ${who(h.turn)} 行動…`:G.ph==='play'&&h&&h.phase==='run'?'全下！發完剩下的公牌':'';
- odds.textContent=act?(L.call?`底池 ${fmtc(pot)}・跟注 ${fmtc(L.toCall)}`:`底池 ${fmtc(pot)}`):myAuto||AUTO?'託管中':pending?'送出中…':G.pz?'牌局暫停':waiting;
- ['hd-bar','hd-hole','hd-me','hd-tip','hd-mybet'].forEach(id=>$(id).hidden=me<0||over);$('hd-bar').hidden||=G.ph!=='play';   // the betting bar folds away after the hand
+ // Not my turn: no buttons at all (a dim 過牌 there read as a pre-select and could be wrong), only one line saying what we wait for;
+// folded / all in / out: not even that line unless the board is still running out. The pot itself is said once, in the middle.
+ const odds=$('hd-odds'),live=h&&me>=0&&h.inH[me]&&!h.fold[me],waiting=G.ph==='play'&&h&&h.phase==='bet'&&!turn&&live&&!h.allin[me]?`等 ${who(h.turn)} 行動…`:G.ph==='play'&&h&&h.phase==='run'&&live?'全下！發完剩下的公牌':'';
+ odds.textContent=act?'':myAuto||AUTO?(live?'託管中':''):pending?'送出中…':G.pz?'牌局暫停':waiting;
+ $('hd-bar').classList.toggle('hd-wait',!act);
+ ['hd-bar','hd-hole','hd-me','hd-tip','hd-mybet'].forEach(id=>$(id).hidden=me<0||over);$('hd-bar').hidden||=G.ph!=='play'||(!act&&!odds.textContent);   // the betting bar folds away after the hand
  // raise panel
  $('hd-rp').hidden=!(act&&ui.rp&&L.canRaise);
  if(act&&ui.rp&&L.canRaise){ui.amt=Math.max(L.minTo,Math.min(L.maxTo,ui.amt||L.minTo));const n=ui.amt;
-  $('hd-amtv').textContent=fmtc(n);$('hd-go').textContent=n===L.maxTo?`全下 ${fmtc(n)}`:h.cur>0?`加注到 ${fmtc(n)}`:`下注 ${fmtc(n)}`;
+  put('hd-amtv',`<b>${fmtc(n)}</b>`);$('hd-go').textContent=n===L.maxTo?`全下 ${fmtc(n)}`:h.cur>0?`加注到 ${fmtc(n)}`:`下注 ${fmtc(n)}`;
   $('hd-minus').disabled=n<=L.minTo;$('hd-plus').disabled=n>=L.maxTo}
  flyBets(flying);
  frameHd()}
@@ -271,14 +282,15 @@ function renderRes(){
  const rows=order.map((s,i)=>{const rank=cs?order.findIndex(p=>G.score[p]===G.score[s])+1:(G.hdPlace[s]||4),st=G.stat?.[s]||[0,0,0];
   const note=hum&&G.rdy?.[s]?'已準備':cs?'':rank===1?'冠軍':'';
   return `<div class="hd-row${s===me?' hd-myrow':''}"><span class="hd-rank">${rank}</span>${person(s,note)}<div class="hd-ostat">贏 <i>${st[0]}</i> 手・最大一手 <i>${fmtc(st[1])}</i>・全下 <i>${st[2]}</i> 次</div>`+
-   `<div class="hd-pay">${cs?'':`<small>${rank===1?'獎金':rank===2?'拿回進場費':'輸掉進場費'}</small>`}<strong class="${G.score[s]<0?'hd-neg':''}">${fmt(G.score[s])}</strong></div></div>`}).join('');
+   `<div class="hd-pay">${cs?'':`<small>${rank===1?'獎金':rank===2?'拿回進場費':'輸掉進場費'}</small>`}<strong class="${G.score[s]<0?'hd-neg':''}">${fmtm(G.score[s])}</strong></div></div>`}).join('');
  el.innerHTML=head+`<div class="hd-rbody"><div class="hd-rart">${wsrc?`<img alt="" src="${wsrc}">`:''}</div><div class="hd-rows">${rows}</div></div>`}
 function frameHd(){
  const el=$('hd-game');if(!el||el.hidden)return;
  if(G.pz&&G.ph==='play'&&isHost)clock();
  if(pending!==ui.pend){ui.pend=pending;renderHd();return}   // the shell drops pending after 2.5 s without telling the game: redraw the controls
- const t=secs(),hot=t<=5&&!G.pz,txt=G.pz?'暫停':String(t);
- for(const c of el.querySelectorAll('.hd-clock'))if(c.textContent!==txt){c.textContent=txt;c.classList.toggle('hd-hot',hot)}}
+ const t=secs(),hot=t<=5&&!G.pz,html=G.pz?'暫停':`${Math.min(99,t)}<small>秒</small>`;   // its own little box on the name plate, the same on all four
+ for(const c of el.querySelectorAll('.hd-clock'))if(c._v!==html){c._v=html;c.innerHTML=html;c.classList.toggle('hd-hot',hot)}
+ const sk=$('hd-skip');if(sk){const n=Math.max(0,Math.ceil(((G.hdNextAt||0)-Date.now())/1000)),nx=G.hdOver?'看結果':'下一手',v=(G.hdNextAt&&isFinite(G.hdNextAt)?`<i>${n}</i> 秒後${nx}`:nx)+(R?'':'・點一下繼續');if(sk._v!==v){sk._v=v;sk.innerHTML=v}}}
 function rpAmt(kind){const{h,me,L}=myView();if(!L)return 0;const pot=potTotal(h);
  if(kind==='min')return L.minTo;if(kind==='all')return L.maxTo;const f=+kind;return Math.round(h.cur+f*(pot+L.toCall))}
 function send(a,amt){const h=H();ui.rp=false;doAct({t:'bet',gid:G.gid,hand:G.hand,at:h.n,a,...(a==='raise'?{amt}:{})});renderHd()}
