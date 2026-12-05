@@ -4,141 +4,161 @@
 #hd-game button{font:700 11px var(--ng);color:#e9ddeb;border:1px solid #9a7da94d;border-radius:8px;padding:0 12px 1px;height:30px;background:#160e20;cursor:pointer;letter-spacing:.08em;touch-action:manipulation}
 #hd-game button:disabled{opacity:.4;cursor:default}
 #hd-game button:focus-visible{outline:2px solid #7fe9ff;outline-offset:2px}
-#hd-game .hd-primary{color:#fff6fc;border-color:#ff8ad8;background:#46132f;box-shadow:0 0 13px #ff2fae55,inset 0 0 8px #ff2fae44;text-shadow:0 0 6px #ff2fae}
+#hd-game .hd-primary{color:#fff6fc;border:2px solid #ff8ad8;background:#46132f;box-shadow:0 0 14px #ff2fae99,inset 0 0 8px #ff2fae44;text-shadow:0 0 6px #ff2fae}
 #hd-game .hd-primary:disabled{color:#c7a9bd;border-color:#6a4a62;background:#1c1020;box-shadow:none;text-shadow:none;opacity:1}
-.hd-felt{position:absolute;left:calc(var(--edge) + 64px);right:calc(var(--edge) + 64px);top:40px;bottom:112px;border-radius:120px;border:8px solid #170d21;background:radial-gradient(ellipse at 50% 42%,#2b3062,#10112a 78%);box-shadow:0 0 0 2px #a33476,0 0 24px #ff2fae22,inset 0 0 70px #0007;pointer-events:none}
+/* 2026-12-05 64px layout (proto/m0holdem): every box is placed in logical px by game.mjs (inline left/top), the sizes live here */
+.hd-felt{position:absolute;box-sizing:border-box;border:2px solid #a33476;background:radial-gradient(70% 80% at 50% 45%,#2b3062,#10112a 82%);box-shadow:0 0 18px #ff2fae22,inset 0 0 50px #0009;pointer-events:none}
 .hd-head{position:absolute;top:8px;left:var(--edge);right:var(--edge);display:flex;justify-content:space-between;align-items:flex-start;z-index:3;pointer-events:none}
 .hd-head>*{pointer-events:auto}
-.hd-head b{font:900 18px/1 var(--ng);letter-spacing:4px;color:#9c88a8;text-shadow:0 0 4px #ff2fae33}   /* the sign stays unlit, as in 吹牛／二十一點: never the brightest thing */
-.hd-head small{display:block;color:#a899ba;font-size:10px;margin-top:5px}
+.hd-ttl{padding-top:1px;width:max-content}
+.hd-head b{display:block;font:900 13px/18px var(--ng);letter-spacing:3px;color:#9c88a8;text-shadow:0 0 4px #ff2fae33}   /* the sign stays unlit, as in 吹牛／二十一點: never the brightest thing */
+.hd-head small{display:block;width:max-content;color:#8b86a0;font-size:10px;line-height:14px;white-space:nowrap}
+.hd-head small i{font:normal 10px var(--led);font-style:normal;color:#b3aec6}
+#hd-info{margin-top:1px}
 .hd-tools{display:flex;gap:8px}
 /* 託管／設定: 48×44, the same in every card / dice game */
 #hd-game .hd-tools button{height:44px;min-width:48px;padding:0 10px 1px}
 #hd-fin{color:#e9fbff;border-color:#7fe9ff99;box-shadow:0 0 10px #14c8ff44}
-/* seats: 下家 right, 對家 top, 上家 left */
-.hd-seat{position:absolute;display:flex;align-items:center;gap:6px;z-index:2}
-.hd-pos2{top:8px;left:50%;transform:translateX(-50%)}
-.hd-pos1{right:var(--edge);top:58px;flex-direction:column}
-.hd-pos3{left:var(--edge);top:58px;flex-direction:column}
-.hd-win{position:relative;width:84px;height:92px;border-radius:12px;overflow:hidden;background:linear-gradient(#31213e88,#100919);border:1px solid #8f629b66;flex-shrink:0}
-.hd-win:after{content:'';position:absolute;inset:auto 0 0;height:16px;background:linear-gradient(transparent,#100919cc);pointer-events:none}
-.hd-win img{position:absolute;top:0;left:0;width:100%;height:auto;pointer-events:none}
-.hd-win.hd-wide img{width:160%;left:-30%}
-.hd-pos2 .hd-win{width:70px;height:72px}
-.hd-on .hd-win{border-color:#ff8ad8;box-shadow:0 0 0 1px #ff2fae,0 0 16px #ff2fae77}
-.hd-plate{position:relative;box-sizing:border-box;width:112px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 8px 6px;background:#120a1ae6;border-radius:8px;box-shadow:inset 0 0 0 1px #4a4458;text-align:center}
-.hd-plate:after,#hd-me:after{content:'';position:absolute;left:10px;right:10px;bottom:2px;height:2px;border-radius:2px;background:#4a4458}
-.hd-on .hd-plate:after,#hd-me.hd-on:after{background:#ff8ad8;box-shadow:0 0 6px #ff2fae,0 0 12px #ff2fae}
-.hd-pl1{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;height:16px}
-.hd-plate b,#hd-me b{display:block;min-width:0;font:600 11px/15px var(--ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hd-game #hd-fin{height:44px;min-width:76px}
+/* seats: 下家 right, 對家 top, 上家 left — one box each: portrait window + name plate (two rows: name + clock, then blinds / 莊 + chips) */
+.hd-seat{position:absolute;z-index:2;box-sizing:border-box}
+.hd-win{position:relative;overflow:hidden;background:#1a1226;border:1px solid #4a4460;box-sizing:border-box;flex-shrink:0}
+.hd-win img{position:absolute;left:50%;top:-3px;width:96px;height:auto;transform:translateX(-50%);pointer-events:none}
+.hd-win.hd-wide img{width:153.6px}
+.hd-plate{position:relative;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:1px;padding:0 6px 3px;background:#120a1a;border:1px solid #4a4460;overflow:hidden;white-space:nowrap}
+.hd-plate:after{content:'';position:absolute;left:8px;right:8px;bottom:1px;height:2px;border-radius:2px;background:#4a4458}
+.hd-on .hd-win,.hd-on .hd-plate{border-color:#ff8ad8}
+.hd-on .hd-plate:after{background:#ff8ad8;box-shadow:0 0 6px #ff2fae}
+.hd-seat.hd-on{filter:drop-shadow(0 0 6px #ff2fae88)}
+.hd-v{width:132px;height:94px}
+.hd-v .hd-win{width:132px;height:56px;border-radius:9px 9px 0 0;border-bottom:0}
+.hd-v .hd-plate{width:132px;height:38px;border-radius:0 0 9px 9px}
+.hd-h{width:164px;height:52px;display:flex}
+.hd-h .hd-win{width:58px;height:52px;border-radius:9px 0 0 9px;border-right:0}
+.hd-h .hd-win img{width:64px}.hd-h .hd-win.hd-wide img{width:102.4px}
+.hd-h .hd-plate{flex:1;min-width:0;height:52px;border-radius:0 9px 9px 0;gap:3px}
+.hd-pl1{display:flex;align-items:center;gap:4px;min-width:0;height:16px}
+.hd-plate b,#hd-me b{display:block;min-width:0;font:700 11px/15px var(--ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hd-ml2{display:flex;align-items:center;gap:5px;height:16px;min-width:0}
+.hd-plate .hd-chips{margin-left:auto}
 .hd-chips{display:inline-block;font:500 10px/16px var(--ui);color:#a899ba;white-space:nowrap}
-.hd-chips i{font:normal 13px var(--led);color:#ffc35a}
-/* a clock: its own small box at the right end of the name row, number + 秒, the same on all four plates */
-.hd-clock{display:inline-flex;align-items:baseline;gap:1px;flex-shrink:0;padding:1px 4px 2px;border-radius:5px;background:#2a1d0a;box-shadow:inset 0 0 0 1px #ffc35a66;font:normal 13px/14px var(--led);font-style:normal;color:#ffc35a;white-space:nowrap}
+.hd-chips i{font:normal 12px var(--led);font-style:normal;color:#ffc35a}
+/* a clock: its own small box right after the name, number + 秒, the same on all four plates */
+.hd-clock{display:inline-flex;align-items:baseline;gap:1px;flex-shrink:0;padding:0 3px;border-radius:4px;background:#2a1d0a;box-shadow:inset 0 0 0 1px #ffc35a;font:normal 11px/14px var(--led);font-style:normal;color:#ffc35a;white-space:nowrap}
 .hd-clock small{font:500 10px/1 var(--ui);color:#e9c98f}
 .hd-clock:empty{display:none}
 .hd-clock.hd-hot{color:#ff4d5e;background:#2a070d;box-shadow:inset 0 0 0 1px #ff6b7a}
 .hd-clock.hd-hot small{color:#ffb3bb}
 /* dealer button, blinds (info = cyan) */
-.hd-tags{display:flex;gap:3px;pointer-events:none}
-.hd-d{width:16px;height:16px;flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font:900 10px/1 var(--ng);font-style:normal;color:#160e20;background:#fff6fc;box-shadow:0 0 0 2px #120a1a,0 0 8px #fff8}
-.hd-bl{font:700 10px/1 var(--ng);font-style:normal;color:#e9fbff;padding:2px 4px;border-radius:5px;background:#0b1620ee;box-shadow:inset 0 0 0 1px #7fe9ff88}
-/* their cards: backs while in the hand, faces when shown */
-.hd-backs{position:absolute;display:flex;gap:2px;z-index:2;pointer-events:none}
-.hd-backs i{width:14px;height:20px;border-radius:3px;background:repeating-linear-gradient(45deg,#3a1630 0 3px,#22101f 3px 6px);box-shadow:inset 0 0 0 1px #ff8ad8aa,0 2px 4px #0008}
-.hd-pos1 .hd-backs{left:-6px;top:70px}.hd-pos3 .hd-backs{right:-6px;top:70px}.hd-pos2 .hd-backs{left:52px;top:52px}
-.hd-sh{position:absolute;display:flex;gap:2px;z-index:2;pointer-events:none}
-.hd-sh img{display:block;width:32px;border-radius:3px;box-shadow:0 3px 8px #000a}
-/* shown hole cards never cover a face (review 2026-12-05): side seats under the name plate, the top seat to the lower left of her portrait (below the title line, above the board) */
-.hd-pos1 .hd-sh,.hd-pos3 .hd-sh{left:50%;transform:translateX(-50%);top:calc(100% + 6px)}
-.hd-pos2 .hd-sh{right:calc(100% + 6px);top:50px}
-.hd-pos2 .hd-sh img{width:30px}
-#hd-game img.hd-best{box-shadow:0 0 0 2px #4dffa6,0 0 5px #00e67655}   /* the winning five: the win tube's green, thin — pink is me, and the 勝／負 tags and the net stay the brightest */
-/* action tag, result, bet: on the side toward the middle of the table */
-.hd-tag{position:absolute;font:900 11px/1 var(--ng);font-style:normal;letter-spacing:.08em;color:#e9fbff;padding:5px 8px;border-radius:6px;background:#0b0710ee;box-shadow:inset 0 0 0 1px #7fe9ff99,0 0 10px #14c8ff44;white-space:nowrap;animation:hd-pop .25s ease-out both;z-index:3}
-.hd-tag-fold{color:#cbbfd6;box-shadow:inset 0 0 0 1px #8a8296aa}
-.hd-tag-ai{color:#fff;box-shadow:inset 0 0 0 1px #7fe9ff,0 0 12px #14c8ff88;text-shadow:0 0 6px #14c8ff}   /* someone's action is info: cyan (全下 a brighter cyan), grey when folded; pink stays mine */
+.hd-tags{display:flex;gap:3px;pointer-events:none;flex-shrink:0}
+.hd-tags:empty{display:none}
+.hd-d{flex-shrink:0;font:900 10px/14px var(--ng);font-style:normal;padding:0 3px;border-radius:4px;color:#160e20;background:#fff6fc}
+.hd-bl{flex-shrink:0;font:900 10px/14px var(--ng);font-style:normal;color:#e9fbff;padding:0 3px;border-radius:4px;background:#0b1620;box-shadow:inset 0 0 0 1px #7fe9ff88}
+.hd-au{position:absolute;top:3px;left:3px;font:700 10px/1 var(--ng);font-style:normal;color:#e9fbff;padding:2px 5px;border-radius:4px;background:#0b1620ee;box-shadow:inset 0 0 0 1px #7fe9ff88;white-space:nowrap;z-index:3}
+/* backs while in the hand: two 22×31, half over each other, on the window's corner toward the middle */
+.hd-backs{position:absolute;display:flex;z-index:3;pointer-events:none}
+.hd-backs i{width:22px;height:31px;border-radius:3px;background:#2a1226;box-shadow:inset 0 0 0 1px #ff8ad8aa,inset 0 0 0 3px #1a0c18,inset 0 0 0 4px #6b3560,-1px 2px 4px #000c}
+.hd-backs i+i{margin-left:-11px}
+.hd-pos3 .hd-backs{right:-6px;top:22px}.hd-pos1 .hd-backs{left:-6px;top:22px}.hd-pos2 .hd-backs{left:-14px;top:24px}
+/* under a side seat (above the top one's bottom): her bet and her action; at the showdown her two cards and her result take that place */
+.hd-below{position:absolute;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.hd-v .hd-below{top:100px}.hd-pos3 .hd-below{left:0}.hd-pos1 .hd-below{right:0}
+.hd-h .hd-below{top:56px;left:0;width:164px;justify-content:center}
+.hd-sh{position:absolute;display:flex;gap:4px;z-index:2;pointer-events:none}
+.hd-sh img{display:block;width:64px;height:89.6px;border-radius:5px;box-shadow:-2px 3px 6px #000a}
+.hd-v .hd-sh{top:124px;left:0}
+.hd-tpad{position:absolute;left:163px;top:0;box-sizing:border-box;display:flex;align-items:flex-start;gap:8px;padding:2px 6px 3px 6px;min-height:52px;background:#120a1a;border:1px solid #4a4460;border-radius:0 9px 9px 9px}
+.hd-padded .hd-plate{border-radius:0}
+.hd-padded.hd-winner .hd-tpad{border-color:#4dffa6}
+.hd-h .hd-sh{position:relative;width:100px;height:89.6px;flex-shrink:0}
+.hd-stack img{position:absolute;top:0}
+#hd-game img.hd-best{box-shadow:0 0 0 2px #4dffa6,0 0 6px #00e67688,-2px 3px 6px #000a}   /* the winning five: the win tube's green, thin — pink is me */
+.hd-tag{font:700 11px/18px var(--ui);font-style:normal;letter-spacing:1px;color:#ece4f2;padding:0 7px;border-radius:5px;background:#2b2338;white-space:nowrap;animation:hd-pop .25s ease-out both}   /* an action: a grey chip, no frame (the cyan frame is for 莊／小盲／大盲 — review S9) */
+.hd-tag-fold{color:#a79fb4;background:#1c1726}
+.hd-tag-ai{font:900 11px/18px var(--ng);color:#fff;background:#140c1c;box-shadow:inset 0 0 0 1px #fff6fc,0 0 8px #ffffff55;text-shadow:0 0 5px #ffffffaa}   /* 全下: a white tube (not red: red is losing money) */
 .hd-tag-out{color:#ffd9de;box-shadow:inset 0 0 0 1px #ff6b7a,0 0 8px #ff2d4855}
 .hd-tag-top{color:#e9fbff}
-.hd-pos1 .hd-tag,.hd-pos1 .hd-out{right:calc(100% + 6px);top:26px}
-.hd-pos3 .hd-tag,.hd-pos3 .hd-out{left:calc(100% + 6px);top:26px}
-.hd-pos2 .hd-tag{left:calc(100% + 6px);top:4px}
-.hd-pos2 .hd-out{left:calc(100% + 6px);top:0}
-.hd-pos1 .hd-out{align-items:flex-end}
 @keyframes hd-pop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
-.hd-out{position:absolute;display:flex;flex-direction:column;align-items:flex-start;gap:3px;z-index:3;white-space:nowrap;animation:hd-pop .3s ease-out both}
-.hd-wl{--c:#4dffa6;--g:#00e676;--d:#06251a;font:900 11px/1 var(--ng);font-style:normal;padding:3px 6px;border-radius:4px;color:#effff6;background:linear-gradient(180deg,#ffffff1f,#ffffff00 55%),var(--d);border:1px solid var(--c);box-shadow:0 0 6px color-mix(in srgb,var(--g) 60%,transparent),inset 0 0 5px color-mix(in srgb,var(--g) 45%,transparent);text-shadow:0 0 4px var(--g),0 0 1px #fff}
+/* a result: 勝／負／棄牌 tube, the hand, the net (side seats: one row, wrapping under her cards; top seat: a column right of her cards) */
+.hd-out{position:absolute;display:flex;align-items:center;flex-wrap:wrap;gap:3px 5px;z-index:3;white-space:nowrap;animation:hd-pop .3s ease-out both}
+.hd-v .hd-out{top:99px;flex-wrap:nowrap;gap:4px;padding:2px 6px;border-radius:6px;background:#0b0710e6}
+.hd-v .hd-out .hd-hn{font-size:11px}
+.hd-v .hd-out .hd-won,.hd-v .hd-out .hd-lost{font-size:13px}
+.hd-v .hd-out .hd-won{font-size:15px}
+.hd-pos3 .hd-out{left:0}.hd-pos1 .hd-out{right:0;justify-content:flex-end}
+.hd-h .hd-out{position:relative;flex-direction:column;align-items:flex-start;flex-wrap:nowrap;gap:3px;padding-top:2px}
+.hd-h .hd-out:only-child{flex-direction:row;align-items:center;padding:14px 2px 0}
+.hd-wl{--c:#4dffa6;--g:#00e676;--d:#06251a;font:900 11px/14px var(--ng);font-style:normal;padding:0 5px;border-radius:4px;color:#effff6;background:var(--d);border:1px solid var(--c);box-shadow:0 0 6px color-mix(in srgb,var(--g) 60%,transparent);text-shadow:0 0 4px var(--g)}
 .hd-wl.hd-l{--c:#ff6b7a;--g:#ff2d48;--d:#2a0810;color:#fff0f2}
-.hd-hn{font:900 13px/1.1 var(--ng);letter-spacing:.06em;color:#fff6fc;text-shadow:0 0 4px #ffffff55;padding:2px 6px;border-radius:5px;background:#0b0710cc}
-.hd-hn.hd-dim{font-size:11px;color:#e3d6ea;text-shadow:none}
-.hd-won{font:normal 15px/1 var(--led);color:#ffc35a;padding:2px 6px;border-radius:5px;background:#0b0710cc}
-.hd-lost{font:normal 12px/1 var(--led);color:#ff4d5e;padding:2px 6px;border-radius:5px;background:#0b0710cc}
-.hd-bet{position:absolute;display:flex;align-items:center;gap:4px;font:normal 13px/1 var(--led);color:#ffc35a;padding:3px 7px 3px 4px;border-radius:12px;background:#0b0710dd;box-shadow:inset 0 0 0 1px #ffc35a55;white-space:nowrap;z-index:2}
+.hd-wl.hd-f{--c:#6d6880;--g:transparent;--d:#140e1c;color:#cbbfd6;box-shadow:none;text-shadow:none}
+.hd-hn{font:900 12px/16px var(--ng);color:#fff6fc}
+.hd-hn.hd-dim{font:700 11px/16px var(--ng);color:#d9cfe2}
+.hd-won{font:normal 16px/1 var(--led);color:#ffc35a}
+.hd-lost{font:normal 14px/1 var(--led);color:#ff4d5e}
+#hd-tip .hd-won{font-size:19px}
+.hd-bet{position:relative;display:flex;align-items:center;gap:4px;font:normal 13px/1 var(--led);color:#ffc35a;padding:3px 7px 3px 4px;border-radius:12px;background:#0b0710dd;box-shadow:inset 0 0 0 1px #ffc35a55;white-space:nowrap;z-index:2}
 .hd-bet i{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle,#ffe2a8 0 30%,#ffc35a 31% 60%,#9c6a1d 61%);box-shadow:0 0 0 1px #2a1a06}
-.hd-pos1 .hd-bet{right:calc(100% + 6px);top:58px}
-.hd-pos3 .hd-bet{left:calc(100% + 6px);top:58px}
-.hd-pos2 .hd-bet{left:calc(100% + 6px);top:34px}
 .hd-fly{position:absolute;animation:hd-fly .6s cubic-bezier(.4,0,.6,1) both;pointer-events:none;z-index:6}
 .hd-take{animation-duration:.85s}
 @keyframes hd-fly{from{transform:none;opacity:1}to{transform:translate(var(--tx),var(--ty)) scale(.8);opacity:.2}}
-/* middle: pot, five board slots, blinds */
-#hd-mid{position:absolute;left:calc(var(--edge) + 112px);right:calc(var(--edge) + 112px);top:94px;display:flex;flex-direction:column;align-items:center;gap:6px;z-index:1;pointer-events:none}
-#hd-pot{min-height:21px;display:flex;gap:12px;align-items:baseline;white-space:nowrap}
-#hd-pot span{font:600 11px var(--ui);color:#d8c8e3}
-#hd-pot span i{font:normal 16px var(--led);font-style:normal;color:#ffc35a;margin-left:3px}
+/* middle: the pot on the board's top left, five 64px slots */
+#hd-mid{position:absolute;left:0;top:0;width:0;height:0;z-index:1;pointer-events:none}
+#hd-pot{position:absolute;display:flex;gap:10px;align-items:baseline;white-space:nowrap;height:20px}
+#hd-pot span{font:500 11px/20px var(--ui);color:#c9c3dc}
+#hd-pot span i{font:normal 16px/20px var(--led);font-style:normal;color:#ffc35a;margin-left:3px}
+#hd-pot small{line-height:20px}
 #hd-pot small{font-size:10px;color:#a899ba}
-#hd-board{display:flex;gap:5px}
-.hd-card,.hd-slot{width:60px;height:84px;border-radius:6px}   /* board cards 60px (new faces, 70:98), the table's focus */
-.hd-card img{display:block;width:100%;border-radius:6px;box-shadow:0 4px 10px #0008}
-.hd-slot{border:1px dashed #8f629b66;background:#0b071044}
+#hd-board{position:absolute;display:flex;gap:5px}
+.hd-card,.hd-slot{width:64px;height:89.6px;border-radius:6px;flex-shrink:0}
+.hd-card img{display:block;width:64px;height:89.6px;border-radius:5px;box-shadow:-2px 3px 6px #000a}
+.hd-slot{box-sizing:border-box;border:1px dashed #5a62a888}
 .hd-flip{animation:hd-flip .42s ease-out both;animation-delay:var(--d)}
 @keyframes hd-flip{0%{opacity:0;transform:rotateY(90deg) scale(.9)}100%{opacity:1;transform:none}}
-#hd-lv{font-size:10px;color:#a899ba;white-space:nowrap;display:flex;flex-direction:column;align-items:center;gap:3px}
-#hd-lv i{font:normal 12px var(--led);font-style:normal;color:#ffc35a}
-.hd-skip{font:600 12px var(--ui);color:#7fe9ff}
-.hd-skip i{font:normal 14px var(--led);font-style:normal;color:#ffc35a}
-/* me: two big hole cards bottom left, the plate and the beginner line beside them */
-#hd-hole{position:absolute;left:var(--edge);bottom:var(--bot);display:flex;gap:6px;z-index:3}
-.hd-mine{width:var(--hd-cw);display:block}
-.hd-mine img{display:block;width:100%;border-radius:6px;box-shadow:0 5px 12px #000a}
+.hd-skip{font:500 12px var(--ui);color:#a9a3bd;letter-spacing:1px;white-space:nowrap}
+.hd-skip i{font:normal 13px var(--led);font-style:normal;color:#a9a3bd}
+/* me: two 64px hole cards in the middle bottom; the line on their top left (beginner's help, my result at the end) */
+#hd-hole{position:absolute;display:flex;gap:4px;z-index:3}
+.hd-mine{width:64px;height:89.6px;display:block}
+.hd-mine img{display:block;width:64px;height:89.6px;border-radius:5px;box-shadow:-2px 3px 6px #000a}
+.hd-back{box-sizing:border-box;border-radius:5px;background:#2a1226;box-shadow:inset 0 0 0 1px #ff8ad8aa,inset 0 0 0 5px #1a0c18,inset 0 0 0 6px #6b3560,-2px 3px 6px #000a}
 .hd-in{animation:hd-in .38s cubic-bezier(.2,.8,.3,1) both;animation-delay:var(--d)}
 @keyframes hd-in{from{opacity:0;transform:translate(120px,-160px) rotate(-12deg) scale(.6)}to{opacity:1;transform:none}}
-/* my plate, like the other games': face, name + clock, then blinds / 莊 and my chips; my last action to its right, my result above it */
-#hd-me{position:absolute;left:calc(var(--edge) + var(--hd-cw) * 2 + 16px);bottom:calc(var(--bot) + 26px);width:164px;height:44px;box-sizing:border-box;display:flex;align-items:center;gap:7px;padding:4px 9px 6px 5px;background:#120a1ae6;border-radius:8px;box-shadow:inset 0 0 0 1px #4a4458;z-index:3;white-space:nowrap}
-.hd-mface{width:30px;height:32px;border-radius:6px;overflow:hidden;flex-shrink:0;background:#1c1226;box-shadow:inset 0 0 0 1px #8f629b66}
+#hd-tip{position:absolute;height:18px;display:flex;align-items:center;font:700 11px var(--ui);color:#bfefff;letter-spacing:1px;white-space:nowrap;z-index:3}
+#hd-tip em{font-style:normal;color:#8fd9ee;font-weight:500}
+#hd-tip .hd-out{position:static;flex-wrap:nowrap}
+#hd-mybet{position:absolute;height:24px;display:flex;align-items:center;justify-content:flex-end;gap:5px;z-index:3}
+/* my plate (bottom left, 214×48): face, name + clock, then blinds / 莊 + my chips */
+#hd-me{position:absolute;width:214px;height:48px;box-sizing:border-box;display:flex;align-items:center;gap:7px;padding:0 8px 0 7px;background:#120a1a;border:1px solid #4a4460;border-radius:9px;z-index:3;white-space:nowrap}
+#hd-me.hd-on{border-color:#ff8ad8;box-shadow:0 0 6px #ff2fae66}
+#hd-me.hd-winner,.hd-winner .hd-win,.hd-winner .hd-plate{border-color:#4dffa6}   /* the winner: a thin green frame (review S2) */
+.hd-mface{width:34px;height:34px;border-radius:7px;overflow:hidden;flex-shrink:0;background:#1c1226}
 .hd-mface img{width:100%;height:100%;object-fit:cover;object-position:50% 12%;display:block}
-#hd-me.hd-on .hd-mface{box-shadow:0 0 0 1px #ff2fae,0 0 10px #ff2fae77}
 .hd-mtxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-#hd-me .hd-pl1{justify-content:flex-start}
-#hd-me .hd-clock{margin-left:auto}
-.hd-ml2{display:flex;align-items:center;gap:5px;height:16px}
-#hd-me .hd-tags{min-width:30px}   /* a fixed slot: my chips do not jump when the blinds move on */
-.hd-plate .hd-ml2{display:flex;align-items:center;gap:5px;height:16px;justify-content:center}
-#hd-me .hd-au{left:28px;top:-9px;transform:none}
-#hd-me .hd-tag{left:calc(100% + 8px);top:50%;transform:translateY(-50%);padding:5px 7px;animation:none}
-#hd-me .hd-out{left:0;bottom:calc(100% + 8px);flex-direction:row;align-items:center}
-#hd-tip{position:absolute;left:calc(var(--edge) + var(--hd-cw) * 2 + 18px);bottom:var(--bot);font:700 12px var(--ui);color:#e9fbff;text-shadow:0 0 6px #14c8ff88;white-space:nowrap;z-index:3}
-#hd-mybet{position:absolute;left:calc(var(--edge) + var(--hd-cw) * 2 + 18px);bottom:calc(var(--bot) + 78px);z-index:3}
-#hd-mybet .hd-bet{position:static}
-/* betting bar (right bottom): every button at least 42px tall */
-#hd-bar{position:absolute;right:var(--edge);bottom:var(--bot);display:flex;flex-direction:column;align-items:flex-end;gap:5px;z-index:4}
-/* the pot / call line sits over 跟注, the button it explains (centred on it, may run past both its ends) */
-#hd-odds{width:112px;margin-right:82px;display:flex;justify-content:center;font-size:10px;color:#bfaecd;white-space:nowrap;min-height:13px}
+#hd-me b{font-size:12px}
+#hd-me .hd-au{left:28px;top:-9px}
+/* betting bar (bottom right): 棄牌 72 · 跟注 100 (the only pink) · 加注 76, all 48 tall; not my turn: one line instead */
+#hd-bar,#hd-nx{position:absolute;height:48px;display:flex;align-items:center;justify-content:flex-end;gap:12px;z-index:4}
+#hd-odds{font-size:12px;color:#a9a3bd;letter-spacing:1px;white-space:nowrap}
 #hd-bar.hd-wait .hd-btns{display:none}
-#hd-bar.hd-wait #hd-odds{width:auto;margin:0;font-size:12px;color:#d8c8e3}
-.hd-btns{display:flex;gap:6px}
-#hd-game .hd-btns button{height:44px;font-size:13px;padding:0 12px 1px}
-#hd-fold{min-width:68px}#hd-call{min-width:112px}#hd-raise{min-width:76px}
+#hd-bar:not(.hd-wait) #hd-odds{display:none}
+.hd-btns{display:flex;gap:12px}
+#hd-bar{position:absolute}
+#hd-game .hd-btns button{height:48px;font-size:14px;padding:0 6px 1px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+#hd-game .hd-btns button i,#hd-go i{display:block;font:normal 12px var(--led);font-style:normal;color:#ffc35a;letter-spacing:0}
+#hd-fold{width:64px;margin-right:12px}#hd-call{width:100px}#hd-raise{width:76px}   /* 棄牌 ≥20 px from the main button, the others 12 (review M5) */
+#hd-game #hd-fold.hd-free{color:#cbbfd6}
+#hd-fnote{position:absolute;left:0;bottom:calc(100% + 6px);font:700 11px/22px var(--ui);color:#e9fbff;padding:0 8px;border-radius:6px;background:#0b1620f2;box-shadow:inset 0 0 0 1px #7fe9ff88;white-space:nowrap}
 #hd-game #hd-raise.hd-open{border-color:#cbbfd6aa;color:#fff6fc;background:#221830}
-#hd-rp{position:absolute;right:var(--edge);bottom:calc(var(--bot) + 54px);width:318px;box-sizing:border-box;display:flex;flex-direction:column;gap:5px;padding:7px;border-radius:12px;background:#0d0814f2;box-shadow:inset 0 0 0 1px #4a4458,0 8px 22px #000b;z-index:5}
-.hd-pre{display:flex;gap:5px}
-#hd-game .hd-pre button{flex:1;height:44px;padding:0 4px 1px;font-size:11px;letter-spacing:0}
-.hd-amt{display:flex;gap:6px;align-items:center}
-#hd-game .hd-amt button{height:44px;min-height:44px}
-#hd-minus,#hd-plus{width:44px;min-width:44px;box-sizing:border-box;padding:0!important;font-size:18px!important}
-#hd-amtv{flex:1;display:flex;justify-content:center}
+/* raise panel: two rows right over the bar — five presets, then − amount ＋ and 加注到 (the pink one while it is open) */
+#hd-rp{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;z-index:5}
+.hd-pre{display:flex;gap:8px}
+#hd-game .hd-pre button{flex:1;height:44px;padding:0 2px 1px;font-size:12px;letter-spacing:0;border-radius:10px;background:#160c1e}
+.hd-amt{display:flex;gap:8px;align-items:center}
+#hd-game .hd-amt button{height:44px;min-height:44px;border-radius:10px}
+#hd-minus,#hd-plus{width:44px;min-width:44px;box-sizing:border-box;padding:0!important;font-size:20px!important}
+#hd-amtv{width:66px;height:44px;box-sizing:border-box;border-radius:10px;border:1px solid #4a4460;background:#0c0812;display:flex;align-items:center;justify-content:center}
 #hd-amtv b{font:normal 20px/1 var(--led);color:#ffc35a}
-#hd-go{min-width:118px;font-size:12px!important}
+#hd-game #hd-go{flex:1;font-size:12px;padding:0 4px 1px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
 /* all-in cut-in (once, no loop) */
 #hd-fx{position:absolute;inset:0;pointer-events:none;z-index:6}
 .hd-allin{position:absolute;left:0;right:0;top:calc(50% - 70px);height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:linear-gradient(90deg,transparent,#2a0a22ee 22%,#2a0a22ee 78%,transparent);border-top:2px solid #ff8ad8;border-bottom:2px solid #ff8ad8;box-shadow:0 0 18px #ff2fae66;animation:hd-allin 1.5s ease-out both}
@@ -147,7 +167,7 @@
 .hd-allin span{font:600 12px var(--ui);color:#7fe9ff;letter-spacing:.1em}
 @keyframes hd-allin{0%{opacity:0;transform:scaleY(.2)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
 /* match over: the table behind it steps out */
-#hd-game.hd-resOn :is(.hd-felt,.hd-head,#hd-seats,#hd-mid,#hd-fx,#hd-rp){visibility:hidden}
+#hd-game.hd-resOn :is(.hd-felt,.hd-head,#hd-seats,#hd-mid,#hd-fx,#hd-rp,#hd-nx){visibility:hidden}
 #hd-res{position:absolute;top:8px;bottom:var(--bot);left:var(--edge);right:var(--edge);z-index:7;padding:10px 14px;display:flex;flex-direction:column;background:#110a1b;border:1px solid #b778a866;border-radius:13px;box-shadow:0 0 24px #000a;overflow:hidden}
 .hd-rh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-shrink:0;margin-bottom:6px}
 .hd-rh>div:last-child{display:flex;gap:16px;align-items:center}
@@ -177,5 +197,6 @@
 .hd-pay strong{font:normal 17px var(--led);color:#ffc35a;text-align:right}
 .hd-pay strong.hd-neg{color:#ff4d5e}
 @media(prefers-reduced-motion:reduce){#hd-game *,#hd-game *:before,#hd-game *:after{animation-duration:.01s!important;transition:none!important}}
-#hd-game:has(#hd-rp:not([hidden])) #hd-lv{visibility:hidden}
-.hd-au{position:absolute;top:-8px;left:50%;transform:translateX(-50%);font:700 10px/1 var(--ng);font-style:normal;color:#e9fbff;padding:2px 5px;border-radius:4px;background:#0b1620ee;box-shadow:inset 0 0 0 1px #7fe9ff88;white-space:nowrap}
+/* the standings' little portraits fill their box (the table windows centre a fixed-width picture instead) */
+.hd-person .hd-win img{left:0;top:0;width:100%;transform:none}
+.hd-person .hd-win.hd-wide img{width:160%;left:-30%}
