@@ -122,7 +122,7 @@ Object.assign(B,{
 /* ---------- screen ---------- */
 // 2026-12-05 半圓賭桌（定稿 proto/bjseat/final2/）：直邊＝莊家那一側（粉燈條）。別人當莊：直邊在上，莊家坐上方正中、她的牌在桌面印好的
 // 「莊家牌區」裡；左右家各一欄（牌 → 資訊列 → 座位），我在下方。我當莊：整張桌上下翻，莊家牌區在我面前，三位閒家在上方弧上（左、上、右）。
-// 全桌一種牌：64px 寬（70:98）；完整露出的牌 cardFace(id,0)，被蓋住的用索引版 cardFace(id,4)。位置一律照邏輯寬高（RW×RH）算，寫在 inline style。
+// 全桌一種牌：64px 寬（70:98）；一律 cardFace(id,0)，被蓋住的也畫完整牌面（使用者 2026-12-05）。位置一律照邏輯寬高（RW×RH）算，寫在 inline style。
 // ZC: the dealer's cards inside her frame; ZP: her points and net, inside the same frame on its right (review7 M4); SB／HZ: the upright and the across seats
 const CW=64,CH=89.6,BMAX=200,SMAX=144,STEP=34,ZC=208,ZP=78,ZW=ZC+ZP,ZH=100,FT=56,SB=120,HZ=206;
 // effect timing and what this tab has already drawn: this module only, never G
@@ -205,7 +205,7 @@ function drawHand(box,s,a){const h=G.bjHands?.[s]||[],D=G.bjDealer,back=s===D&&G
    ne.style.left=px(i*st);
    if(e)box.replaceChild(ne,e);else box.appendChild(ne);e=ne}
   const l=px(i*st);if(e.style.left!==l)e.style.left=l;e.style.zIndex=i;
-  if(it.c!=null){const img=e.firstChild,src=cardFace(it.c,i<n-1&&st<CW?4:0);if(img.getAttribute('src')!==src)img.setAttribute('src',src)}});
+  if(it.c!=null){const img=e.firstChild,src=cardFace(it.c,0);if(img.getAttribute('src')!==src)img.setAttribute('src',src)}});
  for(let i=kids.length-1;i>=n;i--)if(box.children[i])box.children[i].remove()}
 // a player's info row: [points][tag] at the cards' outer end, [bet ring + chips][amount] at the inner end; mirrored for the right seat.
 // Settled: the ring empties and the amount becomes the hand's result (amber / red / grey, no $), 勝／負／和 in the tag's place.
