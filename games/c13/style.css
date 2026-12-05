@@ -370,3 +370,32 @@
 .c13-bigt{color:#ff8ad8;font-weight:700;text-shadow:0 0 6px #ff2fae}
 .c13-hbal{font-size:10px;color:#ad94bd;margin-right:4px;white-space:nowrap}
 .c13-hbal i{font:13px var(--led);font-style:normal;color:#ffc35a;margin-left:3px}
+/* 走查修正（2026-12-05，docs/c13-walkfix.md）：離下緣 ≥20px、可點元件 ≥44px、手牌每張露出 ≥36px、秒數琥珀「60秒」、我的窗口有名字。 */
+#c13-game .c13-tools button,#c13-game #c13-dock button,#c13-game .c13-result-head button{min-height:44px;min-width:44px}
+#c13-game #c13-submit{padding:0 16px}
+#c13-dock{bottom:20px}
+#c13-board{bottom:72px;gap:10px}
+.c13-rc{gap:4px}
+#c13-types{align-self:stretch;justify-content:center}
+#c13-game #c13-types button{height:auto;flex:1 1 0;max-height:32px;min-height:24px}
+#c13-game #c13-types button:disabled{opacity:1}
+#c13-game #c13-swap{width:30px;height:30px;top:-18px}
+#c13-game #c13-swap:before{content:'';position:absolute;inset:-7px;border-radius:50%}
+#c13-clock{font:16px var(--led);color:#ffc35a;border:1px solid #ffc35a55;border-radius:8px;padding:5px 8px 4px;background:#100c1dcc;white-space:nowrap}
+#c13-clock:after{content:none}
+#c13-clock.c13-hot{color:#ff4d5e;border-color:#ff4d5e88}
+#c13-balance{bottom:20px}
+#c13-players .c13-pos0 .c13-player-info b{font-size:11px}
+#c13-results{inset:64px var(--edge) 20px}
+#c13-rv{inset:68px var(--edge) 20px}
+#c13-rv footer{left:auto}
+#c13-rv .c13-rv-me{bottom:0}
+/* My name sits on the window's own bottom edge (a name plate, so the window stays low and clear of the left seat's lights). */
+#c13-rv .c13-rv-me>b{position:absolute;left:2px;right:2px;bottom:3px;z-index:2;text-align:center;font:600 11px/13px var(--ui);color:#fff6fc;text-shadow:0 1px 2px #0b0713,0 0 6px #0b0713;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#c13-rv .c13-rv-me>.c13-rv-foul{position:absolute;left:calc(100% + 6px);bottom:2px;white-space:nowrap;line-height:12px}
+#c13-game #c13-results .c13-result-person{min-height:44px}
+#c13-results.c13-match-over .c13-result-person{align-content:center}
+/* My window sits 8px higher than before (20px floor); the left seat's lights stay on top of my portrait's head. */
+#c13-rv .c13-rv-h2h{position:relative;z-index:4}
+/* #c13-rv now ends 20px up (was 8): my three rows keep their old height on screen (24px from the bottom), clear of the side seats' row labels. */
+#c13-rv .c13-rv-mine{bottom:4px}
