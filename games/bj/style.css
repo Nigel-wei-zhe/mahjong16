@@ -1,4 +1,4 @@
-/* 二十一點 (bj-). Neon rules: pink = main / you / 莊, cyan = info, amber DotGothic = numbers, red = losing money and 爆, green/red tubes = win/lose only. */
+/* 二十一點 (bj-). Neon rules: pink = whose move it is (round 4: not 莊), cyan = info, amber DotGothic = numbers, red = losing money and 爆, green/red tubes = win/lose only. */
 #bj-game{--bj-mw:26px;--bj-bw:50px;--bj-pw:104px;position:absolute;inset:0;z-index:5;background:radial-gradient(ellipse at 50% 35%,#231c3c,#0b0713 85%);color:#fff6fc;font-family:var(--ui);overflow:hidden;-webkit-user-select:none;user-select:none}
 #bj-game[hidden],#bj-game [hidden]{display:none!important}
 #bj-game button{font:700 11px var(--ng);color:#e9ddeb;border:1px solid #9a7da94d;border-radius:8px;padding:0 12px 1px;height:30px;background:#160e20;cursor:pointer;letter-spacing:.08em;touch-action:manipulation}
@@ -11,31 +11,49 @@
 #bj-game button:focus-visible{outline:2px solid #7fe9ff;outline-offset:2px}
 #bj-game .bj-primary{color:#fff6fc;border-color:#ff8ad8;background:#46132f;box-shadow:0 0 13px #ff2fae55,inset 0 0 8px #ff2fae44;text-shadow:0 0 6px #ff2fae}
 #bj-game .bj-primary:disabled{color:#c7a9bd;border-color:#6a4a62;background:#1c1020;box-shadow:none;text-shadow:none;opacity:1}
-.bj-felt{position:absolute;left:calc(var(--edge) + 70px);right:calc(var(--edge) + 70px);top:40px;bottom:96px;border-radius:120px;border:8px solid #170d21;background:radial-gradient(ellipse at 50% 42%,#2b3062,#10112a 78%);box-shadow:0 0 0 2px #a33476,0 0 24px #ff2fae22,inset 0 0 70px #0007;pointer-events:none}
+.bj-felt{position:absolute;left:calc(var(--edge) + 70px);right:calc(var(--edge) + 70px);top:40px;bottom:104px;border-radius:120px;border:8px solid #170d21;background:radial-gradient(ellipse at 50% 42%,#2b3062,#10112a 78%);box-shadow:0 0 0 2px #a33476,0 0 24px #ff2fae22,inset 0 0 70px #0007;pointer-events:none}
 .bj-head{position:absolute;top:8px;left:var(--edge);right:var(--edge);display:flex;justify-content:space-between;align-items:flex-start;z-index:3;pointer-events:none}
 .bj-head>*{pointer-events:auto}
 .bj-head>b{font:900 16px/1 var(--ng);letter-spacing:4px;color:#6f6480;text-shadow:0 1px 0 #000;margin-top:7px;pointer-events:none}
 .bj-tools{display:flex;gap:8px}
-/* seats: 下家 right, 對家 top, 上家 left. Each: portrait + plate (bj-who), then the card zone toward the middle */
+/* seats (round 5: the dealer faces the players). Positions: 1 right, 3 left, 2 top middle = the dealer (one size up);
+   when I deal (or seat 0 deals for a spectator) the three players sit in a row along the top: 4 left, 5 middle, 6 right, in playing order */
 .bj-seat{position:absolute;inset:0;pointer-events:none}
 .bj-who{position:absolute;display:flex;flex-direction:column;align-items:center;gap:4px;z-index:2;width:var(--bj-pw)}
 .bj-pos3 .bj-who{left:var(--edge);top:58px}
 .bj-pos1 .bj-who{right:var(--edge);top:58px}
-.bj-pos2 .bj-who{right:calc(50% + 8px);top:6px;flex-direction:row;width:auto}
+.bj-pos2 .bj-who{right:calc(50% + 10px);top:12px}
 .bj-win{position:relative;width:80px;height:88px;border-radius:12px;overflow:hidden;background:linear-gradient(#31213e88,#100919);border:1px solid #8f629b66;flex-shrink:0}
 .bj-win:after{content:'';position:absolute;inset:auto 0 0;height:16px;background:linear-gradient(transparent,#100919cc);pointer-events:none}
 .bj-win img{position:absolute;top:0;left:0;width:100%;height:auto;pointer-events:none}
 .bj-win.bj-wide img{width:160%;left:-30%}
-.bj-pos2 .bj-win{width:56px;height:62px}
+.bj-pos2 .bj-win{width:90px;height:98px}
+.bj-top3 .bj-who{top:44px;flex-direction:row;width:auto;gap:6px}
+.bj-top3 .bj-win{width:56px;height:62px}
+/* round 6 item 3: three equal 216px slots; inside each, portrait / plate / cards / points / bet / tag sit exactly the same way (left-aligned) */
+.bj-pos4 .bj-who,.bj-pos4 .bj-zone{left:var(--edge)}
+.bj-pos5 .bj-who,.bj-pos5 .bj-zone{left:calc(50% - 108px)}
+.bj-pos6 .bj-who,.bj-pos6 .bj-zone{left:calc(100% - var(--edge) - 216px)}
 .bj-on .bj-win{border-color:#ff8ad8;box-shadow:0 0 0 1px #ff2fae,0 0 16px #ff2fae77}
 .bj-plate{position:relative;box-sizing:border-box;width:var(--bj-pw);height:26px;padding:0 6px 3px;background:#120a1ae6;border-radius:8px;box-shadow:inset 0 0 0 1px #4a4458;display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:nowrap}
 .bj-plate:after,#bj-me:after{content:'';position:absolute;left:10px;right:10px;bottom:2px;height:2px;border-radius:2px;background:#4a4458}
+#bj-me.bj-on{box-shadow:inset 0 0 0 1px #ff8ad8,0 0 0 1px #ff2fae,0 0 16px #ff2fae77}   /* round 6 item 6: my turn lights my whole plate, like her portrait frame */
 .bj-on .bj-plate:after,#bj-me.bj-on:after{background:#ff8ad8;box-shadow:0 0 6px #ff2fae,0 0 12px #ff2fae}
-.bj-plate b,#bj-me b,.bj-splate b{flex:0 1 auto;min-width:0;font:600 11px/15px var(--ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bj-plate>em,.bj-ml1>em,.bj-splate>em{flex:none}
-/* the 莊 badge, one per seat, inside her hand's frame: 莊 + which of her deals, dot digits (review2 H1, M2) */
-.bj-dz{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font:900 10px/1 var(--ng);color:#fff6fc;padding:2px 5px 3px;border-radius:4px;background:#46132f;box-shadow:inset 0 0 0 1px #ff8ad8,0 0 8px #ff2fae88;text-shadow:0 0 5px #ff2fae}
-.bj-dz i{font:normal 12px/1 var(--led);font-style:normal;color:#ffc35a;text-shadow:none}
+.bj-plate.bj-lowp:after,#bj-me.bj-lowp:after{background:#ff4d5e;box-shadow:0 0 6px #ff2d48,0 0 12px #ff2d4888}   /* round 4 item 7: the last 5 s, tube and digits red together */
+.bj-plate b,#bj-me b{flex:0 1 auto;min-width:0;font:600 11px/15px var(--ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bj-plate>em,.bj-ml1>em{flex:none}
+/* the 莊 badge beside the dealer's points: cyan = information (round 5 item 4); her place already says she deals, so no frame */
+.bj-dzp{position:absolute!important;top:-9px;right:6px;font:900 10px/1 var(--ng);font-style:normal;white-space:nowrap;color:#e9fbff;padding:2px 5px 3px;border-radius:4px;background:#07131a;box-shadow:inset 0 0 0 1px #7fe9ffaa,0 0 6px #14c8ff44;text-shadow:0 0 5px #14c8ff}   /* round 6 item 5: on her plate, cyan */
+.bj-dzp i{font:normal 11px/1 var(--led);font-style:normal;color:#ffc35a;text-shadow:none}
+#bj-me .bj-dzp{right:8px}
+/* the dealer at the top: the badge is the first line inside her plate (it would cover her name riding the edge) */
+.bj-pl1{display:contents}
+.bj-pos2 .bj-plate{height:auto;flex-direction:column;gap:3px;padding:5px 6px 8px}
+.bj-pos2 .bj-dzp{position:static!important}
+.bj-pos2 .bj-pl1{display:flex;align-items:center;gap:4px;max-width:100%;min-width:0}
+/* round 6 item 2: a spectator's plate (seat 0, not mine) says so */
+.bj-spt{position:absolute;top:-9px;left:6px;font:700 10px/1 var(--ng);font-style:normal;color:#7fe9ff;padding:2px 5px 3px;border-radius:4px;background:#07131a;box-shadow:inset 0 0 0 1px #7fe9ffaa}
+#bj-me.bj-me0 .bj-au{left:56px}
 /* 託管 rides on the plate's top edge: it never pushes the name or the portrait (M2) */
 .bj-au{position:absolute!important;top:-9px;left:6px;font:700 10px/1 var(--ng);font-style:normal;color:#7fe9ff;padding:2px 4px;border-radius:4px;background:#07050c;box-shadow:inset 0 0 0 1px #7fe9ff77}
 /* her clock: smaller dot digits with a small 秒, no box (points have a box): seconds never read as points (M1) */
@@ -46,24 +64,20 @@
 .bj-zone{position:absolute;display:flex;flex-direction:column;gap:3px;z-index:2}
 .bj-pos3 .bj-zone{left:calc(var(--edge) + var(--bj-pw) + 8px);top:70px;align-items:flex-start}
 .bj-pos1 .bj-zone{right:calc(var(--edge) + var(--bj-pw) + 8px);top:70px;align-items:flex-end}
-/* the dealer's hand: a thin pink frame around cards + 莊 badge + points, the same on all four seats, from the betting on (H4, review2 M1/M2) */
 .bj-dl .bj-out:empty{display:none}
-.bj-dl .bj-zone{margin-top:2px;padding:4px 6px 2px;border-radius:8px;box-shadow:inset 0 0 0 1px #ff8ad8aa,0 0 10px #ff2fae33;background:#ff2fae0a}
-.bj-pos2.bj-dl .bj-zone{margin-top:0}
-.bj-dl .bj-cards:not(:has(.bj-c)){display:none}
-/* review2 M6: the dealer's cards ~1.3x and points as big as mine: the hand every player compares against reads first */
-.bj-dl .bj-zone,#bj-mine.bj-dl.bj-spc{--bj-mw:34px}
-.bj-dl .bj-zone .bj-pts,#bj-mine.bj-dl.bj-spc .bj-pts{font-size:24px;line-height:28px;padding:0 7px;border-radius:6px;box-shadow:inset 0 0 0 1px #ffc35a66}
-.bj-dl .bj-zone .bj-pts.bj-over,#bj-mine.bj-dl.bj-spc .bj-pts.bj-over{box-shadow:inset 0 0 0 1px #ff4d5e88}
-.bj-dl .bj-c img,.bj-dl .bj-back{border-radius:4px}
-/* bottom seat (me as dealer, or seat 0 for a spectator): the frame wraps the side column too; the cards stay on the middle line */
-#bj-mine.bj-dl{--bj-sw:92px;padding:5px 6px 4px calc(var(--bj-sw) + 14px);transform:translateX(calc(-50% - (var(--bj-sw) + 8px) / 2));border-radius:10px;box-shadow:inset 0 0 0 1px #ff8ad8aa,0 0 10px #ff2fae33;background:#ff2fae0a}
-#bj-mine.bj-dl .bj-mside{right:auto;left:8px;bottom:5px;width:var(--bj-sw)}
-#bj-mine.bj-dl.bj-spc{padding-top:12px}   /* small cards: room for badge + points above */
-/* betting, no cards yet: the frame holds just the badge */
-#bj-mine.bj-dl:not(:has(.bj-c)){padding:4px 6px;transform:translateX(-50%)}
-#bj-mine.bj-dl:not(:has(.bj-c)) .bj-mside{position:static;width:auto}
-.bj-pos2 .bj-zone{left:calc(50% + 8px);top:6px;align-items:flex-start}
+/* the dealer at the top: cards ~1.6x the players' and points as big as mine (round 5 item 1: her up card is the easiest thing to find) */
+.bj-pos2 .bj-zone{left:calc(50% + 4px);top:14px;align-items:flex-start;--bj-mw:42px}
+.bj-pos2 .bj-pts,#bj-mine.bj-dl.bj-spc .bj-pts{font-size:24px;line-height:28px;padding:0 7px;border-radius:6px;box-shadow:inset 0 0 0 1px #ffc35a66}
+.bj-pos2 .bj-pts.bj-over,#bj-mine.bj-dl.bj-spc .bj-pts.bj-over{box-shadow:inset 0 0 0 1px #ff4d5e88}
+.bj-pos2 .bj-c img,.bj-pos2 .bj-back{border-radius:4px}
+#bj-mine.bj-dl.bj-spc{--bj-mw:34px}
+/* the players' row when I deal: cards, then points / bet / result in a column to their right (the row stays short) */
+.bj-top3 .bj-zone{top:112px;--bj-mw:34px;display:grid;grid-template-columns:auto auto;column-gap:6px;row-gap:3px;align-items:center;justify-items:start}
+.bj-top3 .bj-cards{grid-row:1 / span 2;min-width:var(--bj-mw)}
+.bj-top3 .bj-out{min-height:18px}
+/* betting, no cards yet (round 4 item 4): two empty card places where the dealer's hand will be */
+.bj-slot i{display:block;width:100%;aspect-ratio:100/142;border-radius:3px;box-shadow:inset 0 0 0 1px #a99cba4d;background:#1a1224}   /* opaque: the second place covers the first like a stacked card */
+.bj-big .bj-slot i,.bj-pos2 .bj-slot i{border-radius:4px}
 .bj-cards{display:flex;min-height:calc(var(--bj-mw) * 1.42)}
 .bj-c{display:block;width:var(--bj-mw);margin-left:calc(var(--bj-mw) * -.38)}
 .bj-c:first-child{margin-left:0}
@@ -72,6 +86,10 @@
 .bj-big{--bj-mw:var(--bj-bw)}
 .bj-big .bj-c{margin-left:calc(var(--bj-bw) * -.44)}
 .bj-big .bj-c:first-child{margin-left:0}
+/* round 6 item 1: four or five cards: a tighter step (the rank corner still shows), clear of 加倍 and the left edge */
+.bj-many .bj-c{margin-left:calc(var(--bj-mw) * -.5)}
+.bj-big.bj-many .bj-c{margin-left:calc(var(--bj-bw) * -.6)}
+.bj-many .bj-c:first-child{margin-left:0}
 .bj-big .bj-c img,.bj-big .bj-back{border-radius:5px}
 .bj-in{animation:bj-in .32s cubic-bezier(.2,.8,.3,1) var(--d,0s) both}
 @keyframes bj-in{from{opacity:0;transform:translateY(-28px) scale(.8)}to{opacity:1;transform:none}}
@@ -94,12 +112,12 @@
 .bj-wl-l{--c:#ff6b7a;--g:#ff2d48;--d:#2a070d;color:#fff0f2}
 .bj-wl-p{--c:#a49cae;--g:#8d8698;--d:#1d1a22;color:#efeaf3}
 @keyframes bj-pop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
-/* middle: progress, what is happening, the betting clock */
-#bj-mid{position:absolute;left:calc(var(--edge) + 210px);right:calc(var(--edge) + 210px);top:104px;height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;z-index:1;pointer-events:none;text-align:center}
+/* middle: progress, what is happening. Below the dealer (top 136), or below the players' row when I deal (round 5) */
+#bj-game.bj-medeal #bj-mid{top:170px}
+#bj-mid{position:absolute;left:calc(var(--edge) + 210px);right:calc(var(--edge) + 210px);top:158px;height:100px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;z-index:1;pointer-events:none;text-align:center}
 #bj-prog{font:500 10px/1.3 var(--ui);color:#7fe9ff;letter-spacing:.06em}
-#bj-say{font:900 20px/1.1 var(--ng);letter-spacing:.14em;text-indent:.14em;color:#e9fbff;text-shadow:0 0 3px #fff,0 0 10px #14c8ff}
-#bj-mid.bj-midme #bj-say{color:#fff6fc;text-shadow:0 0 3px #fff,0 0 10px #ff2fae,0 0 20px #ff2fae}
-/* my turn: the lit buttons are the brightest thing; the words step down to a plain line (review2 M4) */
+#bj-say{font:900 20px/1.1 var(--ng);letter-spacing:.08em;text-indent:.08em;color:#e9fbff;text-shadow:0 0 3px #fff,0 0 10px #14c8ff}
+/* my turn and my bet: the lit buttons are the brightest thing; the words step down to a plain line (review2 M4) */
 #bj-mid.bj-midturn #bj-say{font:700 14px/1.2 var(--ng);letter-spacing:.12em;text-indent:.12em;color:#d9cce6;text-shadow:none}
 /* the hand's result: my own money, big (M6), with its subject (review2 M7) */
 #bj-mid.bj-midres #bj-say{display:flex;align-items:center;gap:10px;text-indent:0;letter-spacing:0}
@@ -122,32 +140,36 @@
 #bj-me .bj-au{left:44px}
 .bj-bal{font-size:10px;color:#a899ba;white-space:nowrap}
 .bj-bal i{font:normal 13px var(--led);font-style:normal;color:#ffc35a;margin-left:3px}
-#bj-mine{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:3}
+#bj-mine{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);z-index:3}
 .bj-mside{position:absolute;right:calc(100% + 10px);bottom:0;display:flex;flex-direction:column;align-items:flex-end;gap:4px;white-space:nowrap}
 .bj-mside:empty{display:none}
 #bj-mine .bj-out{justify-content:flex-end;min-height:0}
+/* round 4 item 1: tag + points on one row (the tag never hangs under the cards) */
+.bj-mrow{display:flex;align-items:center;gap:6px}
 #bj-mine:not(.bj-spc) .bj-pts{font-size:24px;line-height:28px;padding:0 7px;border-radius:6px;box-shadow:inset 0 0 0 1px #ffc35a66}
 #bj-mine:not(.bj-spc) .bj-pts.bj-over{box-shadow:inset 0 0 0 1px #ff4d5e88}
 #bj-mine:not(.bj-spc) .bj-bet i{font-size:15px}
-.bj-splate{position:absolute;left:calc(100% + 10px);bottom:0;box-sizing:border-box;width:var(--bj-pw);height:26px;padding:0 6px 3px;display:flex;align-items:center;justify-content:center;gap:4px;background:#120a1ae6;border-radius:8px;box-shadow:inset 0 0 0 1px #4a4458}
-.bj-splate:after{content:'';position:absolute;left:10px;right:10px;bottom:2px;height:2px;border-radius:2px;background:#4a4458}
-.bj-splate.bj-on:after{background:#ff8ad8;box-shadow:0 0 6px #ff2fae,0 0 12px #ff2fae}
+/* a spectator: seat 0's plate bottom left, one line (no balance: it is not mine) */
+#bj-me.bj-me0 .bj-mtxt{justify-content:center}
 #bj-btns{position:absolute;right:var(--edge);bottom:20px;display:flex;align-items:flex-end;gap:12px;z-index:3}
 #bj-game #bj-btns button{height:48px;min-width:64px;padding:0 10px 1px;font-size:14px;border-radius:10px;line-height:1.15}
 /* acting (review2 M4): 停牌 要牌 an equal pair; 加倍 (cannot be undone) one step smaller and well apart (28 vs 12) */
 #bj-btns.bj-act{gap:28px}
 .bj-pair{display:flex;gap:12px}
 #bj-game #bj-btns .bj-pair button{width:76px}
-#bj-game #bj-btns #bj-dbl{height:44px;min-width:64px;padding:0 8px 1px;font-size:12px}
+#bj-game #bj-btns #bj-dbl{height:46px;min-width:64px;padding:0 8px 1px;font-size:12px}
 #bj-btns #bj-dbl i{font-size:10px}
-/* the moves I can make now: lit pink tubes, all three the same (pink = my move; none brighter than another, so none reads as the right play) */
-#bj-btns.bj-act button:not(:disabled){color:#fff6fc;border-color:#ff8ad8;background:linear-gradient(180deg,#ffffff14,#ffffff00 60%),#2a0f22;box-shadow:inset 0 0 0 1px #ff8ad84d,inset 0 0 10px #ff2fae33,0 0 6px #ff2fae99,0 0 16px #ff2fae55;text-shadow:0 0 6px #ff2fae}
-#bj-btns.bj-act button:active:not(:disabled){background:#46132f}
+/* the moves I can make now (acting, or the three bets): lit pink tubes, the same brightness (pink = my move) */
+#bj-btns.bj-lit button:not(:disabled){color:#fff6fc;border-color:#ff8ad8;background:linear-gradient(180deg,#ffffff14,#ffffff00 60%),#2a0f22;box-shadow:inset 0 0 0 1px #ff8ad84d,inset 0 0 10px #ff2fae33,0 0 6px #ff2fae99,0 0 16px #ff2fae55;text-shadow:0 0 6px #ff2fae}
+#bj-btns.bj-lit button:active:not(:disabled){background:#46132f}
+/* round 4 item 2: 加倍 (more money, cannot be undone) is the secondary move: a cyan tube, the pair stays pink */
+#bj-btns.bj-lit #bj-dbl:not(:disabled){border-color:#7fe9ff;background:linear-gradient(180deg,#ffffff12,#ffffff00 60%),#071822;box-shadow:inset 0 0 0 1px #7fe9ff40,inset 0 0 8px #14c8ff26,0 0 5px #14c8ff77,0 0 12px #14c8ff33;text-shadow:0 0 6px #14c8ff}
+#bj-btns.bj-lit #bj-dbl:active:not(:disabled){background:#0c2a38}
 #bj-btns button i{display:block;font:normal 11px/1 var(--led);font-style:normal;color:#ffc35a;margin-top:2px;letter-spacing:0}
 #bj-game #bj-btns button[data-bj-bet]{min-width:70px}
 /* 黑傑克／過五關 cut-in (once, no loop) */
 #bj-fx{position:absolute;inset:0;pointer-events:none;z-index:6}
-.bj-cut{position:absolute;left:calc(var(--edge) + var(--bj-pw) + 8px);right:calc(var(--edge) + var(--bj-pw) + 8px);top:calc(50% - 30px);height:92px;display:flex;align-items:center;justify-content:center;gap:14px;border-radius:12px;background:#1c0818;border:1px solid #ff8ad8;box-shadow:0 0 18px #ff2fae55,inset 0 0 14px #ff2fae33;animation:bj-cut 1.25s ease-out both}
+.bj-cut{position:absolute;left:calc(var(--edge) + var(--bj-pw) + 8px);right:calc(var(--edge) + var(--bj-pw) + 8px);top:190px;height:92px;display:flex;align-items:center;justify-content:center;gap:14px;border-radius:12px;background:#1c0818;border:1px solid #ff8ad8;box-shadow:0 0 18px #ff2fae55,inset 0 0 14px #ff2fae33;animation:bj-cut 1.25s ease-out both}
 .bj-cut.bj-from1{flex-direction:row-reverse}
 #bj-game:has(.bj-cut) #bj-mid{visibility:hidden}   /* no half-covered title under the banner (L4) */
 .bj-cut img{align-self:flex-end;height:120px;width:auto;margin-bottom:-1px;filter:drop-shadow(0 0 10px #ff2fae66);animation:bj-cin .45s cubic-bezier(.2,.8,.3,1) both}
