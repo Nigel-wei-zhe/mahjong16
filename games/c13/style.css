@@ -399,3 +399,26 @@
 #c13-rv .c13-rv-h2h{position:relative;z-index:4}
 /* #c13-rv now ends 20px up (was 8): my three rows keep their old height on screen (24px from the bottom), clear of the side seats' row labels. */
 #c13-rv .c13-rv-mine{bottom:4px}
+/* 走查第二輪（2026-12-05，docs/walkfix-uireview.md） */
+/* Five games alike: 託管／設定 48×44, the sign unlit (pink is for whose turn), result buttons 44 high and 16 apart. */
+#c13-game .c13-tools button{height:44px;min-width:48px;padding:0 12px}
+.c13-head b{font:900 18px/1 var(--ng);letter-spacing:4px;color:#9c88a8;text-shadow:0 0 4px #ff2fae33}
+.c13-head small{margin-top:5px}
+.c13-result-head>div:last-child{gap:16px}
+/* Ladder: a lit rung's tap area reaches toward its neighbours (dark rungs take no taps); two lit neighbours split the 3px gap. */
+#c13-types button[data-c13-type]::before{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}
+#c13-types button.c13-nu::before{top:-1.5px}
+#c13-types button.c13-nd::before{bottom:-1.5px}
+#c13-types button.c13-top::before{top:-4px}
+/* ⇅ sits in the label column's empty left strip; the current row's pink highlight starts right of it, so the button never lies on a label. */
+.c13-cur .c13-rl{background:none;box-shadow:none}
+.c13-cur .c13-rl::after{content:'';position:absolute;inset:0 0 0 34px;border-radius:8px;background:linear-gradient(90deg,transparent,#ff2fae26);box-shadow:inset -3px 0 0 #ff2fae;pointer-events:none;z-index:-1}
+.c13-rl{isolation:isolate}
+/* Head-to-head lights say whose result they are: 你對她 in front of the three lights. */
+.c13-rv-h2h{align-items:center}
+.c13-rv-h2h .c13-rv-hk{font:500 10px/1 var(--ui);color:#a899ba;margin-right:2px;white-space:nowrap}
+#c13-rv .c13-rv-pos2 .c13-rv-h2h .c13-rv-hk{position:absolute;right:calc(100% + 4px);top:3px;margin:0}
+/* 小心被打槍 lives inside my window, just above my name, so it never covers my face. */
+#c13-rv .c13-rv-me .c13-rv-tag-d{top:auto;bottom:17px;padding:2px 5px;font-size:10px;letter-spacing:0}
+/* Two-glyph and 2勝1負 tags: a little air and a thinner glow so the strokes stay apart at 10px. */
+.c13-wl{line-height:11px;padding:0 4px;letter-spacing:.5px;text-shadow:0 0 2px var(--g)}

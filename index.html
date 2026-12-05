@@ -3152,7 +3152,7 @@ function sfx(name){
     case 'hit':[1319,1760,2093].forEach((f,i)=>tone(t+i*.045,f,.42,.15,'triangle'));noise(t,.32,7500,.7,.1,'highpass');break
     case 'miss':tone(t,392,.18,.16,'triangle',370);tone(t+.17,311,.42,.16,'triangle',233);break}}catch(e){}}
 function sndBtn(){const b=$('snd');b.classList.toggle('off',!SND.on);b.textContent=SND.on?'開':'關'}
-const VER='2026.1205.1113';document.querySelectorAll('.verv').forEach(e=>e.textContent=VER);
+const VER='2026.1205.1124';document.querySelectorAll('.verv').forEach(e=>e.textContent=VER);
 function howClose(){const m=document.getElementById('setm');m.classList.add('hide');m.classList.remove('howto','howgo1')}
 addEventListener('resize',()=>requestAnimationFrame(ruleHint));
 /* rule pages: fixed modal height (same with or without 「玩這款」) and a "more below" hint until the list is scrolled to the end */

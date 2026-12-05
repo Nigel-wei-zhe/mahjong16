@@ -19,7 +19,7 @@
 .lr-sign .lr-prog i{font:normal 13px/1 var(--led);font-style:normal;color:#ffc35a}
 .lr-spec{font:700 10px/1 var(--ng);font-style:normal;color:#7fe9ff;padding:4px 5px 5px;border-radius:5px;background:#0c2532d9;box-shadow:inset 0 0 0 1px #7fe9ff66}
 .lr-tools{display:flex;gap:8px}
-#lr-game .lr-tools button{height:40px;min-width:58px}
+#lr-game .lr-tools button{height:44px;min-width:48px}   /* 託管／設定 48×44, like 大老二／德州 (8th round) */
 /* dice: dark glass face, light pips; the 1 is a big pink pip (the top face, and the wild one) */
 .lr-d{display:block;width:100%;height:auto;aspect-ratio:1}
 .lr-d rect{fill:#f4eef6;stroke:#fff;stroke-width:1.5}
@@ -81,8 +81,8 @@
 .lr-pos2 .lr-zone{left:calc(50% + 12px);top:4px;width:auto;align-items:center}   /* 6th round: right beside her plate; the bubble under the cup, inside the felt (not on its rim) */
 .lr-pos2 .lr-tray{order:0}.lr-pos2 .lr-bubw{order:1;min-height:0}.lr-pos2 .lr-tags{order:2}
 .lr-pos2 .lr-bubw:empty{display:none}
-.lr-pos2 .lr-tray.lr-open{height:26px;align-items:flex-start}   /* 7th round: her open dice wholly above the felt's rim, not cut by it */
-.lr-pos2 .lr-tray.lr-open~.lr-tags{margin-top:18px}
+.lr-pos2.lr-opened .lr-zone{top:50px;align-items:flex-start}   /* 8th round: once open, her dice + 算 N 顆 one group right beside her plate, inside the felt (below its rim) */
+.lr-pos2 .lr-tray.lr-open{height:22px}
 .lr-bubw{min-height:24px;display:flex;align-items:center}
 /* a seat's last bid: dim; the standing (latest) one simply brighter — no pink frame, pink means whose turn (M14) */
 .lr-bub{display:inline-flex}
@@ -247,7 +247,7 @@
 #lr-game.lr-resOn :is(.lr-felt,.lr-head,#lr-seats,#lr-mid,#lr-fx,#lr-me,#lr-mine,#lr-ctl){visibility:hidden}
 #lr-res{position:absolute;top:8px;bottom:8px;left:var(--edge);right:var(--edge);z-index:7;padding:10px 14px;display:flex;flex-direction:column;background:#110a1b;border:1px solid #b778a866;border-radius:13px;box-shadow:0 0 24px #000a;overflow:hidden}
 .lr-rh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-shrink:0;margin-bottom:6px}
-.lr-rh>div:last-child{display:flex;gap:12px;align-items:center}
+.lr-rh>div:last-child{display:flex;gap:16px;align-items:center}
 #lr-res .lr-rh button{height:44px;min-width:76px}   /* 2nd review 中10 */
 .lr-rh small{font-size:10px;color:#7fe9ff;letter-spacing:2px}
 .lr-rh h2{font:900 18px var(--ng);letter-spacing:2px;margin:2px 0 0;color:#fff6fc;text-shadow:0 0 3px #fff,0 0 12px #ff2fae}

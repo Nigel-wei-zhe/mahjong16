@@ -132,6 +132,8 @@ function mount(){let el=$('lr-game');if(el)return el;el=document.createElement('
 function put(id,html){const e=$(id);if(e&&e._h!==html){e._h=html;e.innerHTML=html}}
 function portrait(s,key='n'){const a=window.AVATARS?.[chr(s)]||{};if(!a[key])key='n';const wide=key!=='X'&&(a.nx||[]).includes(key);return `<div class="lr-win ${wide?'lr-wide':''} ${key==='X'?'lr-lose':''}">${a[key]?`<img alt="${esc(BOTS[chr(s)]||'')}" src="${a[key]}" draggable="false">`:''}</div>`}
 const who=s=>s===mySeat()?'你':esc(nameOf(s));
+// a match / hand result: sign and thousands separator, no $ (balances go through the shell's money()) — 8th round
+const amt=n=>(n>0?'+':n<0?'-':'')+Math.abs(n).toLocaleString('en-US');
 // the host's clock as this tab estimates it (see clock(): a guest takes each new stamp and counts on by her own clock; the first one after
 // joining may be old, so it is only noted)
 function hostNow(){if(!R||isHost)return Date.now();const t=G.lrNow;if(typeof t==='number'&&t!==ui.nowSeen){if(ui.nowSeen!=null)ui.off=t-Date.now();ui.nowSeen=t}return Date.now()+ui.off}
@@ -158,7 +160,7 @@ function kindTag(s,st){const r=G.lrRes;if(!r||!st||!st.tag[s])return'';const k=r
  if(k==='str')return'<em class="lr-kt lr-ks">順子・算 0 顆</em>';if(k==='leo'&&r.per[s]){const g=st.goal&&ui.plan?.goal;return `<em class="lr-kt lr-kl${g&&g.s===s&&g.j<0?' lr-goal':''}">豹子 +1</em>`}return''}
 const lastBidOf=s=>{const L=G.lrBids||[];for(let i=L.length-1;i>=0;i--)if(L[i].s===s)return L[i];return null};
 // a seat's win / loss: on her own name plate (mine is the big line in the middle instead, so the amount shows once — UI review M8)
-function resTag(s,st,noAmt){const r=G.lrRes;if(!r||!st?.done||!G.lrD?.[s])return'';const w=G.lrD[s]>0;return `<span class="lr-pres"><em class="lr-wl lr-wl-${w?'w':'l'}">${w?'勝':'負'}</em>${noAmt?'':`<strong class="${w?'':'lr-neg'}">${fmt(G.lrD[s]*cfg().b)}</strong>`}</span>`}
+function resTag(s,st,noAmt){const r=G.lrRes;if(!r||!st?.done||!G.lrD?.[s])return'';const w=G.lrD[s]>0;return `<span class="lr-pres"><em class="lr-wl lr-wl-${w?'w':'l'}">${w?'勝':'負'}</em>${noAmt?'':`<strong class="${w?'':'lr-neg'}">${amt(G.lrD[s]*cfg().b)}</strong>`}</span>`}
 // small labels above a name plate (the shell's place for 託管); 被抓 marks the bidder while the cups open, until the result says the rest (UI review M13, M14)
 function ptags(s,st){const t=(autoTag(s)?'<em class="lr-au">託管</em>':'')+(st&&!st.done&&!st.cut&&G.lrRes&&G.lrRes.bidder===s?'<em class="lr-caught">被抓</em>':'');return t?`<span class="lr-ptag">${t}</span>`:''}
 const cntTag=(s,st)=>{const r=G.lrRes;if(st&&r&&r.kind[s]==='str'&&st.tag[s])return'';return st&&st.open[s]?`<span class="lr-cnt${r.per[s]?' lr-on':''}">${st.done||st.tag[s]?`算 ${r.per[s]} 顆`:''}</span>`:''};
@@ -166,7 +168,7 @@ const cntTag=(s,st)=>{const r=G.lrRes;if(st&&r&&r.kind[s]==='str'&&st.tag[s])ret
 function bubHTML(s){const lb=lastBidOf(s);if(!lb||G.lrRes)return'';const b=G.lrBid,top=b&&lb.c===b.c&&lb.f===b.f&&lb.s===b.s;return `<span class="lr-bub${top?' lr-top':''}">${bidHTML(lb)}</span>`}
 function seats(st){const me=mySeat(),pov=Math.max(0,me);return [1,2,3].map(rel=>{const s=(pov+rel)%4,on=G.ph==='play'&&G.lrPh==='bid'&&G.lrTurn===s&&!G.pz;
  const r=G.lrRes,open=st&&st.open[s],art=st?.done&&r?(r.loser===s?'X':r.winner===s?'n2':'n'):'n';
- return `<div class="lr-seat lr-pos${rel}${on?' lr-on':''}${st&&st.cur===s?' lr-cur':''}" data-lr-seat="${s}"><div class="lr-who">${portrait(s,art)}<div class="lr-plate">${ptags(s,st)}<span class="lr-pl1"><b>${esc(nameOf(s))}</b>${on?`<em class="lr-clock" id="lr-clock${s}"></em>`:''}</span>${resTag(s,st)}</div></div>`+
+ return `<div class="lr-seat lr-pos${rel}${on?' lr-on':''}${st&&st.cur===s?' lr-cur':''}${open?' lr-opened':''}" data-lr-seat="${s}"><div class="lr-who">${portrait(s,art)}<div class="lr-plate">${ptags(s,st)}<span class="lr-pl1"><b>${esc(nameOf(s))}</b>${on?`<em class="lr-clock" id="lr-clock${s}"></em>`:''}</span>${resTag(s,st)}</div></div>`+
   `<div class="lr-zone"><div class="lr-bubw">${bubHTML(s)}</div><div class="lr-tray${open?' lr-open':''}${Date.now()<ui.rollEnd&&!open?' lr-shake':''}">${open?`<div class="lr-dice">${diceRow(s,st,'')}</div>`:CUP}</div><div class="lr-tags">${kindTag(s,st)}${cntTag(s,st)}</div></div></div>`}).join('')}
 // how many of face f my five dice count for (the same number in the gauge and in the bid panel — UI review H3)
 function mineOf(f){const me=mySeat(),d=me>=0?G.lrDice?.[me]:null;return d&&f?countHand(d,f,!!G.lrWild&&f!==1):-1}
@@ -180,7 +182,7 @@ function gauge(){const b=G.lrBid;if(!b)return'';const f=b.f,c=b.c,wild=!!G.lrWil
 // the result, told from this player's side (or neutrally when she is not in it)
 function resultHTML(r,me){const d=(G.lrD?.[me]||0)*cfg().b,T=me===r.caller?(r.held?['抓錯了…',0]:['抓到了！',1]):me===r.bidder?(r.held?['喊中了！',1]:['被抓包！',0]):null;
  if(!T)return `<b class="lr-say lr-mid0">${r.held?`${esc(nameOf(r.bidder))} 喊中了`:`${esc(nameOf(r.caller))} 抓到 ${esc(nameOf(r.bidder))}`}</b>`;
- return `<b class="lr-say ${T[1]?'lr-sayw':'lr-sayl'}">${T[0]}</b><strong class="lr-amt${d<0?' lr-neg':''}">${fmt(d)}</strong>`}
+ return `<b class="lr-say ${T[1]?'lr-sayw':'lr-sayl'}">${T[0]}</b><strong class="lr-amt${d<0?' lr-neg':''}">${amt(d)}</strong>`}
 const progTxt=()=>G.st==='play'?`第 <i>${Math.min(G.lrHandNo,total()-1)+1}</i>／<i>${total()}</i> 局`:'';
 // top left: the table's sign (unlit), the hand count (fixed place — UI review L4) and, for someone not seated, her own state (H2)
 function wildTag(){if(G.st!=='play'||!G.lrDice)return'';const on=G.lrRes?!!G.lrRes.wild:!!G.lrWild;return on?'<em class="lr-wtag lr-won">1 點萬用中</em>':'<em class="lr-wtag">1 不再萬用</em>'}
@@ -298,7 +300,7 @@ function renderRes(){
  const person=(s,note)=>`<button class="lr-person" data-lr-prof="${s}">${portrait(s)}<b>${esc(nameOf(s))}${s===me?'<s>你</s>':''}</b><small>${note}</small></button>`;
  const art=window.AVATARS?.[chr(order[0])]||{},wsrc=art.W||(art.Wp&&art.Wp[0])||art.n||'';
  const rows=order.map(s=>{const rank=order.findIndex(p=>G.score[p]===G.score[s])+1,st=G.stat?.[s]||[0,0,0,0];
-  return `<div class="lr-row2${s===me?' lr-mine':''}"><span class="lr-rank">${rank}</span>${person(s,hum&&G.rdy?.[s]?'已準備':'')}<div class="lr-ostat">抓對 <i>${st[0]}</i>・被抓 <i>${st[1]}</i>・喊中 <i>${st[2]}</i></div><strong class="${G.score[s]<0?'lr-neg':''}">${fmt(G.score[s])}</strong></div>`}).join('');
+  return `<div class="lr-row2${s===me?' lr-mine':''}"><span class="lr-rank">${rank}</span>${person(s,hum&&G.rdy?.[s]?'已準備':'')}<div class="lr-ostat">抓對 <i>${st[0]}</i>・被抓 <i>${st[1]}</i>・喊中 <i>${st[2]}</i></div><strong class="${G.score[s]<0?'lr-neg':''}">${amt(G.score[s])}</strong></div>`}).join('');
  el.innerHTML=head+`<div class="lr-rbody"><div class="lr-rart">${wsrc?`<img alt="" src="${wsrc}">`:''}</div><div class="lr-rows">${rows}</div></div>`}
 function frameLR(){
  const el=$('lr-game');if(!el||el.hidden)return;
