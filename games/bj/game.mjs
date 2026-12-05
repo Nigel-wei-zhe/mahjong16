@@ -120,14 +120,21 @@ Object.assign(B,{
  ...(LOCAL?{testDeck(seq){rig=Array.isArray(seq)&&seq.every(c=>Number.isInteger(c)&&c>=0&&c<52)&&new Set(seq).size===seq.length?seq.slice():null}}:{})
 });
 /* ---------- screen ---------- */
+// 2026-12-05 半圓賭桌（定稿 proto/bjseat/final2/）：直邊＝莊家那一側（粉燈條）。別人當莊：直邊在上，莊家坐上方正中、她的牌在桌面印好的
+// 「莊家牌區」裡；左右家各一欄（牌 → 資訊列 → 座位），我在下方。我當莊：整張桌上下翻，莊家牌區在我面前，三位閒家在上方弧上（左、上、右）。
+// 全桌一種牌：64px 寬（70:98）；完整露出的牌 cardFace(id,0)，被蓋住的用索引版 cardFace(id,4)。位置一律照邏輯寬高（RW×RH）算，寫在 inline style。
+// ZC: the dealer's cards inside her frame; ZP: her points and net, inside the same frame on its right (review7 M4); SB／HZ: the upright and the across seats
+const CW=64,CH=89.6,BMAX=200,SMAX=144,STEP=34,ZC=208,ZP=78,ZW=ZC+ZP,ZH=100,FT=56,SB=120,HZ=206;
 // effect timing and what this tab has already drawn: this module only, never G
-const ui={cutUntil:0,swapUntil:0,dlKey:'',dlSeen:-1,key:'',ev:-1,seen:[0,0,0,0],dealEnd:0,pend:false,flip:'',autoOff:'',want:null,wantV:-1,retryAt:0,off:0,nowSeen:null,endKey:'',endSeen:0};
+const ui={cutUntil:0,swapUntil:0,dlKey:'',dlSeen:-1,mode:'',key:'',ev:-1,seen:[0,0,0,0],dealEnd:0,pend:false,flip:'',autoOff:'',want:null,wantV:-1,retryAt:0,off:0,nowSeen:null,endKey:'',endSeen:0,geo:null,edge:{k:'',v:40}};
 function mount(){let el=$('bj-game');if(el)return el;el=document.createElement('div');el.id='bj-game';
- el.innerHTML=`<div class="bj-felt"></div><header class="bj-head"><b>二十一點</b><div class="bj-tools"><button id="bj-auto">託管</button><button id="bj-set">設定</button></div></header>`+
-  `<div id="bj-seats"></div><section id="bj-mid"><span id="bj-spec" hidden>你在旁觀・下一局入座</span><small id="bj-prog"></small><b id="bj-say"></b><span id="bj-sub"></span></section>`+
-  `<div id="bj-me"></div><div id="bj-mine"></div><div id="bj-btns"></div><div id="bj-fx"></div><section id="bj-res" hidden></section>`;
+ el.innerHTML=`<div class="bj-felt"></div><div class="bj-zbox"></div><div class="bj-zlab">莊家</div><div class="bj-pay">黑傑克 1.5 倍・過五關 2 倍</div><b id="bj-swap"></b>`+
+  `<header class="bj-head"><div class="bj-ttl"><b>二十一點</b><small id="bj-prog"></small></div><div class="bj-tools"><button id="bj-auto">託管</button><button id="bj-set">設定</button></div></header>`+
+  `<div id="bj-seats"></div><div id="bj-mine"><div class="bj-hand"></div><div class="bj-inf"></div><div class="bj-dcol"></div></div>`+
+  `<div id="bj-me"></div><div id="bj-stat"><b id="bj-say"></b><span id="bj-sub"></span></div><div id="bj-btns"></div><div id="bj-fx"></div><section id="bj-res" hidden></section>`;
  root.appendChild(el);el.addEventListener('click',onClick);return el}
 function put(id,html){const e=$(id);if(e&&e._h!==html){e._h=html;e.innerHTML=html}}
+function setH(e,h){if(e._h!==h){e._h=h;e.innerHTML=h}}
 function portrait(s,key='n'){const a=window.AVATARS?.[chr(s)]||{};if(!a[key])key='n';const wide=(a.nx||[]).includes(key);return `<div class="bj-win ${wide?'bj-wide':''}">${a[key]?`<img alt="${esc(BOTS[chr(s)]||'')}" src="${a[key]}" draggable="false">`:''}</div>`}
 const who=s=>s===mySeat()?'你':esc(nameOf(s));
 // the host's clock as this tab estimates it: a guest takes the host's stamp (G.bjNow) when a new one arrives and counts on by her own clock,
@@ -138,92 +145,130 @@ function myView(){const me=mySeat(),turn=G.st==='play'&&G.ph==='play'&&G.bjPh===
 function canAct(){return myView().turn&&!pending&&!myAuto&&!AUTO&&!(ui.want&&wanted())}   // a move on its way (H2) is not chosen twice
 function canBet(){const me=mySeat();return G.st==='play'&&G.ph==='play'&&G.bjPh==='bet'&&me>=0&&me!==G.bjDealer&&!G.bjBets[me]&&!G.pz&&!pending&&!myAuto&&!AUTO&&!(ui.want&&wanted())}
 const settled=()=>Date.now()>=ui.dealEnd;
-// a seat's cards: new ones slide in (the opening deal one by one, in dealing order); the dealer's face-down card is a back
-// stack: cards wide enough for full faces (my 50px hand, the top dealer's 42px): the covered ones show only their left strip, so they get
-// the big-index face (cardFace mode 2) and only the last (uncovered) card the full face; small hands (26/34px) use the mini face (mode 1)
-function cardsHTML(s,big,bottom,stack){const h=G.bjHands?.[s]||[],D=G.bjDealer,n0=ui.seen[s],order=[...players(D),D].indexOf(s),back=s===D&&G.bjHole!=null&&h.length===1;let o='';
- // round 4 item 4: before the deal the dealer's frame already holds two empty card places, on all four seats: her badge never floats alone
- if((s===D||bottom)&&!h.length&&G.st==='play'&&G.ph==='play'&&G.bjPh==='bet')return '<span class="bj-c bj-slot"><i></i></span><span class="bj-c bj-slot"><i></i></span>';
- h.forEach((c,i)=>{const fresh=i>=n0&&!quick()&&!calm(),open=G.bjPh!=='bet'&&i<2&&ui.opening,dl=open?(i*4+order)*.12:0,flip=s===D&&i===1&&ui.flip===ui.key;
-  o+=`<span class="bj-c${fresh?(flip?' bj-flip':' bj-in'):''}" style="--d:${dl}s"><img alt="${label(c)}" src="${cardFace(c,!stack?1:i===h.length-1&&!back?3:2)}" draggable="false"></span>`});
- if(s===D&&G.bjHole!=null&&h.length===1){const fresh=n0===0&&!quick()&&!calm()&&ui.opening;o+=`<span class="bj-c${fresh?' bj-in':''}" style="--d:${(4+order)*.12}s"><i class="bj-back"></i></span>`}
- return o}
 const cutOn=()=>Date.now()<ui.cutUntil;   // round 4 item 7: the 黑傑克／過五關 banner is up: the seat's own tag waits until it is gone
-function wlTag(o){if(!o)return'';const k=o.k;
- if(cutOn()&&(k==='bj'||k==='five'))return'';
- if(k==='bj')return'<em class="bj-hot">黑傑克</em>';if(k==='five')return'<em class="bj-hot">過五關</em>';if(k==='bust')return'<em class="bj-bust">爆</em>';
- if(G.ph!=='end')return'';return `<em class="bj-wl bj-wl-${k==='win'?'w':k==='lose'?'l':'p'}">${k==='win'?'勝':k==='lose'?'負':'和'}</em>`}
 // who is counting down right now: the player acting, or (betting) every player who has not bet yet. Her clock sits on her own name plate,
-// in every phase and for every seat (review H3: 資訊要有歸屬)
+// in every phase and for every seat (review H3: 資訊要有歸屬); during the change-of-dealer move the clocks wait (display only)
 const ticking=s=>G.st==='play'&&G.ph==='play'&&s>=0&&(G.bjPh==='act'?G.bjTurn===s:G.bjPh==='bet'&&s!==G.bjDealer&&!G.bjBets?.[s]);
-// one name plate, the same for all four seats: name (cut short, never wrapped), her clock ("15" + a small 秒: not to be read as points, review M1);
-// 託管 sits on the plate's top edge so it never pushes the name or the portrait (review M2)
-// round 6 item 5: the 莊 badge rides on the dealer's own plate ("莊・第 1／2 局": which of her deals this is), never next to her points;
-// item 8: during the change-of-dealer slide the clocks wait until the seats are in place (display only, the deadline does not move)
-function plateHTML(s,cid){const r=cfg().r,dz=s===G.bjDealer&&G.st==='play'?`<em class="bj-dzp">莊・第 <i>${G.hand%r+1}／${r}</i> 局</em>`:'';
- return `${autoTag(s)?'<em class="bj-au">託管</em>':''}${dz}<span class="bj-pl1"><b>${esc(nameOf(s))}</b>${ticking(s)&&Date.now()>=ui.swapUntil?`<em class="bj-clock" id="${cid}"></em>`:''}</span>`}
-// one seat's hand info, in parts: the 莊 badge "莊 1/2" (which of her deals this is: not 第…局, that is the table's count in the middle, review2 H1),
-// points (the dealer's hidden card shows as "6＋?", a lone ace as "A＋?" not "1／11＋?", review2 H2), bet, result
-function parts(s){const h=G.bjHands?.[s]||[],D=G.bjDealer,me=mySeat(),end=G.ph==='end'&&settled(),b=cfg().b,r=cfg().r;
- const hole=s===D&&G.bjHole!=null&&h.length===1;
- const pts=h.length?`<span class="bj-pts${score(h).t>21?' bj-over':''}">${hole&&score(h).t===11?'A':showScore(h)}${hole?'<u>＋?</u>':''}</span>`:'';
- const bt=s!==D&&G.bjBets?.[s]?`<span class="bj-bet"><small>注</small><i>${money(G.bjBets[s]*b)}</i>${G.bjDbl?.[s]?'<s>加倍</s>':''}</span>`:s!==D&&G.bjPh==='bet'&&s!==me?`<span class="bj-bet bj-wait"><small>下注中</small></span>`:'';
- const o=!settled()?'':s!==D?wlTag(G.bjOut?.[s]):G.bjDbj?(cutOn()?'':'<em class="bj-hot">黑傑克</em>'):score(h).t>21?'<em class="bj-bust">爆</em>':'';
- const amt=end&&G.bjD?`<strong class="${G.bjD[s]<0?'bj-neg':''}">${sgn(G.bjD[s]*b)}</strong>`:'';
- return{dz:'',pts,bt,o,amt}}
-// round 6 item 4: the dealer's result (爆／黑傑克, her net for the hand) stands on her points' row, written like the players'
-function infoHTML(s){const x=parts(s);return s===G.bjDealer?`<div class="bj-info">${x.pts}${x.o}${x.amt}</div>`:`<div class="bj-info">${x.pts}${x.bt}</div><div class="bj-out">${x.o}${x.amt}</div>`}
-// whose move it is: the player acting, or the dealer while she opens and draws (round 4 item 6: pink means only this)
-const lit=s=>G.st==='play'&&G.ph==='play'&&!G.pz&&(G.bjPh==='act'?G.bjTurn===s:G.bjPh==='dealer'&&s===G.bjDealer);
-// Round 5: where each of the other three seats is drawn (G's seat numbers, the playing order and redact are unchanged; only the place on
-// screen). The one who deals sits at the top middle, one size up, facing the players. 0 = the bottom (me, or seat 0 for a spectator),
-// 1 right, 3 left, 2 top = the dealer; whoever sat at the top moves to the side the dealer left. When I deal, the three players sit in a row
-// along the top in playing order: 4 left, 5 middle, 6 right.
+const clockHTML=(s,cid)=>ticking(s)&&Date.now()>=ui.swapUntil?`<em class="bj-clock" id="${cid}"></em>`:'';
+// whose move it is (pink means only this): the player acting, the dealer while she opens and draws, every player still to bet
+const lit=s=>G.st==='play'&&G.ph==='play'&&!G.pz&&s>=0&&(G.bjPh==='act'?G.bjTurn===s:G.bjPh==='dealer'?s===G.bjDealer:G.bjPh==='bet'&&s!==G.bjDealer&&!G.bjBets?.[s]);
+// the plate's first cell: the real playing order (the dealer's next seat first, clockwise), 莊 (cyan) for the dealer.
+// done (cyan) once she has finished, now (pink) while she acts, grey before her turn
+// betting is simultaneous: the cell stays (no jump) but shows no number then (review7 M3: 1／2／3 read as 底)
+function ordHTML(s){const D=G.bjDealer;if(s===D)return '<span class="bj-ord bj-odl">莊</span>';const n=players(D).indexOf(s)+1;if(n<1)return '';
+ if(G.ph==='play'&&G.bjPh==='bet')return '<span class="bj-ord"></span>';
+ const st=G.ph==='end'||G.bjPh==='dealer'?' bj-odone':G.bjPh==='act'?(G.bjTurn===s&&G.ph==='play'?' bj-onow':G.bjDone?.[s]?' bj-odone':''):'';
+ return `<span class="bj-ord${st}">${n}</span>`}
+const dealNo=()=>{const r=cfg().r;return `第 <i>${G.hand%r+1}／${r}</i> 局`};   // review7 M5: short, the name comes first
+const dealTag=()=>{const r=cfg().r;return `<em class="bj-dno">莊 <i>${G.hand%r+1}／${r}</i></em>`};   // my plate: where a player's clock sits (the dealer has none)
+// Where each of the other three seats is drawn (G's seat numbers, the playing order and redact are unchanged; only the place on screen).
+// 0 = the bottom (me, or seat 0 for a spectator), 1 right, 3 left, 2 top = the dealer; whoever sat across moves to the side the dealer left.
+// When I deal, the three players sit on the arc in playing order: 4 left, 5 top, 6 right.
 function placeOf(s){const pov=Math.max(0,mySeat()),D=G.bjDealer,rel=(s-pov+4)%4;if(!rel)return 0;
  if(!(D>=0&&D<4))return rel;
  if(D===pov)return 4+players(D).indexOf(s);
  return s===D?2:rel===2?(D-pov+4)%4:rel}
-const sideOf=s=>{const p=placeOf(s);return p===0||p===1||p===3?p:2};   // the cut-in comes in from her side of the table
+const sideOf=s=>{const p=placeOf(s);return p===4?3:p===6?1:p===5?2:p};   // the cut-in comes in from her side of the table
 const sgn=n=>fmt(n).replace(/\d+/,d=>(+d).toLocaleString('en-US'));   // round 7 item 2: signed amounts with thousands (+1,200), no $ (that is money())
-const nMany=s=>(G.bjHands?.[s]||[]).length>=4?' bj-many':'';   // round 6 item 1: four or five cards overlap more, so the hand never reaches the buttons or the edge
-function setH(e,h){if(e._h!==h){e._h=h;e.innerHTML=h}}
-// One element per seat, kept across redraws (only its class and inner parts change), so a seat moving to its new place when the deal
-// passes can slide there (FLIP, transform only) and the slide survives the redraws that bets cause meanwhile (round 5 item 3).
-function drawSeats(swap){const host=$('bj-seats'),pov=Math.max(0,mySeat()),list=[1,2,3].map(r=>(pov+r)%4);
+// the --edge variable in logical px (cached per window size)
+function edgePx(el){const k=RW+'x'+RH;if(ui.edge.k!==k){const p=document.createElement('i');p.style.cssText='position:absolute;visibility:hidden;width:var(--edge);height:0';el.appendChild(p);ui.edge={k,v:p.offsetWidth||40};p.remove()}return ui.edge.v}
+// the table's geometry for this window (the mock's 755×395 numbers, measured from the bottom for my row and from the top for the dealer's)
+function geo(el,up){const W=RW,H=RH,E=edgePx(el),cx=W/2,BOT=H-20,STR=BOT-48,RAIL=STR-5,SX=E+6,MY=RAIL-3-CH,fi=Math.max(14,E-26);
+ const g={W,H,E,cx,STR,RAIL,SX,up,fi};
+ if(!up){g.felt=[FT,RAIL];g.zy=FT+4;const sy=FT+8;
+  g.zx=cx-ZW/2;
+  g.P={2:{sb:{x:cx-HZ/2,y:3,hz:1},hand:{x:g.zx+ZC/2,y:sy,al:'c',big:1},dcol:{x:g.zx+ZC,y:sy}},
+   3:{hand:{x:SX,y:sy,al:'l'},inf:{x:SX,y:sy+CH+4,w:SMAX,h:26},sb:{x:SX,y:sy+CH+4+32}},
+   1:{hand:{x:W-SX,y:sy,al:'r'},inf:{x:W-SX-SMAX,y:sy+CH+4,w:SMAX,h:26,r:1},sb:{x:W-SX-SB,y:sy+CH+4+32}},
+   0:{hand:{x:cx,y:MY,al:'c',big:1},inf:{x:cx-BMAX/2,y:MY-36,w:BMAX,h:30,big:1}}};
+  g.payY=Math.round((g.zy+ZH+MY-36)/2)-7;g.cutY=MY-94}
+ else{g.felt=[22,RAIL];g.zy=RAIL-3-ZH;g.zx=cx-ZW/2;const cy=RAIL-3-CH,ry=cy-30;
+  g.P={5:{sb:{x:cx-HZ/2,y:3,hz:1},hand:{x:cx,y:60,al:'c'},inf:{x:cx-SMAX/2,y:60+CH+4,w:SMAX,h:26}},
+   4:{sb:{x:SX,y:ry-6-78},inf:{x:SX,y:ry,w:SMAX,h:26},hand:{x:SX,y:cy,al:'l'}},
+   6:{sb:{x:W-SX-SB,y:ry-6-78},inf:{x:W-SX-SMAX,y:ry,w:SMAX,h:26,r:1},hand:{x:W-SX,y:cy,al:'r'}},
+   0:{hand:{x:g.zx+ZC/2,y:MY,al:'c',big:1},dcol:{x:g.zx+ZC,y:MY}}};
+  g.payY=Math.round((60+CH+4+26+g.zy)/2)-7;g.cutY=g.zy-94}
+ return g}
+const px=v=>Math.round(v*10)/10+'px';
+function place(e,p,w,h){if(!p){e.hidden=true;return}e.hidden=false;const s=e.style,l=px(p.x),t=px(p.y);if(s.left!==l)s.left=l;if(s.top!==t)s.top=t;if(w!=null){const ww=px(w);if(s.width!==ww)s.width=ww}if(h!=null){const hh=px(h);if(s.height!==hh)s.height=hh}}
+// One hand, kept element by element across redraws, so a new card slides in alone and the others close up (left / width, 0.2 s).
+// 1–3 cards side by side (me and the dealer; 1–2 for the others), more overlap: step = min(34, (widest − 64) ÷ (n − 1)).
+function drawHand(box,s,a){const h=G.bjHands?.[s]||[],D=G.bjDealer,back=s===D&&G.bjHole!=null&&h.length===1,items=h.map(c=>({k:'c'+c,c}));if(back)items.push({k:'bk'});
+ const n=items.length,full=a.big?3:2,maxW=a.big?BMAX:SMAX,st=n<2?0:n<=full?CW+4:Math.min(STEP,(maxW-CW)/(n-1)),tw=n?CW+(n-1)*st:0;
+ place(box,{x:a.al==='c'?a.x-tw/2:a.al==='r'?a.x-tw:a.x,y:a.y},tw,CH);
+ const n0=ui.seen[s],order=[...players(D),D].indexOf(s),still=quick()||calm(),kids=[...box.children];
+ items.forEach((it,i)=>{let e=kids[i];
+  if(!e||e.dataset.k!==it.k){const ne=document.createElement('span');ne.dataset.k=it.k;
+   if(it.k==='bk'){ne.className='bj-c'+(!still&&n0===0&&ui.opening?' bj-in':'');ne.style.setProperty('--d',(4+order)*.12+'s');ne.innerHTML='<i class="bj-back"></i>'}
+   else{const i0=i,fresh=i0>=n0&&!still,open=G.bjPh!=='bet'&&i0<2&&ui.opening,flip=s===D&&i0===1&&ui.flip===ui.key;
+    ne.className='bj-c'+(fresh?(flip?' bj-flip':' bj-in'):'');ne.style.setProperty('--d',(open?(i0*4+order)*.12:0)+'s');ne.innerHTML=`<img alt="${label(it.c)}" draggable="false">`}
+   ne.style.left=px(i*st);
+   if(e)box.replaceChild(ne,e);else box.appendChild(ne);e=ne}
+  const l=px(i*st);if(e.style.left!==l)e.style.left=l;e.style.zIndex=i;
+  if(it.c!=null){const img=e.firstChild,src=cardFace(it.c,i<n-1&&st<CW?4:0);if(img.getAttribute('src')!==src)img.setAttribute('src',src)}});
+ for(let i=kids.length-1;i>=n;i--)if(box.children[i])box.children[i].remove()}
+// a player's info row: [points][tag] at the cards' outer end, [bet ring + chips][amount] at the inner end; mirrored for the right seat.
+// Settled: the ring empties and the amount becomes the hand's result (amber / red / grey, no $), 勝／負／和 in the tag's place.
+function tagOf(s){const end=G.ph==='end'&&settled()&&G.bjD;if(end){const d=G.bjD[s];return `<em class="bj-tag bj-t-${d>0?'w':d<0?'l':'p'}">${d>0?'勝':d<0?'負':'和'}</em>`}
+ if(!settled())return '';const k=G.bjOut?.[s]?.k;
+ if(k==='bust')return '<em class="bj-tag bj-t-bust">爆</em>';
+ if(k==='five'||k==='bj')return cutOn()?'':`<em class="bj-tag bj-t-hot">${k==='bj'?'黑傑克':'過五關'}</em>`;
+ if(G.bjDbl?.[s])return '<em class="bj-tag bj-t-dbl">加倍</em>';
+ if(G.bjPh==='act'&&G.bjDone?.[s]||G.bjPh==='dealer')return '<em class="bj-tag bj-t-st">停牌</em>';return ''}
+const ptsHTML=(h,hole)=>h.length?`<span class="bj-pts${score(h).t>21?' bj-over':''}">${hole&&score(h).t===11?'A':showScore(h)}${hole?'<u>＋?</u>':''}</span>`:'';
+const ring=(n,ask)=>`<span class="bj-ring${ask?' bj-ask':''}">${'<i></i>'.repeat(n)}</span>`;
+function infHTML(s){const h=G.bjHands?.[s]||[],b=cfg().b,me=mySeat(),bet=G.bjBets?.[s]||0,end=G.ph==='end'&&settled()&&G.bjD;
+ let bg;
+ if(end){const v=G.bjD[s]*b;bg=`<span class="bj-net${v<0?' bj-neg':v?'':' bj-zero'}">${v?sgn(v):'0'}</span>`}
+ else if(bet)bg=ring(G.bjDbl?.[s]?2:1)+`<span class="bj-amt">${money(bet*b)}</span>`;
+ else if(G.bjPh==='bet'&&G.ph==='play'&&s===me&&me>=0)bg='<span class="bj-hint">請下注</span>'+ring(0,1);
+ else bg='';   // review7 S4: no empty ring before she bets (S3: none once settled either)
+ return `<div class="bj-ig">${ptsHTML(h,false)}${tagOf(s)}</div><div class="bj-bg">${bg}</div>`}
+// the dealer's column, right of her printed frame: points (her face-down card as "6＋?", a lone ace "A＋?"), 爆／黑傑克, her net once settled
+function dcolHTML(s){const h=G.bjHands?.[s]||[],hole=G.bjHole!=null&&h.length===1,b=cfg().b,end=G.ph==='end'&&settled()&&G.bjD;
+ const t=!settled()?'':G.bjDbj?(cutOn()?'':'<em class="bj-tag bj-t-hot">黑傑克</em>'):score(h).t>21?'<em class="bj-tag bj-t-bust">爆</em>':'';
+ const v=end?G.bjD[s]*b:0;return ptsHTML(h,hole)+t+(end?`<span class="bj-net${v<0?' bj-neg':v?'':' bj-zero'}">${v?sgn(v):'0'}</span>`:'')}
+// a seat (portrait + name plate, one piece): upright 90×78 at the sides; across (172×52) for whoever sits at the top middle
+function sbHTML(s,hz){const D=G.bjDealer,au=autoTag(s)?'<em class="bj-au">託管</em>':'';
+ const key=G.ph==='end'&&settled()&&G.bjD?.[s]>0&&G.bjOut?.[s]?'n2':'n';
+ const pl=s===D?`<div class="bj-plate">${ordHTML(s)}<div class="bj-pn"><b>${esc(nameOf(s))}</b><small>${dealNo()}</small></div></div>`
+  :`<div class="bj-plate">${ordHTML(s)}<b>${esc(nameOf(s))}</b>${clockHTML(s,'bj-clock'+s)}</div>`;
+ return portrait(s,key)+pl+au}
+// One element per seat, kept across redraws, so a seat moving to its new place when the deal passes can slide there (FLIP, transform only)
+function seatEls(){const host=$('bj-seats'),pov=Math.max(0,mySeat()),list=[1,2,3].map(r=>(pov+r)%4);
  for(const e of [...host.children])if(!list.includes(+e.dataset.bjSeat))e.remove();
- const els=list.map(s=>{let e=host.querySelector(`[data-bj-seat="${s}"]`);if(!e){e=document.createElement('div');e.dataset.bjSeat=s;e.innerHTML='<div class="bj-who"></div><div class="bj-zone"></div>';host.appendChild(e)}return e});
- const first=swap?els.map(e=>[...e.children].map(c=>c.getBoundingClientRect())):null;
- if(swap)for(const e of els)for(const c of e.children){c.style.transition='none';c.style.transform=''}
- list.forEach((s,i)=>{const p=placeOf(s),e=els[i],cls=`bj-seat bj-pos${p}${p>=4?' bj-top3':''}${lit(s)?' bj-on':''}${s===G.bjDealer?' bj-dl':''}`;
-  if(e.className!==cls)e.className=cls;
-  setH(e.children[0],`${portrait(s,G.ph==='end'&&settled()&&G.bjD?.[s]>0&&G.bjOut?.[s]?'n2':'n')}<div class="bj-plate">${plateHTML(s,'bj-clock'+s)}</div>`);
-  setH(e.children[1],`<div class="bj-cards${nMany(s)}">${cardsHTML(s,false,false,p===2)}</div>${infoHTML(s)}`)});
+ return list.map(s=>{let e=host.querySelector(`[data-bj-seat="${s}"]`);if(!e){e=document.createElement('div');e.className='bj-seat';e.dataset.bjSeat=s;e.innerHTML='<div class="bj-sb"></div><div class="bj-hand"></div><div class="bj-inf"></div><div class="bj-dcol"></div>';host.appendChild(e)}return [s,e]})}
+function drawSeat(s,e,p,me){const D=G.bjDealer,[sb,hd,inf,dc]=me?[null,...e.children]:e.children;
+ if(sb){const cls=`bj-sb${p.sb.hz?' bj-hz':''}${lit(s)?' bj-on':''}`;if(sb.className!==cls)sb.className=cls;place(sb,p.sb);setH(sb,sbHTML(s,p.sb.hz))}
+ drawHand(hd,s,p.hand);
+ if(s!==D&&p.inf){const cls=`bj-inf${p.inf.r?' bj-r':''}${p.inf.big?' bj-ib':''}`;if(inf.className!==cls)inf.className=cls;place(inf,p.inf,p.inf.w,p.inf.h);setH(inf,infHTML(s))}else inf.hidden=true;
+ if(s===D&&p.dcol){place(dc,p.dcol);setH(dc,dcolHTML(s))}else dc.hidden=true}
+function drawTable(el,swap){const D=G.bjDealer,pov=Math.max(0,mySeat()),up=D===pov,g=ui.geo=geo(el,up);
+ // the felt and what is printed on it
+ const f=el.querySelector('.bj-felt'),fc=`bj-felt ${up?'bj-up':'bj-dn'}`;if(f.className!==fc)f.className=fc;
+ Object.assign(f.style,{left:g.fi+'px',right:g.fi+'px',top:g.felt[0]+'px',height:(g.felt[1]-g.felt[0])+'px'});
+ Object.assign(el.querySelector('.bj-zbox').style,{left:px(g.zx),top:px(g.zy),width:ZW+'px',height:ZH+'px'});
+ Object.assign(el.querySelector('.bj-zlab').style,{left:px(g.zx-20),top:px(g.zy+6)});
+ Object.assign(el.querySelector('.bj-pay').style,{left:px(g.cx),top:px(g.payY)});Object.assign($('bj-swap').style,{left:px(g.cx),top:px(g.payY-4)});
+ const els=seatEls(),parts=e=>[...e.children].filter(c=>!c.hidden);
+ const first=swap?els.map(([,e])=>parts(e).map(c=>[c,c.getBoundingClientRect()])):null;
+ if(swap)for(const [,e] of els)for(const c of e.children){c.style.transition='none';c.style.transform=''}
+ for(const [s,e] of els)drawSeat(s,e,g.P[placeOf(s)],false);
+ drawSeat(pov,$('bj-mine'),g.P[0],true);
  if(!swap)return;
- els.forEach((e,i)=>[...e.children].forEach((c,j)=>{const a=first[i][j],b=c.getBoundingClientRect();if(!a.width||!b.width)return;
+ // FLIP: each part slides from where it was (the shape changes at once: an upright seat becomes the across one at the top)
+ for(const list of first)for(const [c,a] of list){if(c.hidden)continue;const b=c.getBoundingClientRect();if(!a.width||!b.width)continue;
   const k=c.offsetWidth/b.width||1,dx=(a.left+a.width/2-b.left-b.width/2)*k,dy=(a.top+a.height/2-b.top-b.height/2)*k;   // k: the shell's page zoom
-  if(Math.abs(dx)<1&&Math.abs(dy)<1)return;
-  c.style.transform=`translate(${dx}px,${dy}px)`;c.getBoundingClientRect();c.style.transition='transform 1s cubic-bezier(.25,.8,.25,1)';c.style.transform=''}))}
-// what my finished hand came to, said plainly (review M3)
-function doneLine(me){const h=G.bjHands?.[me]||[],k=G.bjOut?.[me]?.k,t=score(h).t;
- return k==='bust'?'你爆了':k==='five'?'你過五關了':k==='bj'?'你拿到黑傑克':G.bjDbl?.[me]?`你加倍了，停在 ${t}`:`你停在 ${t}`}
-const SENT={hit:'要牌',stand:'停牌',dbl:'加倍'};
-// a move sent and not yet in the host's state (a guest; the host's own moves land at once): the middle says what is on its way (review M4)
-function sending(){const{turn}=myView();return turn&&(pending||!!(ui.want&&wanted()))}
-// the result: my own money is the biggest thing on the table, with the green / red / grey tube; 本局結算 is the small line above (review M6)
-// review2 M7: with its subject (你, or 你當莊: the dealer's net for the hand), so it never reads as the table's or the dealer's; the money is said
-// here only, my hand at the bottom keeps just its tag
-function myResult(me){const d=(G.bjD?.[me]||0)*cfg().b,k=d>0?'w':d<0?'l':'p';
- return `<span class="bj-rwho">${me===G.bjDealer?'你當莊':'你'}</span><em class="bj-wl bj-wl-${k}">${d>0?'勝':d<0?'負':'和'}</em><strong class="bj-rv${d<0?' bj-neg':''}">${d===0?'±0':sgn(d)}</strong>`}
-function status(me){const D=G.bjDealer,P=G.pz;
+  if(Math.abs(dx)<1&&Math.abs(dy)<1)continue;
+  c.style.transform=`translate(${dx}px,${dy}px)`;c.getBoundingClientRect();c.style.transition='transform 1s cubic-bezier(.25,.8,.25,1)';c.style.transform=''}}
+// the bottom right when there are no buttons: what the table is waiting for (one plain line, no glow)
+function status(me){const D=G.bjDealer;
  if(G.st!=='play')return['',''];
- if(P)return['牌局暫停',''];
- if(G.ph==='play'&&Date.now()<ui.swapUntil)return[D===me?'換你當莊':`換莊：${esc(nameOf(D))}`,''];   // round 5 item 3
- if(G.ph==='end'){if(!settled())return['發牌…',''];const sub=`<i id="bj-nx"></i> 秒後下一局${!R&&!myAuto&&!AUTO?'・點一下馬上發':''}`;return[me>=0&&G.bjD?myResult(me):'本局結算',sub]}
- if(G.bjPh==='bet'){if(me===D)return['你是莊家','等閒家下注…'];if(me>=0&&!G.bjBets[me])return['下注','選 1–3 個底'];return['等其他人下注…','']}
- if(G.bjPh==='act'){if(!settled())return['發牌…',''];if(me===D)return['你是莊家',`等閒家… ${who(G.bjTurn)}`];
-  if(G.bjTurn===me){if(sending())return[(SENT[ui.want?.t]||'送出')+'…',''];return['輪到你','']}   // no 要牌・停牌・加倍 line: the buttons say it (review L2)
-  return[`等 ${who(G.bjTurn)}…`,me>=0&&me!==D&&G.bjDone[me]?doneLine(me):'']}
- if(G.bjPh==='dealer')return[me===D?'你是莊家':'莊家開牌',G.bjHole!=null?'翻開蓋牌…':'16 點以下補牌、17 點以上停'];return['','']}
+ if(G.pz)return['牌局暫停',''];
+ if(G.ph==='end'){if(!settled())return['發牌…',''];return['',`<i id="bj-nx"></i> 秒後下一局${!R&&!myAuto&&!AUTO?'・點一下繼續':''}`]}
+ if(G.bjPh==='bet'){if(me>=0&&me!==D&&!G.bjBets[me])return['',''];return[me===D?'等閒家下注…':'等其他人下注…','']}
+ if(G.bjPh==='act'){if(!settled())return['發牌…',''];if(G.bjTurn===me&&me>=0)return['',''];return[`等 ${who(G.bjTurn)} 行動…`,'']}
+ if(G.bjPh==='dealer')return[G.bjHole!=null?'莊家翻牌…':'莊家補牌中…',''];return['','']}
 function renderBJ(){
  const el=mount(),on=G.game==='bj'&&(G.st==='play'||G.st==='over');el.hidden=!on;if(!on)return;
  show('table',false);show('result',false);
@@ -233,42 +278,38 @@ function renderBJ(){
  $('bj-res').hidden=!over;el.classList.toggle('bj-resOn',over);if(over)renderRes();
  if(over&&R&&myAuto&&me>=0&&ui.autoOff!==G.gid){ui.autoOff=G.gid;setTimeout(()=>{if(G.st==='over'&&myAuto)$('auto').click()},0)}   // 託管 ends with the match, so 再來一場 counts this player
  $('bj-auto').textContent=myAuto?'取消託管':'託管';$('bj-auto').hidden=me<0;   // a spectator has no hand to hand over (round 4 item 5)
- const h=Math.min(G.hand,total()-1),endUp=G.ph==='end'&&settled();
- // the middle: only the table's own progress; whose deal it is lives on the dealer (her plate and her hand, review M7); the result label once it is up
- put('bj-prog',G.st!=='play'?'':`第 ${h+1}／${total()} 局${endUp?(G.bjDbj?'・莊家黑傑克':'・本局結算'):''}`);
- $('bj-spec').hidden=!(me<0&&G.st==='play');   // the spectator's own note: in the middle, never in somebody else's plate (review H5)
- const pov=Math.max(0,me);let swap=false;
- if(G.st==='play'&&G.bjDealer>=0){const k=G.gid+':'+pov;if(ui.dlKey===k&&ui.dlSeen!==G.bjDealer&&!quick()&&!calm()){swap=true;ui.swapUntil=Date.now()+1100}ui.dlKey=k;ui.dlSeen=G.bjDealer}
- const[say,sub]=status(me);put('bj-say',say);put('bj-sub',sub);
- // my turn / my bet: the lit buttons are the brightest thing, the words step down (review2 M4, round 4 item 3)
- $('bj-mid').classList.toggle('bj-midturn',say==='輪到你'||say==='下注');
- $('bj-mid').classList.toggle('bj-midres',endUp&&me>=0&&!!G.bjD);
- // the deal passed to someone else since this tab last drew (a guest: from the moment she sees the new hand): slide the seats and say who deals
- // now, ~1 s. Display only: the host's deadlines and deal timing do not wait for it. Not with quick play, 託管 for the whole table or reduced motion.
- el.classList.toggle('bj-medeal',G.st==='play'&&G.bjDealer===pov);
- drawSeats(swap);
- // me. A spectator (not seated: joined mid-match) sees seat 0 where her own seat would be: small cards, seat 0's own small plate beside them,
- // no plate bottom left and no buttons (review M1, H5)
- const betNow=G.st==='play'&&G.ph==='play'&&G.bjPh==='bet'&&me>=0&&me!==D&&!G.bjBets[me];
- // my plate: the face of the one I play as (the same art the 黑傑克／過五關 banner brings in for me, review2 M9), name + clock, balance
- // round 4 item 5: a spectator sees seat 0's plate in the same place and the same build (her face, name, clock), without a balance line
- const spec=me<0&&G.st==='play',ps=spec?0:me,face=ps<0?'':window.AVATARS?.[chr(ps)]?.a;
- put('bj-me',ps<0?'':`<span class="bj-mface">${face?`<img alt="${esc(BOTS[chr(ps)]||'')}" src="${face}" draggable="false">`:''}</span>${spec?'<em class="bj-spt">旁觀中</em>':''}<div class="bj-mtxt"><div class="bj-ml1">${plateHTML(ps,spec?'bj-clock0':'bj-clockme')}</div>${spec?'':`<span class="bj-bal">餘額 <i>${money(G.bk?.[meId()]??W.bal)}</i></span>`}</div>`);
- $('bj-me').classList.toggle('bj-on',ps>=0&&(lit(ps)||betNow));$('bj-me').classList.toggle('bj-me0',spec);
- // my hand sits on the table's middle line, under the felt's rim; points / bet / result stand to its left (review M5, L7)
- // round 4 item 1: the result tag (勝／負／和／爆／黑傑克) stands on the points' row, so nothing hangs below the cards (≥ 20 px from the bottom)
- const sx=spec?0:me,x=G.st==='play'&&sx>=0?parts(sx):null,tag=x?x.o+(spec?x.amt:''):'';
- put('bj-mine',!x?'':`<div class="bj-cards${spec?'':' bj-big'}${nMany(sx)}">${cardsHTML(sx,!spec,1,!spec)}</div><div class="bj-mside">${x.pts||tag?`<div class="bj-mrow">${tag?`<div class="bj-out">${tag}</div>`:''}${x.pts}</div>`:''}${x.bt}</div>`);
- $('bj-mine').classList.toggle('bj-dl',sx===D);$('bj-mine').classList.toggle('bj-spc',spec);
+ el.classList.toggle('bj-still',quick()||calm());
+ const h=Math.min(G.hand,total()-1);
+ put('bj-prog',G.st!=='play'?'':`第 <i>${h+1}／${total()}</i> 局・底 <i>${cfg().b}</i>`);
+ const pov=Math.max(0,me);let swap=false,flipT=false;
+ // the deal passed to someone else since this tab last drew (a guest: from the moment she sees the new hand): ~1 s, display only (the host's
+ // deadlines do not wait). The same table: the seats slide to their new places. The table turned over (I deal now, or I just stopped): the felt and
+ // the seats fade in from the turn (sliding everything across a flipped table reads as chaos). Not with quick play, 託管 for all or reduced motion.
+ if(G.st==='play'&&D>=0){const k=G.gid+':'+pov,m=D===pov?'up':'dn';
+  if(ui.dlKey===k&&ui.dlSeen!==D&&!quick()&&!calm()){ui.swapUntil=Date.now()+1100;if(ui.mode&&ui.mode!==m)flipT=true;else swap=true}
+  ui.dlKey=k;ui.dlSeen=D;ui.mode=m}
+ if(flipT){el.classList.remove('bj-tflip');void el.offsetWidth;el.classList.add('bj-tflip');clearTimeout(ui.tft);ui.tft=setTimeout(()=>el.classList.remove('bj-tflip'),900)}
+ const swapping=G.st==='play'&&G.ph==='play'&&Date.now()<ui.swapUntil;
+ put('bj-swap',swapping?(D===pov?'換你當莊':`換莊：${esc(nameOf(D))}`):'');el.classList.toggle('bj-swapping',swapping);
+ if(G.st==='play')drawTable(el,swap);
+ // my plate bottom left: [order or 莊][the face I play as (= the banner's art, review2 M9)][name + clock (as the dealer: 莊 k／r) / balance].
+ // A spectator sees seat 0's plate drawn like any seat (no tag, no balance); that she is watching is said bottom right (review7 M2)
+ const spec=me<0&&G.st==='play',ps=spec?0:me,face=ps<0?'':window.AVATARS?.[chr(ps)]?.a,iDeal=ps>=0&&ps===D;
+ const bal=spec?'':`餘額 <i>${money(G.bk?.[meId()]??W.bal)}</i>`;
+ put('bj-me',ps<0||G.st!=='play'?'':`${ordHTML(ps)}<span class="bj-mface">${face?`<img alt="${esc(BOTS[chr(ps)]||'')}" src="${face}" draggable="false">`:''}${autoTag(ps)?'<em class="bj-au">託管</em>':''}</span>`+
+  `<div class="bj-mtxt"><div class="bj-ml1"><b>${esc(nameOf(ps))}</b>${iDeal?dealTag():clockHTML(ps,spec?'bj-clock0':'bj-clockme')}</div>${bal?`<small class="bj-bal">${bal}</small>`:''}</div>`);
+ $('bj-me').classList.toggle('bj-on',ps>=0&&lit(ps));
  if(G.ph==='end'&&settled()&&ui.endKey!==key){ui.endKey=key;ui.endSeen=Date.now()}   // the result is on screen from now (a tap may skip it 0.5 s later)
- // buttons: betting (1/2/3 底 with the amount), acting (加倍 with its cost ・ 停牌 ・ 要牌). All three the same neutral tube: none is pink, so none
- // reads as the move to make (review H2); one that cannot be pressed is plainly unlit. 加倍 stands apart from the other two (H1).
+ // buttons, bottom right: betting (1/2/3 底 with the amount, lit until I bet), acting on my turn (加倍 cyan, the secondary move; 停牌 要牌 pink)
  let bh='';const b=cfg().b;
  if(me>=0&&G.st==='play'&&G.ph==='play'){
-  if(G.bjPh==='bet'&&me!==D){const cb=canBet();bh=BETS.map(x=>`<button data-bj-bet="${x}" ${cb?'':'disabled'}>${x} 底<i>${money(x*b)}</i></button>`).join('')}
-  else if(G.bjPh==='act'&&me!==D&&!G.bjDone[me]){const ok=canAct()&&!!L&&settled();
+  if(G.bjPh==='bet'&&me!==D&&!G.bjBets[me]){const cb=canBet();bh=BETS.map(x=>`<button data-bj-bet="${x}" ${cb?'':'disabled'}>${x} 底<i>${money(x*b)}</i></button>`).join('')}
+  else if(turn&&!G.bjDone[me]){const ok=canAct()&&!!L&&settled();
    bh=`<button id="bj-dbl" ${ok&&L.dbl?'':'disabled'}>加倍<i>+${money((G.bjBets[me]||1)*b)}</i></button><span class="bj-pair"><button id="bj-stand" ${ok?'':'disabled'}>停牌</button><button id="bj-hit" ${ok?'':'disabled'}>要牌</button></span>`}}
- put('bj-btns',bh);$('bj-btns').classList.toggle('bj-act',bh.includes('bj-dbl'));$('bj-btns').classList.toggle('bj-lit',!!bh);   // lit = the ones I can press now (pink; 加倍 cyan, the secondary move)
+ put('bj-btns',bh);$('bj-btns').classList.toggle('bj-act',bh.includes('bj-dbl'));$('bj-btns').classList.toggle('bj-lit',!!bh);
+ let[say,sub]=bh?['','']:status(me);
+ if(spec)say='<span class="bj-spt">旁觀中</span>・下一局入座'+(say?'・'+say:'');   // plain words, not a button: she takes a seat when the next hand starts
+ put('bj-say',say);put('bj-sub',sub);
  for(let s=0;s<4;s++)ui.seen[s]=(G.bjHands?.[s]||[]).length;
  frameBJ()}
 // Sounds and the cut-ins follow the host's events (G.ev); a tab that missed events just draws the latest state.
@@ -292,7 +333,7 @@ function events(){const e=G.ev;if(!e)return;if(ui.ev<0||e.n<ui.ev){ui.ev=e.n;ret
 // 黑傑克／過五關: her `p` art and big neon words, once (~1.2 s). The banner stays between the side seats (their points and bets stay in view,
 // review M10 / L4) and her art comes in from her own side of the table (me: from below), next to her name in big letters
 function cutIn(s,big,names,small){if(quick()||s==null||s<0)return;const a=window.AVATARS?.[chr(s)]||{},d=document.createElement('div'),me=mySeat(),pov=Math.max(0,me);
- d.className='bj-cut bj-from'+sideOf(s);
+ d.className='bj-cut bj-from'+sideOf(s);const g=ui.geo;if(g)Object.assign(d.style,{left:px(g.SX+SMAX+10),right:px(g.SX+SMAX+10),top:px(g.cutY)});
  d.innerHTML=`${a.p?`<img alt="" src="${a.p}">`:''}<div class="bj-cutt">${names?`<em>${names}</em>`:''}<b>${big}</b><span>${small}</span></div>`;$('bj-fx').appendChild(d);const ms=calm()?900:1250;ui.cutUntil=Date.now()+ms;setTimeout(()=>{d.remove();renderBJ()},ms)}   // set before the frame that shows the hand is drawn (events() runs first; the deal calls cutIn before renderBJ)
 function renderRes(){
  const el=$('bj-res'),k=G.gid+':'+G.st+':'+(G.rdy||[]).join('')+':'+myAuto;if(el.dataset.key===k)return;el.dataset.key=k;
@@ -313,8 +354,7 @@ function frameBJ(){
  if(pending!==ui.pend){ui.pend=pending;renderBJ();return}   // the shell drops pending after 2.5 s without telling the game: redraw the controls
  if(ui.dealEnd&&settled()&&ui.dealEnd!==ui.drawnEnd){ui.drawnEnd=ui.dealEnd;renderBJ();return}
  const t=secs(G.bjDeadline),hot=t<=5&&!G.pz,txt=G.pz?'暫停':String(t);
- for(const p of el.querySelectorAll('.bj-plate,#bj-me'))p.classList.toggle('bj-lowp',hot&&!!p.querySelector('.bj-clock'));   // round 4 item 7: the plate's tube turns red with the digits
- for(const c of el.querySelectorAll('.bj-clock'))if(c.textContent!==txt||c.classList.contains('bj-low')!==hot){c.textContent=txt;c.classList.toggle('bj-low',hot);c.classList.toggle('bj-pz',!!G.pz)}   // not bj-hot: that is the 黑傑克 tag (review L4)
+  for(const c of el.querySelectorAll('.bj-clock'))if(c.textContent!==txt||c.classList.contains('bj-low')!==hot){c.textContent=txt;c.classList.toggle('bj-low',hot);c.classList.toggle('bj-pz',!!G.pz)}   // not bj-hot: that is the 黑傑克 tag (review L4)
  resend();
  const nx=$('bj-nx');if(nx){const v=String(secs(G.bjNextAt));if(nx.textContent!==v)nx.textContent=v}}
 // Review H2: the shell takes a guest's action only if it carries the host's current state version; betting is simultaneous, so another bet

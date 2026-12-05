@@ -4,6 +4,7 @@
 // cardFace(id,3) = 小尺寸完整牌面（牌寬 < 64px：手牌、墩、底牌、公牌）：左上大索引、沒有右下索引，人頭框與點數往右收；
 // cardFace(id,1) = 迷你（36px 以下）：只有大數字＋大花色；
 // cardFace(id,2) = 被擋住／疊放用：只有左上大索引（數字＋花色），不畫人頭與其他花色（牌縫不露碎片）。
+// cardFace(id,4) = mode 0 的索引版（2026-12-05 二十一點半圓桌）：牌紙與左上／右下小索引跟 mode 0 完全相同，不畫中央點數與人頭；給 64px 牌重疊時被蓋住的牌用。
 // fullMode(w) = 完整露出、寬 w px 的牌該用 0 還是 3。
 // 瀏覽器裡回傳 blob: 網址（每張牌只做一次），重畫時寫進 innerHTML 的只有一小段網址；沒有 Blob（node 測試）就回 data: 網址。
 // 四色花色：setFour(true) 可切換（這版沒有開關，保留給之後）。
@@ -90,11 +91,12 @@ function face3(ri,s,rank,col){const k=S3;let b='';
  return b+eIndex3(rank,s,col)}
 const EC=new Map();caches.push(EC);
 const BLOB=typeof Blob!=='undefined'&&typeof URL!=='undefined'&&typeof URL.createObjectURL==='function'&&typeof document!=='undefined';
-export function cardFace(id,mode){mode=+mode||0;if(mode<0||mode>3)mode=0;const key=id*4+mode;if(EC.has(key))return EC.get(key);
+export function cardFace(id,mode){mode=+mode||0;if(mode<0||mode>4)mode=0;const key=id*8+mode;if(EC.has(key))return EC.get(key);
  const ri=id>>2,s=id%4,rank=RANKS[ri],col=colOf(s);let b='';
  if(mode===1)b=eGlyph(rank,26,7.2,32,6.8,col)+eSuit(s,26,62,29,col,false);
  else if(mode===2)b=eGlyph(rank,11.2,4,20.8,4.6,col)+eSuit(s,11.2,38,17.2,col,false);   // 審查後：拿掉右下大花色（牌縫會露出半顆）
  else if(mode===3)b=face3(ri,s,rank,col);
+ else if(mode===4)b=eIndex(rank,s,col);   // mode 0 的索引、不畫中央
  else{
   if(RK[ri])b+=eCourt(RK[ri]+SK[s],s,col);
   else if(rank==='A')b+=eSuit(s,35,49,s===3?34:31,col,false);
