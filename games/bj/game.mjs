@@ -47,7 +47,11 @@ function betNow(s,x){if(!placeBetT(G,s,x))return false;if(allBet(G))dealNow();el
 // players then the face-down card, then the cards drawn after); the rest of the deck is shuffled behind them. Host page only, used once.
 let rig=null;
 function rigged(){if(!rig)return undefined;const seq=rig,used=new Set(seq);rig=null;return [...[...Array(52).keys()].filter(x=>!used.has(x)).sort(()=>Math.random()-.5),...seq.slice().reverse()]}
-function dealNow(){const D=G.bjDealer,ex=hostDealMs();dealT(G,Math.random,rigged());
+// round 7 item 4 (LAN L9): betting needs nobody (seatIdle), so a player who drops while betting does not pause the table; her bet times out
+// to 1 底. But the moment the cards are dealt she is a player who must act, seatIdle turns false and the shell's next pauseCheck stopped
+// the whole table (one tick later: the old test sampled in between, so it failed only now and then). She sat out the whole betting
+// window already: at the deal, whoever is seated but away goes on 託管 (G.sub, as between hands), and takes the seat back on return.
+function dealNow(){const D=G.bjDealer,ex=hostDealMs();keepAway();dealT(G,Math.random,rigged());
  for(const s of players(D))if(G.bjOut[s]?.k==='bj')G.stat[s][0]++;
  if(G.bjPh==='end'){handEnd('bj:dbj',ex);return}
  if(G.bjPh==='act')turnStart(ex);else G.bjStepAt=Date.now()+ex+(quick()?QSTEP():700);   // every player has blackjack: straight to the dealer
@@ -111,7 +115,7 @@ Object.assign(B,{
  handKey:()=>(G.gid||'x')+':bj:'+G.hand,delta:()=>G.ph==='end'&&G.bjD?G.bjD.map(x=>x*cfg().b):null,
  histCfg:c=>[c.b,c.r,c.s],histStats:s=>(G.stat?.[s]||[0,0,0,0]).slice(0,4),
  // stats: whole items only (review M13): each item is one box; style.css wraps what does not fit onto a hidden second line, so a row never ends in half a word
- histRow:e=>{const st=e.s||[],it=(t,v,i)=>`<span class="bj-hs">${i?'・':''}${t}<b>${v}</b></span>`;return{rule:`莊 ${e.c?.[1]||2} 局・底 ${e.c?.[0]||20}`,stats:[st[0]?['黑傑克',st[0]]:0,st[1]?['過五關',st[1]]:0,['當莊',fmt(st[2]||0)],['單局最多贏',fmt(st[3]||0)]].filter(Boolean).map((x,i)=>it(x[0],x[1],i)).join('')}},   // 0 黑傑克 / 過五關 left out (L8)
+ histRow:e=>{const st=e.s||[],it=(t,v,i)=>`<span class="bj-hs">${i?'・':''}${t}<b>${v}</b></span>`;return{rule:`莊 ${e.c?.[1]||2} 局・底 ${e.c?.[0]||20}`,stats:[st[0]?['黑傑克',st[0]]:0,st[1]?['過五關',st[1]]:0,['當莊',sgn(st[2]||0)],['單局最多贏',sgn(st[3]||0)]].filter(Boolean).map((x,i)=>it(x[0],x[1],i)).join('')}},   // 0 黑傑克 / 過五關 left out (L8)
  render:renderBJ,frame:frameBJ,
  ...(LOCAL?{testDeck(seq){rig=Array.isArray(seq)&&seq.every(c=>Number.isInteger(c)&&c>=0&&c<52)&&new Set(seq).size===seq.length?seq.slice():null}}:{})
 });
@@ -163,7 +167,7 @@ function parts(s){const h=G.bjHands?.[s]||[],D=G.bjDealer,me=mySeat(),end=G.ph==
  const pts=h.length?`<span class="bj-pts${score(h).t>21?' bj-over':''}">${hole&&score(h).t===11?'A':showScore(h)}${hole?'<u>＋?</u>':''}</span>`:'';
  const bt=s!==D&&G.bjBets?.[s]?`<span class="bj-bet"><small>注</small><i>${money(G.bjBets[s]*b)}</i>${G.bjDbl?.[s]?'<s>加倍</s>':''}</span>`:s!==D&&G.bjPh==='bet'&&s!==me?`<span class="bj-bet bj-wait"><small>下注中</small></span>`:'';
  const o=!settled()?'':s!==D?wlTag(G.bjOut?.[s]):G.bjDbj?(cutOn()?'':'<em class="bj-hot">黑傑克</em>'):score(h).t>21?'<em class="bj-bust">爆</em>':'';
- const amt=end&&G.bjD?`<strong class="${G.bjD[s]<0?'bj-neg':''}">${fmt(G.bjD[s]*b)}</strong>`:'';
+ const amt=end&&G.bjD?`<strong class="${G.bjD[s]<0?'bj-neg':''}">${sgn(G.bjD[s]*b)}</strong>`:'';
  return{dz:'',pts,bt,o,amt}}
 // round 6 item 4: the dealer's result (爆／黑傑克, her net for the hand) stands on her points' row, written like the players'
 function infoHTML(s){const x=parts(s);return s===G.bjDealer?`<div class="bj-info">${x.pts}${x.o}${x.amt}</div>`:`<div class="bj-info">${x.pts}${x.bt}</div><div class="bj-out">${x.o}${x.amt}</div>`}
@@ -178,6 +182,7 @@ function placeOf(s){const pov=Math.max(0,mySeat()),D=G.bjDealer,rel=(s-pov+4)%4;
  if(D===pov)return 4+players(D).indexOf(s);
  return s===D?2:rel===2?(D-pov+4)%4:rel}
 const sideOf=s=>{const p=placeOf(s);return p===0||p===1||p===3?p:2};   // the cut-in comes in from her side of the table
+const sgn=n=>fmt(n).replace(/\d+/,d=>(+d).toLocaleString('en-US'));   // round 7 item 2: signed amounts with thousands (+1,200), no $ (that is money())
 const nMany=s=>(G.bjHands?.[s]||[]).length>=4?' bj-many':'';   // round 6 item 1: four or five cards overlap more, so the hand never reaches the buttons or the edge
 function setH(e,h){if(e._h!==h){e._h=h;e.innerHTML=h}}
 // One element per seat, kept across redraws (only its class and inner parts change), so a seat moving to its new place when the deal
@@ -206,7 +211,7 @@ function sending(){const{turn}=myView();return turn&&(pending||!!(ui.want&&wante
 // review2 M7: with its subject (你, or 你當莊: the dealer's net for the hand), so it never reads as the table's or the dealer's; the money is said
 // here only, my hand at the bottom keeps just its tag
 function myResult(me){const d=(G.bjD?.[me]||0)*cfg().b,k=d>0?'w':d<0?'l':'p';
- return `<span class="bj-rwho">${me===G.bjDealer?'你當莊':'你'}</span><em class="bj-wl bj-wl-${k}">${d>0?'勝':d<0?'負':'和'}</em><strong class="bj-rv${d<0?' bj-neg':''}">${d===0?'±0':fmt(d)}</strong>`}
+ return `<span class="bj-rwho">${me===G.bjDealer?'你當莊':'你'}</span><em class="bj-wl bj-wl-${k}">${d>0?'勝':d<0?'負':'和'}</em><strong class="bj-rv${d<0?' bj-neg':''}">${d===0?'±0':sgn(d)}</strong>`}
 function status(me){const D=G.bjDealer,P=G.pz;
  if(G.st!=='play')return['',''];
  if(P)return['牌局暫停',''];
@@ -297,7 +302,7 @@ function renderRes(){
  const person=(s,note)=>`<button class="bj-person" data-bj-prof="${s}">${portrait(s)}<b>${esc(nameOf(s))}${s===me?'<s>你</s>':''}</b>${note?`<small>${note}</small>`:''}</button>`;
  const art=window.AVATARS?.[chr(order[0])]||{},wsrc=art.W||(art.Wp&&art.Wp[0])||art.n||'';
  const rows=order.map(s=>{const rank=order.findIndex(p=>G.score[p]===G.score[s])+1,st=G.stat?.[s]||[0,0,0,0];
-  return `<div class="bj-row${s===me?' bj-mine':''}"><span class="bj-rank">${rank}</span>${person(s,hum&&G.rdy?.[s]?'已準備':'')}<div class="bj-ostat">${[st[0]?`黑傑克 <i>${st[0]}</i>`:'',st[1]?`過五關 <i>${st[1]}</i>`:'',st[2]?`當莊 <i class="${st[2]<0?'bj-neg':''}">${fmt(st[2])}</i>`:''].filter(Boolean).join('・')}</div><strong class="${G.score[s]<0?'bj-neg':''}">${fmt(G.score[s])}</strong></div>`}).join('');
+  return `<div class="bj-row${s===me?' bj-mine':''}"><span class="bj-rank">${rank}</span>${person(s,hum&&G.rdy?.[s]?'已準備':'')}<div class="bj-ostat">${[st[0]?`黑傑克 <i>${st[0]}</i>`:'',st[1]?`過五關 <i>${st[1]}</i>`:'',st[2]?`當莊 <i class="${st[2]<0?'bj-neg':''}">${sgn(st[2])}</i>`:''].filter(Boolean).join('・')}</div><strong class="${G.score[s]<0?'bj-neg':''}">${sgn(G.score[s])}</strong></div>`}).join('');
  el.innerHTML=head+`<div class="bj-rbody"><div class="bj-rart">${wsrc?`<img alt="" src="${wsrc}">`:''}</div><div class="bj-rows">${rows}</div></div>`}
 function frameBJ(){
  const el=$('bj-game');if(!el||el.hidden)return;

@@ -16,6 +16,7 @@
 .bj-head>*{pointer-events:auto}
 .bj-head>b{font:900 16px/1 var(--ng);letter-spacing:4px;color:#6f6480;text-shadow:0 1px 0 #000;margin-top:7px;pointer-events:none}
 .bj-tools{display:flex;gap:8px}
+#bj-game .bj-tools button{height:44px;min-width:48px}   /* round 7 item 1: 託管／設定 48×44, like 大老二／德州 */
 /* seats (round 5: the dealer faces the players). Positions: 1 right, 3 left, 2 top middle = the dealer (one size up);
    when I deal (or seat 0 deals for a spectator) the three players sit in a row along the top: 4 left, 5 middle, 6 right, in playing order */
 .bj-seat{position:absolute;inset:0;pointer-events:none}
@@ -28,7 +29,7 @@
 .bj-win img{position:absolute;top:0;left:0;width:100%;height:auto;pointer-events:none}
 .bj-win.bj-wide img{width:160%;left:-30%}
 .bj-pos2 .bj-win{width:90px;height:98px}
-.bj-top3 .bj-who{top:44px;flex-direction:row;width:auto;gap:6px}
+.bj-top3 .bj-who{top:58px;flex-direction:row;width:auto;gap:6px}
 .bj-top3 .bj-win{width:56px;height:62px}
 /* round 6 item 3: three equal 216px slots; inside each, portrait / plate / cards / points / bet / tag sit exactly the same way (left-aligned) */
 .bj-pos4 .bj-who,.bj-pos4 .bj-zone{left:var(--edge)}
@@ -57,9 +58,13 @@
 /* 託管 rides on the plate's top edge: it never pushes the name or the portrait (M2) */
 .bj-au{position:absolute!important;top:-9px;left:6px;font:700 10px/1 var(--ng);font-style:normal;color:#7fe9ff;padding:2px 4px;border-radius:4px;background:#07050c;box-shadow:inset 0 0 0 1px #7fe9ff77}
 /* her clock: smaller dot digits with a small 秒, no box (points have a box): seconds never read as points (M1) */
-.bj-clock{font:normal 13px/16px var(--led);font-style:normal;color:#ffc35a;margin-left:1px;white-space:nowrap}
-.bj-clock:not(:empty):not(.bj-pz):after{content:'秒';font:500 10px var(--ui);color:#a899ba;margin-left:1px}
-.bj-clock.bj-low,#bj-sub i.bj-low{color:#ff4d5e}
+/* round 7 item 3: the clock is a small amber box on the plate, like 大老二／德州／吹牛; red box for the last 5 s */
+.bj-clock{display:inline-flex;align-items:baseline;gap:1px;flex-shrink:0;padding:1px 4px 2px;border-radius:5px;background:#2a1d0a;box-shadow:inset 0 0 0 1px #ffc35a66;font:normal 13px/14px var(--led);font-style:normal;color:#ffc35a;margin-left:2px;white-space:nowrap}
+.bj-clock:empty{display:none}
+.bj-clock:not(:empty):not(.bj-pz):after{content:'秒';font:500 10px/1 var(--ui);color:#e9c98f;margin-left:1px}
+.bj-clock.bj-low{color:#ff4d5e;background:#2a070d;box-shadow:inset 0 0 0 1px #ff6b7a}
+.bj-clock.bj-low:after{color:#ffb3bb!important}
+#bj-sub i.bj-low{color:#ff4d5e}
 /* card zones */
 .bj-zone{position:absolute;display:flex;flex-direction:column;gap:3px;z-index:2}
 .bj-pos3 .bj-zone{left:calc(var(--edge) + var(--bj-pw) + 8px);top:70px;align-items:flex-start}
@@ -72,7 +77,7 @@
 .bj-pos2 .bj-c img,.bj-pos2 .bj-back{border-radius:4px}
 #bj-mine.bj-dl.bj-spc{--bj-mw:34px}
 /* the players' row when I deal: cards, then points / bet / result in a column to their right (the row stays short) */
-.bj-top3 .bj-zone{top:112px;--bj-mw:34px;display:grid;grid-template-columns:auto auto;column-gap:6px;row-gap:3px;align-items:center;justify-items:start}
+.bj-top3 .bj-zone{top:126px;--bj-mw:34px;display:grid;grid-template-columns:auto auto;column-gap:6px;row-gap:3px;align-items:center;justify-items:start}
 .bj-top3 .bj-cards{grid-row:1 / span 2;min-width:var(--bj-mw)}
 .bj-top3 .bj-out{min-height:18px}
 /* betting, no cards yet (round 4 item 4): two empty card places where the dealer's hand will be */
@@ -113,7 +118,7 @@
 .bj-wl-p{--c:#a49cae;--g:#8d8698;--d:#1d1a22;color:#efeaf3}
 @keyframes bj-pop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
 /* middle: progress, what is happening. Below the dealer (top 136), or below the players' row when I deal (round 5) */
-#bj-game.bj-medeal #bj-mid{top:170px}
+#bj-game.bj-medeal #bj-mid{top:182px}
 #bj-mid{position:absolute;left:calc(var(--edge) + 210px);right:calc(var(--edge) + 210px);top:158px;height:100px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;z-index:1;pointer-events:none;text-align:center}
 #bj-prog{font:500 10px/1.3 var(--ui);color:#7fe9ff;letter-spacing:.06em}
 #bj-say{font:900 20px/1.1 var(--ng);letter-spacing:.08em;text-indent:.08em;color:#e9fbff;text-shadow:0 0 3px #fff,0 0 10px #14c8ff}
