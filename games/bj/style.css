@@ -81,12 +81,12 @@
 .bj-top3 .bj-cards{grid-row:1 / span 2;min-width:var(--bj-mw)}
 .bj-top3 .bj-out{min-height:18px}
 /* betting, no cards yet (round 4 item 4): two empty card places where the dealer's hand will be */
-.bj-slot i{display:block;width:100%;aspect-ratio:100/142;border-radius:3px;box-shadow:inset 0 0 0 1px #a99cba4d;background:#1a1224}   /* opaque: the second place covers the first like a stacked card */
+.bj-slot i{display:block;width:100%;aspect-ratio:70/98;border-radius:3px;box-shadow:inset 0 0 0 1px #a99cba4d;background:#1a1224}   /* opaque: the second place covers the first like a stacked card */
 .bj-big .bj-slot i,.bj-pos2 .bj-slot i{border-radius:4px}
-.bj-cards{display:flex;min-height:calc(var(--bj-mw) * 1.42)}
+.bj-cards{display:flex;min-height:calc(var(--bj-mw) * 1.4)}
 .bj-c{display:block;width:var(--bj-mw);margin-left:calc(var(--bj-mw) * -.38)}
 .bj-c:first-child{margin-left:0}
-.bj-c img,.bj-back{display:block;width:100%;aspect-ratio:100/142;border-radius:3px;box-shadow:0 3px 7px #000a}
+.bj-c img,.bj-back{display:block;width:100%;aspect-ratio:70/98;border-radius:3px;box-shadow:0 3px 7px #000a}
 .bj-back{background:repeating-linear-gradient(45deg,#3a1630 0 3px,#22101f 3px 6px);box-shadow:inset 0 0 0 1px #ff8ad8aa,0 3px 7px #000a}
 .bj-big{--bj-mw:var(--bj-bw)}
 .bj-big .bj-c{margin-left:calc(var(--bj-bw) * -.44)}

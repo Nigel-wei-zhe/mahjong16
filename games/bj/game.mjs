@@ -139,11 +139,13 @@ function canAct(){return myView().turn&&!pending&&!myAuto&&!AUTO&&!(ui.want&&wan
 function canBet(){const me=mySeat();return G.st==='play'&&G.ph==='play'&&G.bjPh==='bet'&&me>=0&&me!==G.bjDealer&&!G.bjBets[me]&&!G.pz&&!pending&&!myAuto&&!AUTO&&!(ui.want&&wanted())}
 const settled=()=>Date.now()>=ui.dealEnd;
 // a seat's cards: new ones slide in (the opening deal one by one, in dealing order); the dealer's face-down card is a back
-function cardsHTML(s,big,bottom){const h=G.bjHands?.[s]||[],D=G.bjDealer,n0=ui.seen[s],order=[...players(D),D].indexOf(s);let o='';
+// stack: cards wide enough for full faces (my 50px hand, the top dealer's 42px): the covered ones show only their left strip, so they get
+// the big-index face (cardFace mode 2) and only the last (uncovered) card the full face; small hands (26/34px) use the mini face (mode 1)
+function cardsHTML(s,big,bottom,stack){const h=G.bjHands?.[s]||[],D=G.bjDealer,n0=ui.seen[s],order=[...players(D),D].indexOf(s),back=s===D&&G.bjHole!=null&&h.length===1;let o='';
  // round 4 item 4: before the deal the dealer's frame already holds two empty card places, on all four seats: her badge never floats alone
  if((s===D||bottom)&&!h.length&&G.st==='play'&&G.ph==='play'&&G.bjPh==='bet')return '<span class="bj-c bj-slot"><i></i></span><span class="bj-c bj-slot"><i></i></span>';
  h.forEach((c,i)=>{const fresh=i>=n0&&!quick()&&!calm(),open=G.bjPh!=='bet'&&i<2&&ui.opening,dl=open?(i*4+order)*.12:0,flip=s===D&&i===1&&ui.flip===ui.key;
-  o+=`<span class="bj-c${fresh?(flip?' bj-flip':' bj-in'):''}" style="--d:${dl}s"><img alt="${label(c)}" src="${cardFace(c,big?0:1)}" draggable="false"></span>`});
+  o+=`<span class="bj-c${fresh?(flip?' bj-flip':' bj-in'):''}" style="--d:${dl}s"><img alt="${label(c)}" src="${cardFace(c,!stack?1:i===h.length-1&&!back?3:2)}" draggable="false"></span>`});
  if(s===D&&G.bjHole!=null&&h.length===1){const fresh=n0===0&&!quick()&&!calm()&&ui.opening;o+=`<span class="bj-c${fresh?' bj-in':''}" style="--d:${(4+order)*.12}s"><i class="bj-back"></i></span>`}
  return o}
 const cutOn=()=>Date.now()<ui.cutUntil;   // round 4 item 7: the 黑傑克／過五關 banner is up: the seat's own tag waits until it is gone
@@ -195,7 +197,7 @@ function drawSeats(swap){const host=$('bj-seats'),pov=Math.max(0,mySeat()),list=
  list.forEach((s,i)=>{const p=placeOf(s),e=els[i],cls=`bj-seat bj-pos${p}${p>=4?' bj-top3':''}${lit(s)?' bj-on':''}${s===G.bjDealer?' bj-dl':''}`;
   if(e.className!==cls)e.className=cls;
   setH(e.children[0],`${portrait(s,G.ph==='end'&&settled()&&G.bjD?.[s]>0&&G.bjOut?.[s]?'n2':'n')}<div class="bj-plate">${plateHTML(s,'bj-clock'+s)}</div>`);
-  setH(e.children[1],`<div class="bj-cards${nMany(s)}">${cardsHTML(s,false)}</div>${infoHTML(s)}`)});
+  setH(e.children[1],`<div class="bj-cards${nMany(s)}">${cardsHTML(s,false,false,p===2)}</div>${infoHTML(s)}`)});
  if(!swap)return;
  els.forEach((e,i)=>[...e.children].forEach((c,j)=>{const a=first[i][j],b=c.getBoundingClientRect();if(!a.width||!b.width)return;
   const k=c.offsetWidth/b.width||1,dx=(a.left+a.width/2-b.left-b.width/2)*k,dy=(a.top+a.height/2-b.top-b.height/2)*k;   // k: the shell's page zoom
@@ -256,7 +258,7 @@ function renderBJ(){
  // my hand sits on the table's middle line, under the felt's rim; points / bet / result stand to its left (review M5, L7)
  // round 4 item 1: the result tag (勝／負／和／爆／黑傑克) stands on the points' row, so nothing hangs below the cards (≥ 20 px from the bottom)
  const sx=spec?0:me,x=G.st==='play'&&sx>=0?parts(sx):null,tag=x?x.o+(spec?x.amt:''):'';
- put('bj-mine',!x?'':`<div class="bj-cards${spec?'':' bj-big'}${nMany(sx)}">${cardsHTML(sx,!spec,1)}</div><div class="bj-mside">${x.pts||tag?`<div class="bj-mrow">${tag?`<div class="bj-out">${tag}</div>`:''}${x.pts}</div>`:''}${x.bt}</div>`);
+ put('bj-mine',!x?'':`<div class="bj-cards${spec?'':' bj-big'}${nMany(sx)}">${cardsHTML(sx,!spec,1,!spec)}</div><div class="bj-mside">${x.pts||tag?`<div class="bj-mrow">${tag?`<div class="bj-out">${tag}</div>`:''}${x.pts}</div>`:''}${x.bt}</div>`);
  $('bj-mine').classList.toggle('bj-dl',sx===D);$('bj-mine').classList.toggle('bj-spc',spec);
  if(G.ph==='end'&&settled()&&ui.endKey!==key){ui.endKey=key;ui.endSeen=Date.now()}   // the result is on screen from now (a tap may skip it 0.5 s later)
  // buttons: betting (1/2/3 底 with the amount), acting (加倍 with its cost ・ 停牌 ・ 要牌). All three the same neutral tube: none is pink, so none

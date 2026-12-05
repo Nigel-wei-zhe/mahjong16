@@ -6,7 +6,7 @@
 #b2-game button:focus-visible{outline:2px solid #7fe9ff;outline-offset:2px}
 #b2-game .b2-primary{color:#fff6fc;border-color:#ff8ad8;background:#46132f;box-shadow:0 0 13px #ff2fae55,inset 0 0 8px #ff2fae44;text-shadow:0 0 6px #ff2fae}
 #b2-game .b2-primary:disabled{color:#c7a9bd;border-color:#6a4a62;background:#1c1020;box-shadow:none;text-shadow:none;opacity:1}
-.b2-felt{position:absolute;left:calc(var(--edge) + 70px);right:calc(var(--edge) + 70px);top:44px;bottom:calc(var(--bot) + var(--b2-cw) * 1.42 + 66px);border-radius:120px;border:8px solid #170d21;background:radial-gradient(ellipse at 50% 42%,#2b3062,#10112a 78%);box-shadow:0 0 0 2px #a33476,0 0 24px #ff2fae22,inset 0 0 70px #0007;pointer-events:none}
+.b2-felt{position:absolute;left:calc(var(--edge) + 70px);right:calc(var(--edge) + 70px);top:44px;bottom:calc(var(--bot) + var(--b2-cw) * 1.4 + 66px);border-radius:120px;border:8px solid #170d21;background:radial-gradient(ellipse at 50% 42%,#2b3062,#10112a 78%);box-shadow:0 0 0 2px #a33476,0 0 24px #ff2fae22,inset 0 0 70px #0007;pointer-events:none}
 .b2-head{position:absolute;top:8px;left:var(--edge);right:var(--edge);display:flex;justify-content:space-between;align-items:flex-start;z-index:3;pointer-events:none}
 .b2-head>*{pointer-events:auto}
 .b2-head b{font:900 18px/1 var(--ng);letter-spacing:4px;color:#9c88a8;text-shadow:0 0 4px #ff2fae33}   /* the sign stays unlit, like 吹牛／二十一點: pink is for whose turn */
@@ -44,8 +44,8 @@
 .b2-pos2 .b2-pass{right:calc(100% + 8px);top:24px}
 @keyframes b2-pop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
 /* middle: the hand to beat, the one before it faded above */
-#b2-mid{position:absolute;left:calc(var(--edge) + 104px);right:calc(var(--edge) + 104px);top:82px;height:160px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;z-index:1;pointer-events:none}
-#b2-prev{height:38px;display:flex;align-items:center}
+#b2-mid{position:absolute;left:calc(var(--edge) + 104px);right:calc(var(--edge) + 104px);top:79px;height:160px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;z-index:1;pointer-events:none}
+#b2-prev{height:28px;display:flex;align-items:center}
 #b2-top{position:relative;display:flex;flex-direction:column;align-items:center}
 .b2-play{position:relative;display:flex;align-items:center}
 /* both hands the same way: cards centred, who + type to their right */
@@ -54,8 +54,13 @@
 .b2-cards span{width:var(--w);margin-left:calc(var(--w) * -.36)}
 .b2-cards span:first-child{margin-left:0}
 .b2-cards img{display:block;width:100%;border-radius:4px;box-shadow:0 4px 10px #0008}
-.b2-now{--w:48px}
-.b2-old{--w:24px;opacity:.62}
+.b2-now{--w:68px}
+.b2-now .b2-cards span{margin-left:4px}   /* the hand to beat: big and side by side, no overlap */
+.b2-now .b2-cards span:first-child{margin-left:0}
+/* the big hand's label sits in the flow, so cards + label centre together and five 68px cards clear the side seats */
+.b2-now .b2-lab{position:static;translate:none;margin-left:8px}
+.b2-now .b2-lab b{max-width:64px;overflow:hidden;text-overflow:ellipsis}
+.b2-old{--w:20px;opacity:.62}
 .b2-old .b2-cards span{margin-left:-6px}
 .b2-old .b2-cards span:first-child{margin-left:0}
 .b2-lab{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
@@ -63,14 +68,14 @@
 .b2-lab span{font:900 14px var(--ng);letter-spacing:.1em;color:#fff6fc}
 .b2-old .b2-lab span{font-size:11px;text-shadow:none}
 .b2-lab .b2-bombt{color:#fff6fc;text-shadow:0 0 3px #fff,0 0 10px #ff2fae,0 0 22px #ff2fae}
-.b2-bombp .b2-cards img{box-shadow:0 0 0 2px #ff8ad8,0 0 14px #ff2fae88}
+.b2-now.b2-bombp .b2-cards img{box-shadow:0 0 0 2px #ff8ad8,0 0 14px #ff2fae88}   /* only the hand on top glows; the faded one before it never does */
 .b2-land{animation:b2-land .34s cubic-bezier(.2,.8,.3,1) both}
 @keyframes b2-land{from{opacity:0;transform:translate(var(--fx),var(--fy)) scale(.75)}to{opacity:1;transform:none}}
 /* the table's one status line: whose turn / what to beat. Small and unlit, so the buttons stay the brightest thing */
-.b2-say{position:relative;z-index:1;margin-top:10px;padding:1px 10px 2px;border-radius:10px;background:#100c22;font:500 12px/16px var(--ui);color:#cbbbd8;letter-spacing:.04em;white-space:nowrap}   /* backed, so the felt rim never runs through it */
+.b2-say{position:relative;z-index:1;margin-top:10px;padding:0 10px 1px;border-radius:10px;background:#100c22;font:500 12px/15px var(--ui);color:#cbbbd8;letter-spacing:.04em;white-space:nowrap}   /* backed, so the felt rim never runs through it */
 .b2-say.b2-sayfree{margin-top:36px;font-size:13px;color:#e6dbef}
 /* bottom bar, above the hand: my plate (left) · what to do now · the four buttons (right). All 44px tall. */
-#b2-bar{position:absolute;left:var(--edge);right:var(--edge);bottom:calc(var(--bot) + var(--b2-cw) * 1.42 + 20px);height:44px;display:flex;align-items:center;gap:12px;z-index:3}
+#b2-bar{position:absolute;left:var(--edge);right:var(--edge);bottom:calc(var(--bot) + var(--b2-cw) * 1.4 + 20px);height:44px;display:flex;align-items:center;gap:12px;z-index:3}
 #b2-me{position:relative;flex:0 0 auto;min-width:150px;max-width:210px;height:44px;box-sizing:border-box;display:flex;align-items:center;gap:7px;padding:4px 10px 6px 5px;background:#120a1ae6;border-radius:8px;box-shadow:inset 0 0 0 1px #4a4458}
 #b2-me:empty{display:none}
 .b2-mface{width:30px;height:32px;border-radius:6px;overflow:hidden;flex-shrink:0;background:#1c1226;box-shadow:inset 0 0 0 1px #8f629b66}
@@ -91,7 +96,7 @@
 #b2-btns #b2-play{margin-left:8px}   /* PASS and 出牌 20px apart: PASS sends at once */
 #b2-game #b2-btns button{height:44px;min-width:64px;padding:0 12px 1px;font-size:13px}
 #b2-game #b2-btns #b2-play{min-width:88px;font-size:15px;letter-spacing:.2em;text-indent:.2em}
-#b2-hand{position:absolute;left:var(--edge);right:var(--edge);bottom:var(--bot);height:calc(var(--b2-cw) * 1.42 + 18px);z-index:4}
+#b2-hand{position:absolute;left:var(--edge);right:var(--edge);bottom:var(--bot);height:calc(var(--b2-cw) * 1.4 + 18px);z-index:4}
 #b2-game .b2-card{position:absolute;bottom:0;width:var(--b2-cw);height:auto;padding:0;border:0;border-radius:5px;background:none;transition:transform .12s;box-shadow:0 4px 10px #0009}
 .b2-card img{display:block;width:100%;border-radius:5px;pointer-events:none}
 #b2-game .b2-card.b2-sel{transform:translateY(-16px);box-shadow:0 0 0 2px #ff8ad8,0 0 14px #ff2fae99}

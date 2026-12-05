@@ -187,7 +187,7 @@ function seats(){const me=mySeat(),pov=Math.max(0,me),h=H(),best=bestSet();retur
  const bet=h&&h.bet[s]>0&&G.ph==='play'?`<div class="hd-bet" data-hd-bet="${s}"><i></i>${fmtc(h.bet[s])}</div>`:'';
  return `<div class="hd-seat hd-pos${rel}${on?' hd-on':''}" data-hd-seat="${s}">${portrait(s,G.ph==='end'&&h?.res?.w.includes(s)&&!h.res.fold?'p':'n')}${cards}`+
   `<div class="hd-plate">${autoTag(s)?'<em class="hd-au">託管</em>':''}<span class="hd-pl1"><b>${esc(nameOf(s))}</b>${on?`<em class="hd-clock" id="hd-clock${s}"></em>`:''}</span><span class="hd-ml2"><span class="hd-tags">${tags(s)}</span><span class="hd-chips"><i>${fmtc((h&&G.ph==='play'?h.stack[s]:G.hdChips?.[s])||0)}</i></span></span></div>${seatTag(s)}${result(s)}${bet}</div>`}).join('')}
-function boardHTML(){const h=H(),b=h?h.board:[],best=bestSet();let o='';for(let i=0;i<5;i++)o+=b[i]!=null?`<span class="hd-card${i>=ui.boardShown?' hd-flip':''}" style="--d:${Math.max(0,i-ui.boardShown)*.16}s">${face(b[i],best.has(b[i])?'hd-best':'')}</span>`:'<span class="hd-slot"></span>';return o}
+function boardHTML(){const h=H(),b=h?h.board:[],best=bestSet();let o='';for(let i=0;i<5;i++)o+=b[i]!=null?`<span class="hd-card${i>=ui.boardShown?' hd-flip':''}" style="--d:${Math.max(0,i-ui.boardShown)*.16}s">${face(b[i],best.has(b[i])?'hd-best':'',3)}</span>`:'<span class="hd-slot"></span>';return o}
 function potHTML(){const h=H();if(!h)return'';const tot=potTotal(h);
  if(G.ph==='end')return'';   // the pot is shared out: each seat's net says where it went
  const col=h.tot.map((t,s)=>t-h.bet[s]),ps=pots(col,h.fold,h.allin),street=h.bet.reduce((a,b)=>a+b,0);
@@ -218,7 +218,7 @@ function renderHd(){
  // me
  const hole=me>=0?shownHole(me):null,best=bestSet(),meIn=h&&me>=0&&h.inH[me];
  const fresh=ui.dealt!==key&&hole;if(fresh)ui.dealt=key;
- put('hd-hole',hole&&meIn?hole.map((x,i)=>`<span class="hd-mine${fresh&&!quick()&&!calm()?' hd-in':''}" style="--d:${i*.12}s">${face(x,best.has(x)?'hd-best':'')}</span>`).join(''):'');
+ put('hd-hole',hole&&meIn?hole.map((x,i)=>`<span class="hd-mine${fresh&&!quick()&&!calm()?' hd-in':''}" style="--d:${i*.12}s">${face(x,best.has(x)?'hd-best':'',3)}</span>`).join(''):'');
  $('hd-hole').classList.toggle('hd-folded',!!(h&&me>=0&&h.fold[me]));
  const myFace=me>=0?window.AVATARS?.[chr(me)]?.a:'';   // my character's face: the same one the all-in cut-in and the standings use for me
  put('hd-me',me<0?'':`<span class="hd-mface">${myFace?`<img alt="" src="${myFace}" draggable="false">`:''}</span><div class="hd-mtxt"><span class="hd-pl1"><b>${esc(nameOf(me))}</b>${turn?'<em class="hd-clock" id="hd-clockme"></em>':''}</span>`+

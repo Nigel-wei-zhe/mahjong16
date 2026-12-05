@@ -1,5 +1,5 @@
 import {NAMES,RANKS,classify,whyNot,legalPlays,smallest,deal as dealCards,scoreHand,redact as privateView,choose,profileFor,faceId,label} from './engine.mjs';
-import {cardFace} from '../c13/cards.mjs';
+import {cardFace,fullMode} from '../c13/cards.mjs';
 import {MEASURED} from './stats.mjs';
 const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./style.css',import.meta.url);document.head.appendChild(css);
 const B=GAMES.big2,ids=[0,1,2,3];
@@ -131,7 +131,7 @@ function renderB2(){
  // hand: one row, overlapping only as much as needed; the index at the top left always shows
  const hw=$('b2-hand').offsetWidth||RW-80,cw=Math.round(Math.max(44,Math.min(60,RH*.132))),step=n>1?Math.min(cw+4,(hw-cw)/(n-1)):0,x0=Math.max(0,(hw-(cw+step*(n-1)))/2);
  el.style.setProperty('--b2-cw',cw+'px');
- put('b2-hand',sorted(hand).map((c,i)=>`<button class="b2-card${ui.sel.has(c)?' b2-sel':''}" style="left:${Math.round(x0+i*step)}px;z-index:${i+1}" data-b2-card="${c}" aria-label="${label(c)}" aria-pressed="${ui.sel.has(c)}">${face(c)}</button>`).join(''));
+ put('b2-hand',sorted(hand).map((c,i)=>`<button class="b2-card${ui.sel.has(c)?' b2-sel':''}" style="left:${Math.round(x0+i*step)}px;z-index:${i+1}" data-b2-card="${c}" aria-label="${label(c)}" aria-pressed="${ui.sel.has(c)}">${face(c,step<cw*.75&&i<n-1?2:fullMode(cw))}</button>`).join(''));
  frameB2();
 }
 // Sounds and the bomb cut-in follow the host's events (G.ev); a tab that missed events just draws the latest state.

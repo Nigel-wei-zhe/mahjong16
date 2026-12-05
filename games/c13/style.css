@@ -29,7 +29,7 @@
 .c13-rv-rows{display:flex;flex-direction:column;gap:3px;position:relative;z-index:1}
 .c13-rv-row{display:flex;align-items:center;gap:5px}
 .c13-rv-cards{display:flex;width:80px;perspective:300px}
-.c13-rv-card{box-sizing:border-box;width:20px;aspect-ratio:100/142;border-radius:3px;margin-left:-5px;flex-shrink:0;background:linear-gradient(135deg,#3a1f47,#170d21 60%,#2a1838);border:1px solid #a33476;box-shadow:0 2px 5px #0006}
+.c13-rv-card{box-sizing:border-box;width:20px;aspect-ratio:70/98;border-radius:3px;margin-left:-5px;flex-shrink:0;background:linear-gradient(135deg,#3a1f47,#170d21 60%,#2a1838);border:1px solid #a33476;box-shadow:0 2px 5px #0006}
 .c13-rv-card:first-child{margin-left:0}
 .c13-rv-up .c13-rv-card{border:0;background:#faf8f3}
 .c13-rv-card img{display:block;width:100%;height:100%;border-radius:3px}
@@ -327,11 +327,11 @@
 .c13-rl[data-c13-row]{cursor:pointer;border-radius:8px;padding-right:6px;margin-right:-6px}
 .c13-cur .c13-rl{background:linear-gradient(90deg,transparent,#ff2fae26);box-shadow:inset -3px 0 0 #ff2fae}
 .c13-cur .c13-rl b{color:#ff8ad8;text-shadow:0 0 10px #ff2fae}
-.c13-slot{width:var(--c13-cw);aspect-ratio:100/142;flex-shrink:0;border:1.5px dashed #ffffff3a;border-radius:6px;background:#0b071240;box-sizing:border-box}
+.c13-slot{width:var(--c13-cw);aspect-ratio:70/98;flex-shrink:0;border:1.5px dashed #ffffff3a;border-radius:6px;background:#0b071240;box-sizing:border-box}
 .c13-cur .c13-slot{border-color:#ff8ad8aa;background:#ff2fae14}
 .c13-slot.c13-next{box-shadow:0 0 0 1px #ff8ad8,0 0 12px #ff2fae66}
 #c13-pool{position:relative;width:var(--c13-pw);flex-shrink:0;display:flex;flex-direction:column;gap:5px;align-self:center}
-.c13-pl{position:relative;height:calc(var(--c13-cw)*1.42)}
+.c13-pl{position:relative;height:calc(var(--c13-cw)*1.4)}
 #c13-game #c13-pool .c13-card{position:absolute;top:0;touch-action:manipulation}
 #c13-game #c13-pool .c13-card:active:not(:disabled){transform:translateY(-6px)}
 #c13-game #c13-pool .c13-card.c13-peek{transform:translateY(-6px)}
@@ -422,3 +422,5 @@
 #c13-rv .c13-rv-me .c13-rv-tag-d{top:auto;bottom:17px;padding:2px 5px;font-size:10px;letter-spacing:0}
 /* Two-glyph and 2勝1負 tags: a little air and a thinner glow so the strokes stay apart at 10px. */
 .c13-wl{line-height:11px;padding:0 4px;letter-spacing:.5px;text-shadow:0 0 2px var(--g)}
+/* review 2026-12-05: the opposite and right players' row of cards keeps ≥12px from her portrait */
+#c13-rv .c13-rv-pos2,#c13-rv .c13-rv-pos1{gap:12px}

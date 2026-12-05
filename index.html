@@ -1869,7 +1869,7 @@ setTimeout(function(){var m=document.getElementById('bootSlow'),b=document.getEl
     <div class="st-meta"><span>版本 <b class="verv">dev</b></span><span class="st-web"><a href="https://mahjong.nigel-lee.com/" target="_blank" rel="noopener">mahjong.nigel-lee.com</a><button class="st-sh" id="st-share" aria-label="分享網站"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M6 11H5v9h14v-9h-1"/></svg></button><em id="st-shm"></em></span></div>
     <div class="st-cr"><div><b>製作人</b><span>Nigel Lee</span></div><div><b>企劃</b><span>Nigel Lee</span></div><div><b>美術指導</b><span>Nigel Lee</span></div><div><b>聲線設計</b><span>Nigel Lee</span></div><div><b>劇本</b><span>Nigel Lee、Claude Opus</span></div><div><b>程式</b><span>Claude Opus<small>Anthropic</small>、Codex<small>OpenAI</small></span></div><div><b>UI 設計</b><span>Codex<small>OpenAI</small></span></div></div>
     <h3>素材授權</h3>
-    <div class="st-lic"><p><i>牌面</i>Cangjie6 等（維基共享資源）・CC BY-SA 4.0</p><p><i>語音</i>AI 合成・VoxCPM2（OpenBMB，Apache 2.0）</p><p><i>字型</i>Zen Maru Gothic・Noto Sans TC・Noto Serif TC<br>DotGothic16・LXGW WenKai TC<br>SIL OFL 1.1</p><p><i>圖示</i>Noto Emoji（Google，Apache 2.0）</p><p><i>程式庫</i>three.js・PeerJS（MIT）</p></div>
+    <div class="st-lic"><p><i>牌面</i>Cangjie6 等（維基共享資源）・CC BY-SA 4.0</p><p><i>撲克牌</i>人頭牌圖樣改作自 Byron Knoll《Vector Playing Cards》・公有領域</p><p><i>語音</i>AI 合成・VoxCPM2（OpenBMB，Apache 2.0）</p><p><i>字型</i>Zen Maru Gothic・Noto Sans TC・Noto Serif TC<br>DotGothic16・LXGW WenKai TC<br>SIL OFL 1.1</p><p><i>圖示</i>Noto Emoji（Google，Apache 2.0）</p><p><i>程式庫</i>three.js・PeerJS（MIT）</p></div>
     <h3>聲明</h3>
     <p class="st-note">本作為免費網頁遊戲。遊戲中的金錢是虛擬點數，<br>不能儲值或兌換，不涉及真實金錢輸贏。<br>角色、店家與故事均為虛構，角色皆為成年人。<br>連線對戰時裝置之間直接連線，同桌牌友可能看得到你的 IP 位址。</p>
     <p class="st-cp">© 2026 Nigel Lee. All rights reserved.<br>上列素材依各自授權條款使用。</p>
@@ -3152,7 +3152,7 @@ function sfx(name){
     case 'hit':[1319,1760,2093].forEach((f,i)=>tone(t+i*.045,f,.42,.15,'triangle'));noise(t,.32,7500,.7,.1,'highpass');break
     case 'miss':tone(t,392,.18,.16,'triangle',370);tone(t+.17,311,.42,.16,'triangle',233);break}}catch(e){}}
 function sndBtn(){const b=$('snd');b.classList.toggle('off',!SND.on);b.textContent=SND.on?'開':'關'}
-const VER='2026.1205.1141';document.querySelectorAll('.verv').forEach(e=>e.textContent=VER);
+const VER='2026.1205.1330';document.querySelectorAll('.verv').forEach(e=>e.textContent=VER);
 function howClose(){const m=document.getElementById('setm');m.classList.add('hide');m.classList.remove('howto','howgo1')}
 addEventListener('resize',()=>requestAnimationFrame(ruleHint));
 /* rule pages: fixed modal height (same with or without 「玩這款」) and a "more below" hint until the list is scrolled to the end */
