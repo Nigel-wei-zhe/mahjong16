@@ -59,6 +59,9 @@ function preRange(h,o,notes){
   return Math.min(1,Math.max([open,.07,.03][Math.min(2,before)],r.pfr*[1.2,.45,.25][Math.min(2,before)]))}
  if(last.a==='call'){const facedRaise=h.log.slice(0,h.log.indexOf(last)).some(e=>e.st===0&&e.a==='raise');return Math.min(1,Math.max(facedRaise?.25:.5,r.vpip*(facedRaise?.8:1)))}
  return 1}
+// Equity before the flop against the last raiser's estimated range (what decide() compares with the price of a call); null = nobody raised.
+export function preEq(h,s,hole,notes){const vill=h.aggr;if(vill<0)return null;let e=eqVs(classOf(hole[0],hole[1]),preRange(h,vill,notes));
+ const i0=h.log.findIndex(z=>z.st===0&&z.a==='raise'&&z.s===vill),callers=h.log.filter((z,i)=>z.st===0&&z.a==='call'&&i>i0).length;return callers>0?Math.pow(e,1+.55*callers):e}
 /* ---------- board reading ---------- */
 export function draws(hole,board){
  if(board.length>=5||board.length<3)return 0;const all=[...hole,...board];let fd=0,sd=0;

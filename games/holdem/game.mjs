@@ -2,6 +2,7 @@ import {RANKS,label,score,handName,startName,newHand,legal,apply,dealStreet,show
 import {profileFor,decide,newNotes,noteHand} from './ai.mjs';
 import {cardFace} from '../c13/cards.mjs';
 import {MEASURED} from './stats.mjs';
+import * as coach from './coach.mjs';
 const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./style.css',import.meta.url);document.head.appendChild(css);
 const B=GAMES.holdem,ids=[0,1,2,3];
 const ai=TRAIT.map((t,i)=>({...profileFor(t),g:MEASURED[i].grade}));
@@ -154,15 +155,33 @@ const TY=8,TPI=3,GTOP=17.4;
 // The raise panel, its amount, effect timing: this module only, never G.
 const ui={key:'',ev:-1,rp:false,amt:0,boardN:0,dealt:'',endKey:'',pend:false,street:-1,bets:null,seenEnd:'',edge:{k:'',v:40},note:0};
 function mount(){let el=$('hd-game');if(el)return el;el=document.createElement('div');el.id='hd-game';
- el.innerHTML=`<div class="hd-felt"></div><header class="hd-head"><div class="hd-ttl"><b>德州撲克</b><small id="hd-info"></small><small id="hd-lv"></small></div><div class="hd-tools"><button id="hd-auto">託管</button><button id="hd-set">設定</button></div></header>`+
+ el.innerHTML=`<div class="hd-felt"></div><header class="hd-head"><div class="hd-ttl"><b>德州撲克</b><small id="hd-info"></small><small id="hd-lv"></small></div><div class="hd-tools"><button id="hd-coach" hidden>教練</button><button id="hd-auto">託管</button><button id="hd-set">設定</button></div></header>`+
   `<div id="hd-seats"></div><section id="hd-mid"><div id="hd-pot"></div><div id="hd-board"></div></section>`+
   `<div id="hd-hole"></div><div id="hd-me"></div><div id="hd-tip"></div><div id="hd-mybet"></div>`+
   `<div id="hd-rp" hidden><div class="hd-pre"><button data-hd-pre="min">最小</button><button data-hd-pre="0.5">½ 池</button><button data-hd-pre="0.67">⅔ 池</button><button data-hd-pre="1">滿池</button><button data-hd-pre="all">全下</button></div>`+
   `<div class="hd-amt"><button id="hd-minus" aria-label="少一個大盲">−</button><div id="hd-amtv"></div><button id="hd-plus" aria-label="多一個大盲">＋</button><button id="hd-go" class="hd-primary"></button></div></div>`+
   `<div id="hd-bar"><small id="hd-odds"></small><span id="hd-fnote" hidden>不用錢就能過牌</span><div class="hd-btns"><button id="hd-fold">棄牌</button><button id="hd-call">過牌</button><button id="hd-raise">加注</button></div></div>`+
-  `<div id="hd-nx"><small class="hd-skip" id="hd-skip" hidden></small><button id="hd-fin" hidden>看結果</button></div>`+
+  `<div id="hd-co" hidden></div><div id="hd-nx"><small class="hd-skip" id="hd-skip" hidden></small><button id="hd-fin" hidden>看結果</button></div>`+
   `<div id="hd-fx"></div><section id="hd-res" hidden></section>`;
  root.appendChild(el);el.addEventListener('click',onClick);return el}
+// 教練: practice tables only (a network table gives nobody hints). The advice for this decision is worked out once (keyed by hand and
+// action count) from my own cards and the public hand; after my move, one line of feedback when it was clearly off, kept a few seconds.
+const co={st:coach.load(),key:'',adv:null,fb:null};
+if(window.__dbg)window.__hdCoach=co;   // tests (localhost only)
+const coachCan=()=>!R&&mySeat()>=0&&G.st==='play';
+function coachAdv(){const{me,h,L}=myView();if(!L)return null;const key=B.handKey()+':'+h.n;if(co.key===key)return co.adv;
+ const hole=shownHole(me);co.key=key;co.adv=null;if(!hole)return null;
+ try{co.adv=coach.advise({seat:me,hole,h,notes:G.hdOpp,lesson:co.st.l,who:s=>esc(nameOf(s)),fmt:fmtc})}catch(e){console.warn('coach',e)}return co.adv}
+function coachJudge(a){if(!coachCan()||!co.st.on)return;const o=coachAdv(),r=coach.judge(o,a);if(!r)return;
+ const opened=coach.record(co.st,o.kind,r.ok);coach.save(co.st);
+ const text=(r.text||'')+(opened?(r.text?' ':'')+coach.LESSONS[co.st.l].open:'');if(text)co.fb={head:r.head||(opened?'下一課開放':''),text,until:Date.now()+(opened?10000:8000)}}   // stays into the next hand, until my next decision
+// numbers (with $ and %) in the dot font; ⟦…⟧ never breaks across lines
+const coTxt=t=>t.replace(/⟦([^⟧]*)⟧/g,'<u>$1</u>').replace(/(-?\$?\d[\d,]*%?)/g,'<i>$1</i>');
+const coSug=()=>{if(!coachCan()||!co.st.on||!canAct())return null;return coachAdv()};
+function coachHTML(act,noteOn){if(!coachCan()||!co.st.on||noteOn||ui.rp)return'';   // the raise panel takes the card's place: its amount carries the coach's mark instead
+ const tag=k=>`<em>教練${k}<small>第 ${co.st.l}／${coach.LAST} 課・${coach.LESSONS[co.st.l].t}</small></em>`;
+ if(act){const o=coachAdv();if(o)return tag('')+`<b>建議${coTxt(o.say)}${o.alt?`<small>${o.alt}也可以</small>`:''}</b><span>${coTxt(o.why)}</span>`;return''}
+ if(co.fb&&Date.now()<co.fb.until)return tag('・回顧')+(co.fb.head?`<b>${co.fb.head}</b>`:'')+`<span>${coTxt(co.fb.text)}</span>`;return''}
 function put(id,html){const e=$(id);if(e&&e._h!==html){e._h=html;e.innerHTML=html}}
 // the --edge variable in logical px (cached per window size)
 function edgePx(el){const k=RW+'x'+RH;if(ui.edge.k!==k){const p=document.createElement('i');p.style.cssText='position:absolute;visibility:hidden;width:var(--edge);height:0';el.appendChild(p);ui.edge={k,v:p.offsetWidth||40};p.remove()}return ui.edge.v}
@@ -251,6 +270,7 @@ function renderHd(){
  if(over&&R&&myAuto&&me>=0&&ui.autoOff!==G.gid){ui.autoOff=G.gid;setTimeout(()=>{if(G.st==='over'&&myAuto)$('auto').click()},0)}
  const c=cfg();$('hd-info').textContent=c.mode===1?`現金桌・盲注 ${fmtc(c.b/2)}/${fmtc(c.b)}`:`淘汰賽・${G.hdPace===1?'標準':'快速'}・籌碼不是錢`;
  $('hd-auto').textContent=myAuto?'取消託管':'託管';
+ const cbn=$('hd-coach');cbn.hidden=!coachCan();cbn.classList.toggle('hd-coach-on',!!co.st.on);
  // felt and fixed boxes
  const felt=el.querySelector('.hd-felt'),fh=g.STR-44;pos(felt,14,40,g.W-28,fh);felt.style.borderRadius=px(Math.min(fh/2,142));   // a tall screen keeps the phone's corner, so the side seats' lines stay inside
  put('hd-seats',seats(g));
@@ -281,7 +301,11 @@ function renderHd(){
  const nt=$('hd-fnote'),noteOn=act&&!ui.rp&&Date.now()<ui.note;nt.hidden=!noteOn;if(noteOn)setTimeout(()=>{if(Date.now()>=ui.note)renderHd()},ui.note-Date.now()+30);
  const cb=$('hd-call');cb.disabled=!act;const ch=act&&L.call?`跟注<i>${L.toCall>=h.stack[me]?'全下':fmtc(L.toCall)}</i>`:'過牌';if(cb._h!==ch){cb._h=ch;cb.innerHTML=ch}
  const rb=$('hd-raise');rb.disabled=!act||!L.canRaise;rb.textContent=ui.rp?'收起':h&&h.cur>0?'加注':'下注';rb.classList.toggle('hd-open',ui.rp);
- cb.classList.toggle('hd-primary',!ui.rp);
+ 
+ // the coach's mark on the button it advises (and on the raise amount while it is the advised one)
+ const sg=coSug(),sa=sg&&!ui.rp?sg.top:'';
+ // the one pink button: 過牌／跟注 as always — with the coach on, the button it advises (two signals must not disagree)
+ cb.classList.toggle('hd-primary',!ui.rp&&(!sa||sa==='call'||sa==='check'));fb.classList.toggle('hd-primary',sa==='fold');rb.classList.toggle('hd-primary',sa==='raise');fb.classList.toggle('hd-sug',sa==='fold');cb.classList.toggle('hd-sug',sa==='call'||sa==='check');rb.classList.toggle('hd-sug',sa==='raise');
  // Not my turn: no buttons at all (a dim 過牌 there read as a pre-select and could be wrong), only one line saying what we wait for;
 // folded / all in / out: not even that line unless the board is still running out. The pot itself is said once, in the middle.
  const fin=!!(G.hdFast&&G.st==='play'&&me>=0)&&!act;
@@ -295,8 +319,11 @@ function renderHd(){
  // raise panel: two rows over the buttons, flush right
  $('hd-rp').hidden=!(act&&ui.rp&&L.canRaise);pos($('hd-rp'),g.PX,g.STR-8-44-6-44,PW,94);
  if(act&&ui.rp&&L.canRaise){ui.amt=Math.max(L.minTo,Math.min(L.maxTo,ui.amt||L.minTo));const n=ui.amt;
-  put('hd-amtv',`<b>${fmtc(n)}</b>`);put('hd-go',`${n===L.maxTo?'全下':h.cur>0?'加注到':'下注'}<i>${fmtc(n)}</i>`);
+  put('hd-amtv',`<b>${fmtc(n)}</b>`);$('hd-amtv').classList.toggle('hd-sug',!!sg&&sg.top==='raise'&&n===Math.max(L.minTo,Math.min(L.maxTo,sg.amt)));put('hd-go',`${n===L.maxTo?'全下':h.cur>0?'加注到':'下注'}<i>${fmtc(n)}</i>`);
   $('hd-minus').disabled=n<=L.minTo;$('hd-plus').disabled=n>=L.maxTo}
+ // the coach's card: over my buttons (over the raise panel when it is open), the same right edge — it speaks about what to press
+ const cx=coachHTML(act,noteOn),ce=$('hd-co');put('hd-co',cx);ce.hidden=!cx||over;ce.style.right=px(g.E);ce.style.bottom=px(g.H-g.STR+14);
+ if(cx&&!act&&co.fb)setTimeout(()=>{if(co.fb&&Date.now()>=co.fb.until){co.fb=null;renderHd()}},co.fb.until-Date.now()+40);
  flyBets(flying);
  frameHd()}
 // chips into the pot: where the bets were before this redraw (only when the street or the hand moved on)
@@ -346,12 +373,13 @@ function frameHd(){
  const sk=$('hd-skip');if(sk&&!sk.hidden){const n=Math.max(0,Math.ceil(((G.hdNextAt||0)-Date.now())/1000)),nx=G.hdOver?'看結果':'下一手',v=(G.hdNextAt&&isFinite(G.hdNextAt)?`<i>${n}</i> 秒後${nx}`:nx)+(R?'':'・點一下繼續');if(sk._v!==v){sk._v=v;sk.innerHTML=v}}}
 function rpAmt(kind){const{h,me,L}=myView();if(!L)return 0;const pot=potTotal(h);
  if(kind==='min')return L.minTo;if(kind==='all')return L.maxTo;const f=+kind;return Math.round(h.cur+f*(pot+L.toCall))}
-function send(a,amt){const h=H();ui.rp=false;doAct({t:'bet',gid:G.gid,hand:G.hand,at:h.n,a,...(a==='raise'?{amt}:{})});renderHd()}
+function send(a,amt){const h=H();ui.rp=false;coachJudge(a);doAct({t:'bet',gid:G.gid,hand:G.hand,at:h.n,a,...(a==='raise'?{amt}:{})});renderHd()}
 function onClick(e){
  const b=e.target.closest('button');
  if(!b){if(G.ph==='end'&&!R&&G.st==='play'&&!e.target.closest('#hd-res'))doAct({t:'skip',gid:G.gid});return}   // practice: tap to deal the next hand
  if(b.id==='hd-set'){$('cfgBtn').click();return}
  if(b.id==='hd-auto'){$('auto').click();return}
+ if(b.id==='hd-coach'){co.st.on=co.st.on?0:1;co.fb=null;coach.save(co.st);try{sfx('pick')}catch{}renderHd();return}
  if(b.id==='hd-fin'){doAct({t:'fin',gid:G.gid});renderHd();return}
  if(b.hasAttribute('data-hd-next')){doAct({t:'next'});renderHd();return}
  if(b.hasAttribute('data-hd-leave')){leaveRoom();return}
@@ -359,7 +387,7 @@ function onClick(e){
  if(!canAct())return;const{L}=myView();if(!L)return;
  if(b.id==='hd-fold'){if(L.call)send('fold');else{ui.note=Date.now()+2200;renderHd()}return}
  if(b.id==='hd-call'){send(L.call?'call':'check');return}
- if(b.id==='hd-raise'&&L.canRaise){ui.rp=!ui.rp;ui.note=0;if(ui.rp)ui.amt=L.minTo;try{sfx('pick')}catch{}renderHd();return}
+ if(b.id==='hd-raise'&&L.canRaise){ui.rp=!ui.rp;ui.note=0;if(ui.rp){const o=coachCan()&&co.st.on?coachAdv():null;ui.amt=o&&o.top==='raise'&&o.amt?Math.max(L.minTo,Math.min(L.maxTo,o.amt)):L.minTo}try{sfx('pick')}catch{}renderHd();return}
  if(b.hasAttribute('data-hd-pre')){ui.amt=Math.max(L.minTo,Math.min(L.maxTo,rpAmt(b.dataset.hdPre)));renderHd();return}
  const step=H().bb;
  if(b.id==='hd-minus'){ui.amt=Math.max(L.minTo,ui.amt-step);renderHd();return}

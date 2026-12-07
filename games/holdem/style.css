@@ -200,3 +200,21 @@
 /* the standings' little portraits fill their box (the table windows centre a fixed-width picture instead) */
 .hd-person .hd-win img{left:0;top:0;width:100%;transform:none}
 .hd-person .hd-win.hd-wide img{width:160%;left:-30%}
+
+/* 教練 (practice only): the switch sits with 託管／設定 (cyan text and a thin cyan frame when on, no glow: the button to press stays the
+   brightest thing). The card sits over my buttons, the same left and right edges; the advised button carries a small cyan mark. */
+#hd-game .hd-tools #hd-coach{margin-right:4px}
+#hd-game .hd-tools #hd-coach.hd-coach-on{color:#7fe9ff;box-shadow:inset 0 0 0 1px #7fe9ffaa}
+#hd-co{position:absolute;box-sizing:border-box;width:276px;padding:6px 10px 7px;border-radius:8px;background:#0b1620;box-shadow:inset 0 0 0 1px #7fe9ff66;z-index:5;pointer-events:none}
+#hd-co em{display:flex;align-items:baseline;gap:6px;font:900 11px/14px var(--ng);font-style:normal;letter-spacing:2px;color:#7fe9ff}
+#hd-co em small{font:500 10px/14px var(--ui);letter-spacing:0;color:#a9a3bd}
+#hd-co>b{display:block;margin-top:3px;font:900 14px/20px var(--ng);letter-spacing:1px;color:#fff}
+#hd-co>b small{margin-left:8px;font:500 10px/14px var(--ui);letter-spacing:0;color:#a9a3bd}
+#hd-co span{display:block;margin-top:2px;font:500 11px/16px var(--ui);color:#d9d4e6}
+#hd-co i{font:normal 1em var(--led);font-style:normal;color:#ffc35a}
+#hd-co u{text-decoration:none;white-space:nowrap}
+#hd-co s{display:inline-block;width:1px;height:10px;margin:0 8px;background:#7fe9ff66;vertical-align:-1px;text-decoration:none}
+#hd-game.hd-resOn #hd-co{visibility:hidden}
+#hd-game .hd-btns button.hd-sug,#hd-amtv.hd-sug{position:relative}
+#hd-game .hd-btns button.hd-sug::after,#hd-amtv.hd-sug::after{content:'教練建議';position:absolute;left:50%;top:-11px;transform:translateX(-50%);padding:0 5px;border-radius:4px;background:#0b1620;box-shadow:inset 0 0 0 1px #7fe9ffaa;
+ font:700 10px/14px var(--ui);letter-spacing:0;color:#7fe9ff;white-space:nowrap;text-shadow:none}
