@@ -10,7 +10,19 @@ const S4=[0,1,2,3];
 // [low, high] (one random size per spot); vt* = equity vs the estimated range needed to bet for value, by 1 / 2 / 3 opponents.
 export const K={szD:[.33,.5],szW:[.6,.75],szT:[.33,.5],szWT:[.7,.9],szR:[.55,.9],vt:[.5,.58,.64],vtT:[.55,.62,.68],vtR:[.6,.64,.7],
  slow:.22,semi:.32,air:.17,airR:.3,rb:.6,mw:[1,.45,.2],semiR:.1,rivM:.04,floorK:.78,floor:[.05,.15],bk:.5,
- wide:[1.1,.95,.8],margin:[.03,.01,-.015],pfc:.05};
+ wide:[1.1,.95,.8],margin:[.03,.01,-.015],pfc:.05,
+ // position (docs/holdem-position.md). Before the flop: ow = first-in raising range by seats still to act (small blind, button, under the
+ // gun), owHU heads-up on the button; or / orHU = how wide a first raise from under the gun / the button / the small blind (heads-up) is read;
+ // sbC = extra equity the small blind needs to just call a raise (it plays the rest of the hand first to act).
+ // After the flop: ipV / ipBet = thinner and more frequent value bets when checked to in position, ipB = more stabs there; donkV / donkR / donkB =
+ // how much of its value (flop-turn / river) and bluff betting is left when the last street's bettor acts after it (it checks to the raiser and
+ // check-raises or calls instead), xr = more raising after such a check; cb = more continuation bets on dry flops; ipM = equity a call needs
+ // less (in position) or more (out of position), behM = more per seat still to act after the call; chkA / chkB = how much of the strong hands
+ // stay in a range that checked when it had the lead or closed the action / otherwise; evG = a bluff must earn this much more than checking.
+ ow:[0,.42,.4,.24],owHU:.66,or:[.2,.32,.36],orHU:.5,sbC:.04,ipV:.03,ipBet:.12,ipB:1.4,donkV:.4,donkR:.75,donkB:.25,xr:.25,cb:1.3,ipM:.02,behM:.03,chkA:.65,chkB:.85,evG:1};
+// Order of action after the flop: 0 acts first … 3 = the button, last.
+const ordOf=(h,o)=>(o-h.btn+3)%4;
+const leadOf=(h,st)=>{let l=-1;for(const e of h.log)if(e.st===st-1&&e.a==='raise')l=e.s;return l};   // who bet or raised last on the street before st
 // Character → play. agg: raise rather than call; risk: how light it calls and shoves; pat: how tight it starts; bluff: how often it bluffs;
 // whim: chance of an off move, bounded (never folds a strong hand, never calls an all-in with a weak one).
 export function profileFor(t={}){const agg=t.agg??1,risk=t.risk??1,pat=t.pat??1,bluff=t.bluff??1,whim=t.whim??0;
@@ -42,7 +54,9 @@ function preRange(h,o,notes){
  if(last.a==='raise'){
   const before=h.log.slice(0,h.log.indexOf(last)).filter(e=>e.st===0&&e.a==='raise').length,stack=(h.start[o])/h.bb;
   if(last.ai){const base=stack<=15?pfAt(stack).pp*.7:.05;return Math.min(1,Math.max(base,r.air*1.3,r.pfr>.5?r.pfr*.9:0))}
-  return Math.min(1,Math.max([.22,.07,.03][Math.min(2,before)],r.pfr*[1.2,.45,.25][Math.min(2,before)]))}
+  const limped=h.log.slice(0,h.log.indexOf(last)).some(e=>e.st===0&&e.a==='call');
+  const open=limped?.16:h.sbS===h.btn?K.orHU:o===h.btn?K.or[1]:o===h.sbS?K.or[2]:o===h.bbS?.14:K.or[0];   // a first raise is wider from late position
+  return Math.min(1,Math.max([open,.07,.03][Math.min(2,before)],r.pfr*[1.2,.45,.25][Math.min(2,before)]))}
  if(last.a==='call'){const facedRaise=h.log.slice(0,h.log.indexOf(last)).some(e=>e.st===0&&e.a==='raise');return Math.min(1,Math.max(facedRaise?.25:.5,r.vpip*(facedRaise?.8:1)))}
  return 1}
 /* ---------- board reading ---------- */
@@ -64,9 +78,12 @@ function rangeLists(h,seat,hole,board,notes){
   if(board.length){mc=madeClass(score([a,b,...board]),boardSc,board,[a,b]);dr=draws([a,b],board)}combos.push([a,b,PCT[k],mc,dr])}}
  return opp.map(o=>{const x=preRange(h,o,notes),r=rates(notes&&notes[o]),post=h.log.filter(e=>e.s===o&&e.st>0),bets=Math.min(2,post.filter(e=>e.a==='raise').length),calls=post.filter(e=>e.a==='call').length;
   const bkAf=Math.max(.12,Math.min(.9,r.af*K.bk)),bkSd=Math.max(.06,Math.min(.9,r.bl/(1.6*(1-r.bl)))),wS=r.sb/(r.sb+3),bluffKeep=bkAf*(1-wS)+bkSd*wS,weakCall=Math.max(.2,Math.min(1,1.25-r.ftb*1.6));
+  // streets this seat only checked: fewer strong hands, most of all when it had the lead (no continuation bet) or checked last (it closed the street)
+  let ck=1;for(let st=1;st<=h.street;st++){const E=h.log.filter(e=>e.st===st);if(!E.some(e=>e.s===o&&e.a==='check')||E.some(e=>e.s===o&&(e.a==='call'||e.a==='raise')))continue;
+   ck*=leadOf(h,st)===o||(st<h.street&&E[E.length-1].s===o)?K.chkA:K.chkB}
   const cum=new Float64Array(combos.length);let acc=0;
   for(let i=0;i<combos.length;i++){const c=combos[i];let w=ramp(c[2],x);
-   if(w>0&&board.length){for(let b=0;b<bets;b++)w*=c[3]===2?1:c[4]?.65:c[3]===1?.45:bluffKeep;if(calls&&c[3]===0&&!c[4])w*=weakCall}
+   if(w>0&&board.length){for(let b=0;b<bets;b++)w*=c[3]===2?1:c[4]?.65:c[3]===1?.45:bluffKeep;if(calls&&c[3]===0&&!c[4])w*=weakCall;if(c[3]===2)w*=ck}
    acc+=w;cum[i]=acc}
   return {combos,cum,acc}})}
 function pick(L,rng){if(L.acc<=0)return -1;const t=rng()*L.acc;let lo=0,hi=L.cum.length-1;while(lo<hi){const m=(lo+hi)>>1;if(L.cum[m]<t)lo=m+1;else hi=m}return lo}
@@ -133,17 +150,17 @@ export function decide(v,P=profileFor(),rng=Math.random,iters=500){
     eqHolder.size=()=>raiseTo(bb*(3+limpers)).amt;
     return out(rng()<ramp(pct,.12*P.wide)*P.raiseP*1.4?raiseTo(bb*(3+limpers)):{a:'check'})}
    if(limpers){if(rng()<ramp(pct,.16*P.wide))return out(raiseTo(bb*(3.5+limpers)));return out(rng()<ramp(pct,.4*P.wide)*.5&&owe<=bb?{a:'call'}:passive())}
-   const ow=[0,.42,.33,.24][Math.min(3,behind)]*P.wide*widen;
-   if(rng()<ramp(pct,ow))return out(raiseTo(bb*(s===h.sbS?3:2.5)));
+   const hu=h.sbS===h.btn,ow=(hu?K.owHU:K.ow[Math.min(3,behind)])*P.wide*widen;   // by position: tight under the gun, wide on the button
+   if(rng()<ramp(pct,ow))return out(raiseTo(bb*(s===h.sbS&&!hu?3:2.5)));
    if(s===h.sbS&&rng()<ramp(pct,.6)*(P.agg===0?.5:.3))return out({a:'call'});
    return out(passive())}
-  const e=eqx(),inPos=s===h.btn||(behind===0&&s!==h.sbS&&s!==h.bbS);
+  const e=eqx(),inPos=vill>=0&&ordOf(h,s)>ordOf(h,vill),sbC=s===h.sbS&&h.sbS!==h.btn?K.sbC:0;   // inPos: acts after the raiser for the rest of the hand
   if(raises===1){
    const pv=rates(notes&&notes[vill]);
    if(pct<=x*.3&&rng()<.85)return out(raiseTo(h.cur*(inPos?3:3.8)));
    if(pct>x&&pct<=x*1.6+.03&&rng()<.12*P.bluffM*Math.min(2.5,pv.ftb/.45))return out(raiseTo(h.cur*(inPos?3:3.8)));
    const impl=(eff>40&&((k/13|0)===k%13||((k/13|0)>k%13&&(k/13|0)-k%13<=2)))?.05:0;
-   return out(callOr(e>=need+P.margin+K.pfc-(inPos?.03:0)-impl+.02*behind))}
+   return out(callOr(e>=need+P.margin+K.pfc-(inPos?.03:0)+sbC-impl+.02*behind))}
   if(raises===2){
    if(pct<=Math.max(.012,x*.35))return out(raiseTo(h.cur*2.3));
    return out(callOr(e>=need+P.margin-.02+.02*behind&&eff>25))}
@@ -157,21 +174,36 @@ export function decide(v,P=profileFor(),rng=Math.random,iters=500){
  // price to call (a flush draw on the turn needs about 1 in 5; a ¾-pot bet asks 3 in 10)
  const [s0,s1]=river?K.szR:W?(h.street===2?K.szWT:K.szW):(h.street===2?K.szT:K.szD),fr=s0+rng()*(s1-s0);
  const betTo=()=>raiseTo(Math.max(bb,R(pot*(fr+(P.agg-1)*.05),1)));eqHolder.size=()=>betTo().amt;
- const valueThr=(river?K.vtR:h.street===2?K.vtT:K.vt)[ni]-(station?.05:0);
+ // position: ip = last to act of those who can still bet; donk = the bettor of the street before acts after this seat; mine = this seat was it
+ const act=opp.filter(o=>!h.allin[o]),ip=act.every(o=>ordOf(h,o)<ordOf(h,s)),lead=leadOf(h,h.street),donk=lead>=0&&lead!==s&&act.includes(lead)&&ordOf(h,lead)>ordOf(h,s),mine=lead===s;
+ const valueThr=(river?K.vtR:h.street===2?K.vtT:K.vt)[ni]-(station?.05:0)-(ip&&L.check?K.ipV:0);
  const fq=Math.pow(Math.max(.05,foldRate)/.45,1.6);
  if(L.check){
   if(!L.canRaise)return out({a:'check'});
-  if(e>=valueThr){const slow=e>.88&&!W&&!river&&rng()<K.slow;return out(!slow&&rng()<.72+.1*P.agg?betTo():{a:'check'})}
+  if(e>=valueThr){const slow=e>.88&&!W&&!river&&rng()<K.slow;let p=.72+.1*P.agg;if(donk)p*=river?K.donkR:K.donkV;else if(ip)p=Math.min(.95,p+K.ipBet);
+   return out(!slow&&rng()<p?betTo():{a:'check'})}
   let bp=0;
   if(river){   // river: bluff only with hands that cannot win a showdown, about as often as makes a call break even for this size
    if(e<K.airR){const sz=fr+(P.agg-1)*.05;bp=K.rb*sz/(1+sz)*P.bluffM*Math.min(1.6,fq)*K.mw[ni]}}
   else if(dr)bp=K.semi*P.bluffM*Math.min(2.5,fq)*K.mw[ni];
   else if(e<.3)bp=K.air*P.bluffM*Math.min(2.5,fq)*K.mw[ni];
+  bp*=donk?K.donkB:ip?K.ipB:1;if(mine&&h.street===1&&!dr&&!W)bp*=K.cb;
+  // the bluff as a bet: what it wins when everyone folds plus what it is worth when called, against what checking is worth. Nobody folds who
+  // is all in or has most of his chips in already, a seat that has bet or called this hand folds less, and a hand with some showdown value
+  // gives that up by betting — so no bluffs into a side pot, into several players without a draw, or with a hand that wins unimproved.
+  if(bp>0){const sz=fr+(P.agg-1)*.05;let F=1;
+   for(const o of opp){if(h.allin[o]){F=0;break}const post=h.log.filter(x=>x.s===o&&x.st>0);let f=rates(notes&&notes[o]).ftb*(.7+.6*Math.min(1,sz));
+    if(post.some(x=>x.a==='raise'))f*=.6;else if(post.some(x=>x.a==='call'))f*=.8;if(h.stack[o]<=pot*.4)f*=.3;F*=Math.min(.9,f)}
+   const eC=river?0:dr?(h.street===1?.3:.18):e*.5,evB=F+(1-F)*(eC*(1+2*sz)-sz),evC=e*(river?(ip?1:.75):(ip?.75:.55));
+   if(evB<evC*K.evG)bp=0}
   return out(rng()<Math.min(.95,bp)?betTo():{a:'check'})}
  const need=callPrice(h,s,owe),allinCall=owe>=h.stack[s],impl=dr&&!river&&!allinCall?.05:0;
  const pot0=pot-h.bet.reduce((a,b)=>a+b,0),size=h.cur/Math.max(bb,pot0);
- const thr=need+P.margin-impl+(river?K.rivM*Math.min(1.5,size):0);
- if(L.canRaise&&e>=Math.max(.74,valueThr+.16)&&rng()<P.raiseP)return out(raiseTo(h.cur+(pot+owe)*.8));
+ // a call is worth more with position on the later streets and less without it, and less with seats still to act behind (they can raise)
+ const checked=h.log.some(x=>x.st===h.street&&x.s===s&&x.a==='check'),leftB=act.filter(o=>o!==h.aggr&&!h.acted[o]).length;
+ const posM=river||allinCall?0:(ip?-K.ipM:K.ipM)+K.behM*leftB;
+ const thr=need+P.margin-impl+(river?K.rivM*Math.min(1.5,size):0)+posM;
+ if(L.canRaise&&e>=Math.max(.74,valueThr+.16)&&rng()<Math.min(1,P.raiseP+(checked?K.xr:0)))return out(raiseTo(h.cur+(pot+owe)*.8));
  if(L.canRaise&&dr&&!river&&rng()<K.semiR*P.bluffM*Math.min(2,foldRate/.45))return out(raiseTo(h.cur+(pot+owe)*.8));
  if(e>=thr)return out({a:'call'});
  // floor of defence: some bluff-catching against bets that come often
