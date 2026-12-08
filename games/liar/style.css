@@ -13,13 +13,7 @@
 .lr-head{position:absolute;top:8px;left:var(--edge);right:var(--edge);display:flex;justify-content:space-between;align-items:flex-start;z-index:3;pointer-events:none}
 .lr-head>*{pointer-events:auto}
 .lr-sign{display:flex;flex-direction:column;align-items:flex-start;gap:5px;pointer-events:none}
-.lr-sg1{display:flex;align-items:baseline;gap:9px;white-space:nowrap}
-.lr-sign b{font:900 18px/1 var(--ng);letter-spacing:4px;color:#9c88a8;text-shadow:0 0 4px #ff2fae33}   /* the sign stays unlit: never the brightest thing (M9) */
-.lr-sign .lr-prog{font:500 11px/1 var(--ui);color:#a899ba;letter-spacing:.04em}
-.lr-sign .lr-prog i{font:normal 13px/1 var(--led);font-style:normal;color:#ffc35a}
 .lr-spec{font:700 10px/1 var(--ng);font-style:normal;color:#7fe9ff;padding:4px 5px 5px;border-radius:5px;background:#0c2532d9;box-shadow:inset 0 0 0 1px #7fe9ff66}
-.lr-tools{display:flex;gap:8px}
-#lr-game .lr-tools button{height:44px;min-width:48px}   /* 託管／設定 48×44, like 大老二／德州 (8th round) */
 /* dice: dark glass face, light pips; the 1 is a big pink pip (the top face, and the wild one) */
 .lr-d{display:block;width:100%;height:auto;aspect-ratio:1}
 .lr-d rect{fill:#f4eef6;stroke:#fff;stroke-width:1.5}

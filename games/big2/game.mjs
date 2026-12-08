@@ -72,7 +72,7 @@ Object.assign(B,{
 // Selection, hint position, sort order and effect timing stay in this module, never in G.
 const ui={key:'',sel:new Set(),bySuit:false,hint:-1,note:'',ev:-1,pass:[0,0,0,0],endKey:'',endAt:0,seen:'',land:'',pend:false,edge:{k:'',v:40,b:20}};
 function mount(){let el=$('b2-game');if(el)return el;el=document.createElement('div');el.id='b2-game';
- el.innerHTML=`<div class="b2-felt"></div><header class="b2-head"><div><b>大老二</b><small id="b2-round"></small></div><div class="b2-tools"><button id="b2-auto">託管</button><button id="b2-set">設定</button></div></header><div id="b2-seats"></div><section id="b2-mid"><div id="b2-top"></div></section><div id="b2-bar"><div id="b2-me"></div><div id="b2-status" role="status"></div><div id="b2-btns"><button id="b2-sort">依花色</button><button id="b2-hint">提示</button><button id="b2-pass">PASS</button><button id="b2-play" class="b2-primary">出牌</button></div></div><div id="b2-hand"></div><div id="b2-fx"></div><section id="b2-res" hidden></section>`;
+ el.innerHTML=`<div class="b2-felt"></div><header class="b2-head"><div id="b2-round"></div><div class="b2-tools gtools">${gtools('b2-auto','b2-set')}</div></header><div id="b2-seats"></div><section id="b2-mid"><div id="b2-top"></div></section><div id="b2-bar"><div id="b2-me"></div><div id="b2-status" role="status"></div><div id="b2-btns"><button id="b2-sort">依花色</button><button id="b2-hint">提示</button><button id="b2-pass">PASS</button><button id="b2-play" class="b2-primary">出牌</button></div></div><div id="b2-hand"></div><div id="b2-fx"></div><section id="b2-res" hidden></section>`;
  root.appendChild(el);el.addEventListener('click',onClick);return el}
 function put(id,html){const e=$(id);if(e&&e._h!==html){e._h=html;e.innerHTML=html}}
 function portrait(s,key='n'){const a=window.AVATARS?.[chr(s)]||{};if(!a[key])key='n';const wide=(a.nx||[]).includes(key);return `<div class="b2-win ${wide?'b2-wide':''}">${a[key]?`<img alt="${esc(BOTS[chr(s)]||'')}" src="${a[key]}" draggable="false">`:''}</div>`}
@@ -124,7 +124,7 @@ function renderB2(){
  events();
  const{me,hand,top,turn}=myView(),open=G.ph==='end'||G.st==='over',watch=me<0;
  if(G.ph==='play')ui.seen=key;
- $('b2-round').textContent=`第 ${Math.min(G.hand+1,cfg().r)}／${cfg().r} 局・底 ${cfg().b}`;$('b2-auto').textContent=myAuto?'取消託管':'託管';
+ put('b2-round',ginf('大老二',[[`<i>第</i>${Math.min(G.hand+1,cfg().r)}／${cfg().r}<i>局</i>`,`<i>底</i>${cfg().b}`,`${cfg().s}<i>秒</i>`]]));gauto('b2-auto');
  // result: the last play stays on the table for a moment first (only for a tab that watched the hand)
  if(G.ph==='end'&&ui.endKey!==key){ui.endKey=key;ui.endAt=ui.seen===key&&!quick()&&!calm()?Date.now()+1400:0}
  const showRes=G.st==='over'||(G.ph==='end'&&Date.now()>=ui.endAt);

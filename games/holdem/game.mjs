@@ -155,7 +155,7 @@ const TY=8,TPI=3,GTOP=17.4;
 // The raise panel, its amount, effect timing: this module only, never G.
 const ui={key:'',ev:-1,rp:false,amt:0,boardN:0,dealt:'',endKey:'',pend:false,street:-1,bets:null,seenEnd:'',edge:{k:'',v:40},note:0};
 function mount(){let el=$('hd-game');if(el)return el;el=document.createElement('div');el.id='hd-game';
- el.innerHTML=`<div class="hd-felt"></div><header class="hd-head"><div class="hd-ttl"><b>德州撲克</b><small id="hd-info"></small><small id="hd-lv"></small></div><div class="hd-tools"><button id="hd-coach" hidden>教練</button><button id="hd-auto">託管</button><button id="hd-set">設定</button></div></header>`+
+ el.innerHTML=`<div class="hd-felt"></div><header class="hd-head"><div class="hd-ttl" id="hd-info"></div><div class="hd-tools gtools">${gtools('hd-auto','hd-set','<button id="hd-coach" class="gtb" hidden>教練</button>')}</div></header>`+
   `<div id="hd-seats"></div><section id="hd-mid"><div id="hd-pot"></div><div id="hd-board"></div></section>`+
   `<div id="hd-hole"></div><div id="hd-me"></div><div id="hd-tip"></div><div id="hd-mybet"></div>`+
   `<div id="hd-rp" hidden><div class="hd-pre"><button data-hd-pre="min">最小</button><button data-hd-pre="0.5">½ 池</button><button data-hd-pre="0.67">⅔ 池</button><button data-hd-pre="1">滿池</button><button data-hd-pre="all">全下</button></div>`+
@@ -251,9 +251,9 @@ function potHTML(){const h=H();if(!h)return'';const tot=potTotal(h);
  if(ps.length>1)return `<span>主池 <i>${fmtc(ps[0].amt)}</i></span><span>邊池 <i>${fmtc(ps.slice(1).reduce((a,p)=>a+p.amt,0))}</i></span>`+(street?`<small>本輪 ${fmtc(street)}</small>`:'');
  return `<span>底池 <i>${fmtc(tot)}</i></span>`}
 // the small second line top left (the first, #hd-info, says the format and, in a tourney, that chips are not money)
-function lvHTML(){const h=H();if(!h)return'';const c=cfg();
- if(c.mode===1)return `<span>第 <i>${G.hand+1}</i>／${c.r} 手</span>`;
- const P=paceOf(G.hdPace),lv=levelOf(G.hand,G.hdPace),left=P.per-G.hand%P.per;return `<span>盲注 <i>${h.sb}/${h.bb}</i>・第 <i>${lv+1}</i> 級・${lv>=P.lv.length-1?'盲注到頂':`再 <i>${left}</i> 手升盲`}</span>`}
+function lvRow(){const h=H();if(!h)return[];const c=cfg();
+ if(c.mode===1)return [`<i>第</i>${G.hand+1}／${c.r}<i>手</i>`];
+ const P=paceOf(G.hdPace),lv=levelOf(G.hand,G.hdPace),left=P.per-G.hand%P.per;return [`<i>盲注</i>${h.sb}/${h.bb}`,lv>=P.lv.length-1?'<i>盲注到頂</i>':`<i>再</i>${left}<i>手升盲</i>`]}
 function tipHTML(me,h){
  if(me<0||!h)return'';if(out(me))return '你出局了，留下來看結果';const hole=shownHole(me);if(!hole||!h.inH[me])return'';
  if(G.ph==='end')return'';if(h.fold[me])return '已棄牌，等下一手';
@@ -268,15 +268,17 @@ function renderHd(){
  $('hd-res').hidden=!over;el.classList.toggle('hd-resOn',over);if(over)renderRes();
  // the match is over: 託管 ends with it, so the shell counts this player again when everyone presses 再來一場 (it skips seats on 託管)
  if(over&&R&&myAuto&&me>=0&&ui.autoOff!==G.gid){ui.autoOff=G.gid;setTimeout(()=>{if(G.st==='over'&&myAuto)$('auto').click()},0)}
- const c=cfg();$('hd-info').textContent=c.mode===1?`現金桌・盲注 ${fmtc(c.b/2)}/${fmtc(c.b)}`:`淘汰賽・${G.hdPace===1?'標準':'快速'}・籌碼不是錢`;
- $('hd-auto').textContent=myAuto?'取消託管':'託管';
- const cbn=$('hd-coach');cbn.hidden=!coachCan();cbn.classList.toggle('hd-coach-on',!!co.st.on);
+ const c=cfg();// with a room number the format takes the tag's place (as 一圈 does in mahjong): a third row would reach the left seat
+ {const f=c.mode===1?['現金桌']:['淘汰賽',G.hdPace===1?'標準':'快速'],bl=c.mode===1?[`<i>盲注</i>${fmtc(c.b/2)}/${fmtc(c.b)}`]:[];
+  put('hd-info',roomCode?ginf(c.mode===1?'現金桌':f[1]+'賽',[[...bl,...lvRow()]]):ginf('德州撲克',[[...f.map(x=>`<i>${x}</i>`),...bl],lvRow()]))}
+ gauto('hd-auto');
+ const cbn=$('hd-coach');cbn.hidden=!coachCan()||!!myAuto;cbn.classList.toggle('hd-coach-on',!!co.st.on);cbn.classList.toggle('on',!!co.st.on);
  // felt and fixed boxes
  const felt=el.querySelector('.hd-felt'),fh=g.STR-44;pos(felt,14,40,g.W-28,fh);felt.style.borderRadius=px(Math.min(fh/2,142));   // a tall screen keeps the phone's corner, so the side seats' lines stay inside
  put('hd-seats',seats(g));
  pos($('hd-pot'),g.BX,g.BY-22);pos($('hd-board'),g.BX,g.BY,BW,CH);
  const bh=boardHTML();put('hd-board',bh);ui.boardShown=h?h.board.length:0;
- put('hd-pot',potHTML());put('hd-lv',lvHTML());
+ put('hd-pot',potHTML());
  // the bottom seat: me, or seat 0 for a spectator (her cards only when turned up)
  const bs=me>=0?me:0,spect=me<0,best=bestSet(),bIn=h&&h.inH[bs];
  const hole=shownHole(bs),fresh=!spect&&ui.dealt!==key&&hole;if(fresh)ui.dealt=key;

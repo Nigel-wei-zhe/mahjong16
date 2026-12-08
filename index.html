@@ -1451,17 +1451,29 @@ input::placeholder{color:#f3e9d255;letter-spacing:2px;font-size:15px}
 
 /* 包廂號＋這場的設定 (top left): a small room plate — dark glass, metal edge, an unlit cyan tube under it (the 名牌 look, never the brightest thing);
    labels in the neon / info faces, numbers dot-matrix amber */
-#ginfo{display:flex!important;flex-direction:column;align-items:flex-start;gap:4px;padding:6px 9px 8px!important;border:0!important;border-radius:9px!important;
+:is(#ginfo,.ginf){display:flex!important;flex-direction:column;align-items:flex-start;gap:4px;padding:6px 9px 8px!important;border:0!important;border-radius:9px!important;
   background:linear-gradient(#150d1ee6,#0b0710eb)!important;box-shadow:inset 0 0 0 1px #4a4458,inset 0 0 0 2px #0b0710,0 4px 12px #000a!important;text-shadow:none!important}
-#ginfo::after{content:"";position:absolute;left:10px;right:10px;bottom:3px;height:1.5px;border-radius:2px;background:var(--cyt);opacity:.55;box-shadow:0 0 4px var(--cy)}
-#ginfo>span{display:flex;align-items:center;line-height:1}
-#ginfo .gh i{font:900 9px/1 var(--ng);font-style:normal;letter-spacing:.12em;color:var(--cyt);text-shadow:0 0 4px #14c8ff88;margin-right:6px}
-#ginfo .gh b{font:400 15px/1 var(--led);letter-spacing:.06em;color:var(--amb);text-shadow:0 0 6px #ff8a0088}
-#ginfo .gs em{display:flex;align-items:baseline;font:400 11px/1 var(--led);font-style:normal;color:var(--amb);text-shadow:none}
-#ginfo .gs i{font:500 10px/1 'Noto Sans TC',sans-serif;font-style:normal;color:#a99fbb;margin:0 2px}
-#ginfo .gs em>i:first-child{margin-left:0}
-#ginfo .gr{font:500 10px/1 'Noto Sans TC',sans-serif;font-style:normal;color:#d8d0e4;text-shadow:none;letter-spacing:.06em}#ginfo .gh .gr{margin-left:7px;padding:2px 4px;border-radius:4px;box-shadow:inset 0 0 0 1px #ffffff24}
-#ginfo .gs u{width:1px;height:9px;margin:0 4px;background:#ffffff26}
+:is(#ginfo,.ginf)::after{content:"";position:absolute;left:10px;right:10px;bottom:3px;height:1.5px;border-radius:2px;background:var(--cyt);opacity:.55;box-shadow:0 0 4px var(--cy)}
+:is(#ginfo,.ginf)>span{display:flex;align-items:center;line-height:1}
+:is(#ginfo,.ginf) .gh i{font:900 9px/1 var(--ng);font-style:normal;letter-spacing:.12em;color:var(--cyt);text-shadow:0 0 4px #14c8ff88;margin-right:6px}
+:is(#ginfo,.ginf) .gh b{font:400 15px/1 var(--led);letter-spacing:.06em;color:var(--amb);text-shadow:0 0 6px #ff8a0088}
+:is(#ginfo,.ginf) .gs em{display:flex;align-items:baseline;font:400 11px/1 var(--led);font-style:normal;color:var(--amb);text-shadow:none}
+:is(#ginfo,.ginf) .gs i{font:500 10px/1 'Noto Sans TC',sans-serif;font-style:normal;color:#a99fbb;margin:0 2px}
+:is(#ginfo,.ginf) .gs em>i:first-child{margin-left:0}
+:is(#ginfo,.ginf) .gr{font:500 10px/1 'Noto Sans TC',sans-serif;font-style:normal;color:#d8d0e4;text-shadow:none;letter-spacing:.06em}:is(#ginfo,.ginf) .gh .gr{margin-left:7px;padding:2px 4px;border-radius:4px;box-shadow:inset 0 0 0 1px #ffffff24}
+:is(#ginfo,.ginf) .gs u{width:1px;height:9px;margin:0 4px;background:#ffffff26}
+/* the other games' top bar wears the mahjong set (2026-12-08): .ginf = room plate, .gtools/.gtb = 託管／設定 */
+:is(#ginfo,.ginf) .gs .gh{display:flex;align-items:center}:is(#ginfo,.ginf) .gs .gh i{font:900 9px/1 var(--ng);letter-spacing:.12em;color:var(--cyt);text-shadow:0 0 4px #14c8ff88;margin:0 6px 0 0}
+#root .ginf{position:relative;margin-top:-4px;white-space:nowrap;font-size:11px;pointer-events:none}
+#root .gtools{display:flex;gap:8px;margin-top:4px}
+#root .gtb{position:relative;height:36px!important;min-height:0!important;min-width:0!important;margin:0!important;border:0!important;border-radius:11px!important;padding:0 14px!important;background:linear-gradient(#1a1222,#0b0710)!important;box-shadow:inset 0 0 0 1.5px #4a4458,inset 0 0 0 3px #0b0710,0 4px 10px #000b!important;color:var(--cyc)!important;font:900 14px/1 var(--ng)!important;letter-spacing:.18em!important;text-shadow:0 0 2px #fff,0 0 7px var(--cy),0 0 14px var(--cy);white-space:nowrap;cursor:pointer}
+#root .gtb::before{content:"";position:absolute;inset:4px;border-radius:8px;border:1.4px solid var(--cyt);box-shadow:0 0 6px var(--cy),inset 0 0 6px var(--cy);pointer-events:none}
+#root .gtb::after{content:"";position:absolute;inset:-6px -4px}
+#root .gtb.gset{width:42px;padding:0!important;display:flex;align-items:center;justify-content:center}
+#root .gtb[hidden]{display:none!important}
+#root .gtb svg{filter:drop-shadow(0 0 3px var(--cy))}
+#root .gtb.on{color:var(--pkc)!important;text-shadow:0 0 2px #fff,0 0 7px var(--pk),0 0 14px var(--pk)}#root .gtb.on::before{border-color:var(--pkt);box-shadow:0 0 6px var(--pk),inset 0 0 6px var(--pk)}
+#root .gtb:active{transform:translateY(1px)}
 
 /* 近期戰績 (second page of 錢莊) */
 #st-bankm .bk-hl{margin-left:auto;align-self:center;display:flex;align-items:center;gap:3px;padding:6px 4px 6px 10px;border:0;background:none;font:900 11px/1 var(--ng);letter-spacing:.12em;color:var(--cyt);text-shadow:0 0 5px #14c8ff88;cursor:pointer}
@@ -3205,7 +3217,7 @@ function sfx(name){
     case 'hit':[1319,1760,2093].forEach((f,i)=>tone(t+i*.045,f,.42,.15,'triangle'));noise(t,.32,7500,.7,.1,'highpass');break
     case 'miss':tone(t,392,.18,.16,'triangle',370);tone(t+.17,311,.42,.16,'triangle',233);break}}catch(e){}}
 function sndBtn(){const b=$('snd');b.classList.toggle('off',!SND.on);b.textContent=SND.on?'開':'關'}
-const VER='2026.1208.2255';document.querySelectorAll('.verv').forEach(e=>e.textContent=VER);
+const VER='2026.1209.0036';document.querySelectorAll('.verv').forEach(e=>e.textContent=VER);
 function howClose(){const m=document.getElementById('setm');m.classList.add('hide');m.classList.remove('howto','howgo1')}
 addEventListener('resize',()=>requestAnimationFrame(ruleHint));
 /* rule pages: fixed modal height (same with or without 「玩這款」) and a "more below" hint until the list is scrolled to the end */
@@ -3233,6 +3245,14 @@ $('netLog').onclick=async()=>{netMsg=await nlCopy()?'連線紀錄已複製，可
 $('netTry').onclick=async()=>{const b=$('netTry');if(b.disabled||!R||!R.retryDirect)return;b.disabled=true;
   const n=await R.retryDirect();netMsg=n?`正在幫 ${n} 位重試直連…`:'沒有走 TURN 的連線';netShow();
   if(n)setTimeout(()=>{netMsg='';b.disabled=false;netShow()},9000);else b.disabled=false};
+// Top bar shared by every game (same look as mahjong's #ginfo / #auto / #cfgBtn).
+// ginf(tag,rows): tag = game name, rows = [[item,…],…]; an item is HTML where <i> wraps words and bare text is a number.
+// one: the table has no room for a second row under the room number (吹牛): 包廂號 and the first row share one line, without the tag.
+function ginf(tag,rows,one){const u='<u></u>',t=`<em class="gr">${tag}</em>`,rs=rows.filter(r=>r&&r.length);
+ if(one&&roomCode)return `<div class="ginf"><span class="gs"><span class="gh"><i>包廂號</i><b>${esc(roomCode)}</b></span>${(rs[0]||[]).map(x=>`${u}<em>${x}</em>`).join('')}</span></div>`;
+ return `<div class="ginf">${roomCode?`<span class="gh"><i>包廂號</i><b>${esc(roomCode)}</b>${t}</span>`:''}${rs.map((r,k)=>`<span class="gs">${!roomCode&&!k?t+u:''}${r.map(x=>`<em>${x}</em>`).join(u)}</span>`).join('')||(roomCode?'':`<span class="gs">${t}</span>`)}</div>`}
+function gtools(a,s,pre){return `${pre||''}<button id="${a}" class="gtb">託管</button><button id="${s}" class="gtb gset" aria-label="設定">${$('cfgBtn').innerHTML}</button>`}
+function gauto(id){const b=$(id);if(!b)return;const t=myAuto?'託管中・取消':'託管';b.classList.toggle('on',!!myAuto);if(b.textContent!==t)b.textContent=t}
 $('cfgBtn').onclick=()=>{$('netGo').hidden=!(R&&R.netInfo);document.querySelectorAll('#setm button[data-g]').forEach(b=>b.hidden=b.dataset.g!==(G.game||GAME0));setPage('main');$('setm').classList.remove('hide','howto','howgo1');try{sfx('pick')}catch(_){}};
 $('setm').addEventListener('click',e=>{const t=e.target;if(t.id==='setm'||t.closest('[data-x]')){howClose();return}const g=t.closest('[data-go]');if(g)setPage(g.dataset.go)});
 $('quitGo').onclick=()=>leaveRoom();

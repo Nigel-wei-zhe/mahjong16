@@ -10,10 +10,7 @@
 .b2-felt{position:absolute;left:calc(var(--b2-edge,40px) - 18px);right:calc(var(--b2-edge,40px) - 18px);top:58px;height:calc(var(--b2-fb,213px) - 58px);box-sizing:border-box;border-radius:90px;border:6px solid #170d21;background:radial-gradient(ellipse at 50% 45%,#2b3062,#10112a 80%);box-shadow:0 0 0 2px #a33476,0 0 20px #ff2fae22,inset 0 0 50px #0008;pointer-events:none}
 .b2-head{position:absolute;top:8px;left:var(--edge);right:var(--edge);display:flex;justify-content:space-between;align-items:flex-start;z-index:3;pointer-events:none}
 .b2-head>*{pointer-events:auto}
-.b2-head b{display:block;font:900 13px/1 var(--ng);letter-spacing:3px;color:#8a809c;margin-top:4px}   /* the sign stays unlit: pink is for whose turn */
-.b2-head small{display:block;color:#a899ba;font-size:10px;margin-top:6px}
-.b2-tools{display:flex;gap:10px}
-#b2-game .b2-tools button{height:44px;min-width:48px;padding:0 8px 1px}   /* 託管／設定: what you see is what you tap (48×44) */
+/* top bar: the shell's .ginf plate and .gtb buttons (index.html), same as mahjong */
 /* seats: a window (portrait) and a plate as one piece. 上家／下家 92 wide, 對家 sideways 176×50 at the top */
 .b2-seat{position:absolute;z-index:2;width:92px}
 .b2-pos1{right:var(--b2-edge,40px);top:var(--b2-sy,76px)}

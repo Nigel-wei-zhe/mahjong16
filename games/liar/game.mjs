@@ -126,7 +126,7 @@ const MYCUP=`<div class="lr-mycup"><svg viewBox="0 0 100 56" aria-hidden="true">
 const head=s=>{const a=window.AVATARS?.[chr(s)]?.a;return `<span class="lr-face${s===mySeat()?' lr-faceme':''}">${a?`<img alt="${esc(nameOf(s))}" src="${a}" draggable="false">`:''}</span>`};
 const bidHTML=(b,size='')=>b?`<span class="lr-bid ${size}"><i>${b.c}</i><small>個</small>${die(b.f)}</span>`:'';
 function mount(){let el=$('lr-game');if(el)return el;el=document.createElement('div');el.id='lr-game';
- el.innerHTML=`<div class="lr-felt"></div><header class="lr-head"><div class="lr-sign" id="lr-sign"></div><div class="lr-tools"><button id="lr-auto">託管</button><button id="lr-set">設定</button></div></header>`+
+ el.innerHTML=`<div class="lr-felt"></div><header class="lr-head"><div class="lr-sign" id="lr-sign"></div><div class="lr-tools gtools">${gtools('lr-auto','lr-set')}</div></header>`+
   `<div id="lr-seats"></div><section id="lr-mid"></section><div id="lr-me"></div><div id="lr-mine"></div><div id="lr-ctl"></div><div id="lr-fx"></div><section id="lr-res" hidden></section>`;
  root.appendChild(el);el.addEventListener('click',onClick);el.addEventListener('pointerdown',onDown);return el}
 function put(id,html){const e=$(id);if(e&&e._h!==html){e._h=html;e.innerHTML=html}}
@@ -183,10 +183,10 @@ function gauge(){const b=G.lrBid;if(!b)return'';const f=b.f,c=b.c,wild=!!G.lrWil
 function resultHTML(r,me){const d=(G.lrD?.[me]||0)*cfg().b,T=me===r.caller?(r.held?['抓錯了…',0]:['抓到了！',1]):me===r.bidder?(r.held?['喊中了！',1]:['被抓包！',0]):null;
  if(!T)return `<b class="lr-say lr-mid0">${r.held?`${esc(nameOf(r.bidder))} 喊中了`:`${esc(nameOf(r.caller))} 抓到 ${esc(nameOf(r.bidder))}`}</b>`;
  return `<b class="lr-say ${T[1]?'lr-sayw':'lr-sayl'}">${T[0]}</b><strong class="lr-amt${d<0?' lr-neg':''}">${amt(d)}</strong>`}
-const progTxt=()=>G.st==='play'?`第 <i>${Math.min(G.lrHandNo,total()-1)+1}</i>／<i>${total()}</i> 局`:'';
+const progRow=()=>G.st==='play'?[[`<i>第</i>${Math.min(G.lrHandNo,total()-1)+1}／${total()}<i>局</i>`]]:[];
 // top left: the table's sign (unlit), the hand count (fixed place — UI review L4) and, for someone not seated, her own state (H2)
 function wildTag(){if(G.st!=='play'||!G.lrDice)return'';const on=G.lrRes?!!G.lrRes.wild:!!G.lrWild;return on?'<em class="lr-wtag lr-won">1 點萬用中</em>':'<em class="lr-wtag">1 不再萬用</em>'}
-function signHTML(){const spec=mySeat()<0&&G.st==='play',w=wildTag();return `<span class="lr-sg1"><b>吹牛</b><small class="lr-prog">${progTxt()}</small></span>${w||spec?`<span class="lr-sg2">${w}${spec?'<em class="lr-spec">旁觀中・下一局入座</em>':''}</span>`:''}`}
+function signHTML(){const spec=mySeat()<0&&G.st==='play',w=wildTag();return `${ginf('吹牛',progRow(),1)}${w||spec?`<span class="lr-sg2">${w}${spec?'<em class="lr-spec">旁觀中・下一局入座</em>':''}</span>`:''}`}
 function midHTML(st,me){const r=G.lrRes,b=G.lrBid;
  if(G.pz)return `<b class="lr-say">牌局暫停</b>`;
  if(r&&st){const goal=`<span class="lr-tg">要 <i>${r.c}</i> 顆 ${die(r.f)}</span>`,sofar=`<span class="lr-tq">顆・</span>`;   // 「6 顆・要 13 顆」, no slash (低2)
@@ -225,7 +225,7 @@ function renderLR(){
  const me=mySeat(),over=G.st==='over',st=revealing()?stage():null;
  $('lr-res').hidden=!over;el.classList.toggle('lr-resOn',over);if(over)renderRes();
  if(over&&R&&myAuto&&me>=0&&ui.autoOff!==G.gid){ui.autoOff=G.gid;setTimeout(()=>{if(G.st==='over'&&myAuto)$('auto').click()},0)}   // 託管 ends with the match, so 再來一場 counts this player
- $('lr-auto').textContent=myAuto?'取消託管':'託管';
+ gauto('lr-auto');
  syncSel();fixSel();
  put('lr-seats',seats(st));putMid(midHTML(st,me));put('lr-sign',signHTML());
  $('lr-mid').classList.toggle('lr-midme',myTurn());

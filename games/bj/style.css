@@ -30,12 +30,8 @@
 /* the top bar: title unlit, the table's progress under it */
 .bj-head{position:absolute;top:8px;left:var(--edge);right:var(--edge);display:flex;justify-content:space-between;align-items:flex-start;z-index:3;pointer-events:none}
 .bj-head>*{pointer-events:auto}
-.bj-ttl{display:flex;flex-direction:column;gap:5px;padding-top:3px;pointer-events:none}
-.bj-ttl b{font:900 13px/1 var(--ng);letter-spacing:3px;color:#6d6880}
-#bj-prog{font:500 10px/1 var(--ui);color:#8b86a0;white-space:nowrap}
-#bj-prog i{font:normal 11px/1 var(--led);font-style:normal;color:#8b86a0}
-.bj-tools{display:flex;gap:12px}
-#bj-game .bj-tools button{height:44px;min-width:48px}   /* round 7 item 1: 託管／設定 48×44, like 大老二／德州 */
+/* top bar: the shell's .ginf plate and .gtb buttons (index.html), same as mahjong */
+.bj-ttl{pointer-events:none}
 #bj-seats{position:absolute;inset:0;pointer-events:none}
 .bj-seat{position:absolute;inset:0;pointer-events:none}
 #bj-mine{position:absolute;inset:0;pointer-events:none;z-index:2}

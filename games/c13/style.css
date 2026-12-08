@@ -146,10 +146,7 @@
 .c13-wl{line-height:11px;padding:0 4px;letter-spacing:.5px;text-shadow:0 0 2px var(--g)}
 
 /* Five games alike (2026-12-05 walkthrough): 託管／設定 48×44, unlit sign, buttons ≥44. */
-#c13-game .c13-tools button,#c13-game #c13-dock button,#c13-game .c13-result-head button{min-height:44px;min-width:44px}
-#c13-game .c13-tools button{height:44px;min-width:48px;padding:0 12px}
-.c13-head b{font:900 18px/1 var(--ng);letter-spacing:4px;color:#9c88a8;text-shadow:0 0 4px #ff2fae33}
-.c13-head small{margin-top:5px}
+#c13-game #c13-dock button,#c13-game .c13-result-head button{min-height:44px;min-width:44px}
 
 /* Ladder rungs (2026-11-21) and their tap areas */
 #c13-game #c13-types button{position:relative;display:flex;align-items:center;justify-content:flex-start;gap:3px;font:700 12px var(--ng);padding:0 6px 1px 4px;min-height:0;height:24px;border-color:#7fe9ff66;color:#effcff;background:#0d1a26;white-space:nowrap;touch-action:manipulation;text-indent:0;letter-spacing:0}

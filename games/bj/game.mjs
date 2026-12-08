@@ -129,7 +129,7 @@ const CW=64,CH=89.6,BMAX=200,SMAX=144,STEP=34,ZC=208,ZP=78,ZW=ZC+ZP,ZH=100,FT=56
 const ui={cutUntil:0,swapUntil:0,dlKey:'',dlSeen:-1,mode:'',key:'',ev:-1,seen:[0,0,0,0],dealEnd:0,pend:false,flip:'',autoOff:'',want:null,wantV:-1,retryAt:0,off:0,nowSeen:null,endKey:'',endSeen:0,geo:null,edge:{k:'',v:40}};
 function mount(){let el=$('bj-game');if(el)return el;el=document.createElement('div');el.id='bj-game';
  el.innerHTML=`<div class="bj-felt"></div><div class="bj-zbox"></div><div class="bj-zlab">莊家</div><div class="bj-pay">黑傑克 1.5 倍・過五關 2 倍</div><b id="bj-swap"></b>`+
-  `<header class="bj-head"><div class="bj-ttl"><b>二十一點</b><small id="bj-prog"></small></div><div class="bj-tools"><button id="bj-auto">託管</button><button id="bj-set">設定</button></div></header>`+
+  `<header class="bj-head"><div class="bj-ttl" id="bj-prog"></div><div class="bj-tools gtools">${gtools('bj-auto','bj-set')}</div></header>`+
   `<div id="bj-seats"></div><div id="bj-mine"><div class="bj-hand"></div><div class="bj-inf"></div><div class="bj-dcol"></div></div>`+
   `<div id="bj-me"></div><div id="bj-stat"><b id="bj-say"></b><span id="bj-sub"></span></div><div id="bj-btns"></div><div id="bj-fx"></div><section id="bj-res" hidden></section>`;
  root.appendChild(el);el.addEventListener('click',onClick);return el}
@@ -277,10 +277,10 @@ function renderBJ(){
  const{me,turn,L}=myView(),over=G.st==='over',D=G.bjDealer;
  $('bj-res').hidden=!over;el.classList.toggle('bj-resOn',over);if(over)renderRes();
  if(over&&R&&myAuto&&me>=0&&ui.autoOff!==G.gid){ui.autoOff=G.gid;setTimeout(()=>{if(G.st==='over'&&myAuto)$('auto').click()},0)}   // 託管 ends with the match, so 再來一場 counts this player
- $('bj-auto').textContent=myAuto?'取消託管':'託管';$('bj-auto').hidden=me<0;   // a spectator has no hand to hand over (round 4 item 5)
+ gauto('bj-auto');$('bj-auto').hidden=me<0;   // a spectator has no hand to hand over (round 4 item 5)
  el.classList.toggle('bj-still',quick()||calm());
  const h=Math.min(G.hand,total()-1);
- put('bj-prog',G.st!=='play'?'':`第 <i>${h+1}／${total()}</i> 局・底 <i>${cfg().b}</i>`);
+ put('bj-prog',ginf('二十一點',G.st!=='play'?[]:[[`<i>第</i>${h+1}／${total()}<i>局</i>`,`<i>底</i>${cfg().b}`]]));
  const pov=Math.max(0,me);let swap=false,flipT=false;
  // the deal passed to someone else since this tab last drew (a guest: from the moment she sees the new hand): ~1 s, display only (the host's
  // deadlines do not wait). The same table: the seats slide to their new places. The table turned over (I deal now, or I just stopped): the felt and
