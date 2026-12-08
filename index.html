@@ -1690,10 +1690,7 @@ input::placeholder{color:#f3e9d255;letter-spacing:2px;font-size:15px}
 #swUp{position:absolute;right:var(--edge);top:max(10px,env(safe-area-inset-top));z-index:30;display:flex;align-items:baseline;gap:8px;padding:6px 14px 7px;border-radius:999px;background:#120a1ae8;border:1px solid #7fe9ff88;box-shadow:0 0 0 2px #07050c,0 0 12px #14c8ff55,inset 0 0 8px #14c8ff33;color:#7fe9ff;font:900 12px 'Zen Maru Gothic',sans-serif;letter-spacing:1px;text-indent:1px;text-shadow:0 0 6px #14c8ff;cursor:pointer;animation:nIgn 1s steps(1,end) both}
 #swUp span{font:500 11px 'Noto Sans TC',sans-serif;letter-spacing:0;text-indent:0;color:#f3e9d2;text-shadow:none}
 #swUp:disabled{opacity:.6}
-#st-wrap.st-wc{will-change:transform}   /* only around the zoom (st-wc added on the enter tap, ~550ms before the zoom so the 1x raster is ready; dropped later when the street is out of sight, see stZoom) — 2026-11-21: the enter/leave zoom is driven from JS (stZoom). A CSS transition made Chrome re-raster the whole street at the final 3.4x (≈8700x4900 px on a 2560 screen) and show missing tiles; a will-change layer keeps its 1x raster and is only scaled */
-#st-glow{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;background:radial-gradient(circle at var(--gx,27%) var(--gy,60%),#fff6fc 0,#ff8ad8 12%,#ff2fae 28%,#2a0618 60%,#07050c 85%)}
-#st-glow.on{animation:stGlow 1.05s ease-in forwards}@keyframes stGlow{0%{opacity:0}55%{opacity:.25}100%{opacity:1}}
-#st-glow.off{animation:stGlowOff .5s ease-out forwards}@keyframes stGlowOff{0%{opacity:1}100%{opacity:0}}
+#st-iris{position:absolute;inset:0;z-index:8;display:none;background:#000}   /* iris wipe overlay (2026-12-08, replaces the door zoom + pink glow): a black sheet with a round hole, radius driven from JS (iris()) */
 #st-in{position:absolute;inset:0;z-index:3;display:none;overflow:hidden;background:#07050c;font-family:var(--ui);color:#f3e9d2;user-select:none}
 #st-in.on{display:block}
 #st-in.out{animation:stInOut .35s ease-in forwards}@keyframes stInOut{to{opacity:0}}
@@ -1873,7 +1870,7 @@ setTimeout(function(){var m=document.getElementById('bootSlow'),b=document.getEl
     <h3>聲明</h3>
     <p class="st-note">本作為免費網頁遊戲。遊戲中的金錢是虛擬點數，<br>不能儲值或兌換，不涉及真實金錢輸贏。<br>角色、店家與故事均為虛構，角色皆為成年人。<br>連線對戰時裝置之間直接連線，同桌牌友可能看得到你的 IP 位址。</p>
     <p class="st-cp">© 2026 Nigel Lee. All rights reserved.<br>上列素材依各自授權條款使用。</p>
-  </div></div></div><div id="st-glow"></div><div id="st-in"><div class="bg"></div><div class="vg"></div>
+  </div></div></div><div id="st-iris"></div><div id="st-in"><div class="bg"></div><div class="vg"></div>
   <div id="st-ist"><div id="st-hs"><img alt="瑟琳"></div><div id="st-hsay"><b>瑟琳</b><span id="st-hline">想玩哪一桌？</span></div>
     <h2>今夜有局<small id="st-isub">選一張桌</small></h2>
     <div class="st-pane" id="st-games"><div class="st-gr"><button class="st-gm" id="st-gMj"><span class="st-gi"><svg viewBox="0 0 56 56"><rect x="14" y="5" width="28" height="40" rx="5"/><path d="M14 44v3a5 5 0 0 0 5 5h18a5 5 0 0 0 5-5v-3"/><rect x="21" y="19" width="14" height="10" rx="1.5"/><path d="M28 12v25"/></svg></span><span class="st-gn">麻將</span><span class="st-gs">台灣十六張</span></button><button class="st-how" data-how="mahjong" aria-label="麻將怎麼玩">怎麼玩</button></div><div class="st-gr"><button class="st-gm" id="st-gC13"><span class="st-gi"><svg viewBox="0 0 56 56"><rect x="17" y="12" width="22" height="32" rx="4" transform="rotate(-22 28 50)"/><rect x="17" y="12" width="22" height="32" rx="4" transform="rotate(22 28 50)"/><rect x="17" y="10" width="22" height="32" rx="4" fill="#0d0813"/><path d="M28 19l5 7-5 7-5-7z"/></svg></span><span class="st-gn">十三支</span><span class="st-gs">三墩見真章</span></button><button class="st-how" data-how="c13" aria-label="十三支怎麼玩">怎麼玩</button></div><div class="st-gr"><button class="st-gm" id="st-gBig"><span class="st-gi"><svg viewBox="0 0 56 56"><path d="M28 6C22 15 9 21 9 32a9.5 9.5 0 0 0 17 5.5c0 5-2 9-6 12h16c-4-3-6-7-6-12A9.5 9.5 0 0 0 47 32C47 21 34 15 28 6z"/></svg></span><span class="st-gn">大老二</span><span class="st-gs">四人比大小</span></button><button class="st-how" data-how="big2" aria-label="大老二怎麼玩">怎麼玩</button></div><div class="st-gr"><button class="st-gm" id="st-gHd"><span class="st-gi"><svg viewBox="0 0 56 56"><rect x="8" y="11" width="22" height="31" rx="4" transform="rotate(-14 19 27)"/><rect x="20" y="8" width="22" height="31" rx="4" transform="rotate(10 31 24)" fill="#0d0813"/><circle cx="39" cy="42" r="10" fill="#0d0813"/><circle cx="39" cy="42" r="4.5"/></svg></span><span class="st-gn" style="letter-spacing:.04em">德州撲克</span><span class="st-gs">兩張底牌鬥心機</span></button><button class="st-how" data-how="holdem" aria-label="德州撲克怎麼玩">怎麼玩</button></div><div class="st-gr"><button class="st-gm" id="st-gBj"><span class="st-gi"><svg viewBox="0 0 56 56"><rect x="8" y="12" width="23" height="32" rx="4" transform="rotate(-12 19 28)"/><rect x="22" y="9" width="25" height="35" rx="4" transform="rotate(8 34 27)" fill="#0d0813"/><path d="M27 22c1-4 8-4 8 0 0 3-4 6-8 10h8M40 20l3-2v14"/></svg></span><span class="st-gn" style="letter-spacing:.04em">二十一點</span><span class="st-gs">輪流當莊</span></button><button class="st-how" data-how="bj" aria-label="二十一點怎麼玩">怎麼玩</button></div><div class="st-gr"><button class="st-gm" id="st-gLiar"><span class="st-gi"><svg viewBox="0 0 56 56"><path d="M13 39L19 12Q28 5 37 12L41 39z"/><path d="M8 44h34"/><rect x="33" y="29" width="16" height="16" rx="3.5" fill="#0d0813"/><path d="M38 34h.01M44 40h.01M41 37h.01"/></svg></span><span class="st-gn">吹牛</span><span class="st-gs">骰盅鬥膽</span></button><button class="st-how" data-how="liar" aria-label="吹牛怎麼玩">怎麼玩</button></div></div>
@@ -3154,7 +3151,7 @@ function sfx(name){
     case 'hit':[1319,1760,2093].forEach((f,i)=>tone(t+i*.045,f,.42,.15,'triangle'));noise(t,.32,7500,.7,.1,'highpass');break
     case 'miss':tone(t,392,.18,.16,'triangle',370);tone(t+.17,311,.42,.16,'triangle',233);break}}catch(e){}}
 function sndBtn(){const b=$('snd');b.classList.toggle('off',!SND.on);b.textContent=SND.on?'開':'關'}
-const VER='2026.1207.1721';document.querySelectorAll('.verv').forEach(e=>e.textContent=VER);
+const VER='2026.1208.1047';document.querySelectorAll('.verv').forEach(e=>e.textContent=VER);
 function howClose(){const m=document.getElementById('setm');m.classList.add('hide');m.classList.remove('howto','howgo1')}
 addEventListener('resize',()=>requestAnimationFrame(ruleHint));
 /* rule pages: fixed modal height (same with or without 「玩這款」) and a "more below" hint until the list is scrolled to the end */
@@ -4079,18 +4076,15 @@ document.getElementById('st-prof').onclick=()=>{try{openProf(0)}catch(e){}};
 })();
 
 /* 入店: push toward the shop door (stage point 206,236), then the shop interior. ST_GAMES>1 shows the game shelf first; with one game it opens on 包廂／練習 */
-const ST_GAMES=2,$i=id=>document.getElementById(id),wrapE=$i('st-wrap'),inE=$i('st-in'),glow=$i('st-glow'),enterB=$i('st-enter');
+const ST_GAMES=2,$i=id=>document.getElementById(id),wrapE=$i('st-wrap'),inE=$i('st-in'),enterB=$i('st-enter');
 const RM=matchMedia('(prefers-reduced-motion: reduce)');let stBusy=false;
-/* street zoom: rAF-driven scale on the will-change layer (see #st-wrap css); bz = cubic-bezier easing */
-const bz=(x1,y1,x2,y2)=>t=>{let a=0,b=1,u=t;for(let i=0;i<20;i++){u=(a+b)/2;const x=3*x1*u*(1-u)**2+3*x2*u*u*(1-u)+u**3;if(x<t)a=u;else b=u}return 3*y1*u*(1-u)**2+3*y2*u*u*(1-u)+u**3};
-let zCur=1,zId=0;
-function stZoom(to,ms,ease){const from=zCur,t0=performance.now(),id=++zId;
-  const step=n=>{if(id!==zId)return;const k=Math.min(1,(n-t0)/ms);zCur=k<1?from+(to-from)*ease(k):to;wrapE.style.transform=zCur===1?'':'scale('+zCur+')';if(k<1)requestAnimationFrame(step)};
-  if(ms<=0){zCur=to;wrapE.style.transform=to===1?'':'scale('+to+')';return}requestAnimationFrame(step)}
-const zIn=bz(.55,0,.85,.35),zOut=bz(.15,.65,.35,1);
-/* dropping the layer re-rasters the whole street (a missing-tile frame on big screens), so only drop it while the street is out of sight: in a game, tab hidden, or lobby idle */
-setInterval(()=>{if(zCur===1&&!zBusy()&&wrapE.classList.contains('st-wc')&&((typeof inMenu!=='undefined'&&!inMenu)||document.hidden||window.stIdle))wrapE.classList.remove('st-wc')},1000);
-const zBusy=()=>stBusy;
+/* iris wipe: black sheet with a circular hole at (x,y); from/to = hole size 1 (open) .. 0 (closed) */
+const irisE=$i('st-iris'),door=()=>{const sk=RW/755;return[206*sk,RH-(395-236)*sk]};let irId=0;
+function iris(x,y,from,to,ms,done){const id=++irId,t0=performance.now(),R=Math.hypot(Math.max(x,RW-x),Math.max(y,RH-y))+4;irisE.style.display='block';
+  const step=n=>{if(id!==irId)return;const k=Math.min(1,Math.max(0,(n-t0)/ms)),e=k<.5?2*k*k:1-2*(1-k)*(1-k),r=R*(from+(to-from)*e);
+    irisE.style.background=r<1?'#000':'radial-gradient(circle at '+x+'px '+y+'px,transparent '+(r-1)+'px,#000 '+(r+1)+'px)';
+    if(k<1)requestAnimationFrame(step);else{if(to===1)irisE.style.display='none';done&&done()}};
+  step(t0)}
 const hline=t=>{$i('st-hline').innerHTML=stLine(t,inE.classList.contains('on')?0:600)};
 function inPane(p){const g=$i('st-games'),m=$i('st-mode');
   inE.classList.toggle('st-gp',p==='games');
@@ -4100,17 +4094,15 @@ function inPane(p){const g=$i('st-games'),m=$i('st-mode');
   m.querySelector('.st-mg').style.display=ST_GAMES>1?'':'none'}
 function openIn(){const A=window.AVATARS&&window.AVATARS[0],im=$i('st-hs').firstChild;
   im.src=A&&A.Wp?A.Wp[Math.random()*A.Wp.length|0]:'img/serin.webp';
-  inE.classList.remove('out');const f=inE.querySelector('.fade');f.style.animation='none';void f.offsetWidth;f.style.animation='';
+  inE.classList.remove('out');const f=inE.querySelector('.fade');f.style.animation='none';f.style.opacity=RM.matches?'':0;if(RM.matches){void f.offsetWidth;f.style.animation=''}
   inPane(ST_GAMES>1?'games':'mode');inE.classList.add('on');window.stIn=true;stBusy=false}
-enterB.onclick=()=>{if(stBusy||inE.classList.contains('on'))return;stBusy=true;if(!RM.matches)wrapE.classList.add('st-wc');if(ST_GAMES===1)loadGame(curGame).catch(()=>{});enterB.classList.add('hit');
+enterB.onclick=()=>{if(stBusy||inE.classList.contains('on'))return;stBusy=true;if(ST_GAMES===1)loadGame(curGame).catch(()=>{});enterB.classList.add('hit');
   if(RM.matches){openIn();return}
   say('跟我來。');
-  setTimeout(()=>{const sk=RW/755,x=206*sk,y=RH-(395-236)*sk;wrapE.style.transformOrigin=x+'px '+y+'px';glow.style.setProperty('--gx',x+'px');glow.style.setProperty('--gy',y+'px');
-    wrapE.classList.remove('st-back');wrapE.classList.add('st-go');stZoom(3.4,1000,zIn);glow.className='on'},550);
-  setTimeout(openIn,1650)};
-function leaveIn(){inE.classList.add('out');
-  setTimeout(()=>{inE.classList.remove('on','out');enterB.classList.remove('hit');window.stIn=false;
-    wrapE.classList.add('st-back');wrapE.classList.remove('st-go');stZoom(1,RM.matches?0:900,zOut);glow.className=RM.matches?'':'off';say('這麼快就要走？')},330)}
+  setTimeout(()=>{const[x,y]=door();iris(x,y,1,0,520,()=>{openIn();setTimeout(()=>iris(RW/2,RH/2,0,1,520),120)})},550)};
+function leaveIn(){const fin=()=>{inE.classList.remove('on','out');enterB.classList.remove('hit');window.stIn=false;say('這麼快就要走？')};
+  if(RM.matches){fin();return}
+  stBusy=true;iris(RW/2,RH/2,1,0,420,()=>{fin();const[x,y]=door();setTimeout(()=>iris(x,y,0,1,520,()=>{stBusy=false}),100)})}
 $i('st-inBack').onclick=()=>{if(ST_GAMES>1&&!$i('st-mode').classList.contains('later'))inPane('games');else leaveIn()};
 $i('st-gMj').onclick=()=>{curGame='mahjong';loadGame(curGame).catch(()=>{});inPane('mode')};
 $i('st-gC13').onclick=()=>{curGame='c13';loadGame(curGame).catch(()=>{});inPane('mode')};
