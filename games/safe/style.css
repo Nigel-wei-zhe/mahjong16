@@ -1,0 +1,149 @@
+/* 開保險箱 (sf-). Neon rules: pink = the one main button / you / whose turn, cyan = information and a picked option, amber DotGothic = numbers,
+   red = losing money, green/red tubes = right/wrong only. No images but the faces.
+   Layout (phone landscape): left column = teammates, the hints, my plate; right column = my notes (or the hint composer on my turn) with
+   the main button under it. --c = one note cell, from the height. */
+#sf-game{--bot:max(20px,env(safe-area-inset-bottom,0px));--top:52px;
+ --c:min(clamp(24px,calc((var(--vh)*100 - 120px - var(--bot))/9),36px),calc((var(--vw)*100 - var(--edge)*2)*.42/9));--pad:calc(var(--c)*9 + 16px);
+ --lw:calc(var(--vw)*100 - var(--edge)*2 - var(--pad) - 12px);
+ position:absolute;inset:0;z-index:5;background:radial-gradient(ellipse at 40% 30%,#1d1730,#0b0713 85%);color:#fff6fc;font-family:var(--ui);overflow:hidden;-webkit-user-select:none;user-select:none}
+#sf-game[hidden],#sf-game [hidden]{display:none!important}
+#sf-game button:not(.gtb){font:700 11px var(--ui);color:#e9ddeb;border:1px solid #4a4458;border-radius:8px;padding:0;background:#160e20;cursor:pointer;touch-action:manipulation;position:relative}
+#sf-game button:not(.gtb):disabled{opacity:.38;cursor:default}
+#sf-game button:focus-visible{outline:2px solid #7fe9ff;outline-offset:2px}
+#sf-game .sf-primary{width:100%;height:44px;border-radius:22px;color:#fff6fc;border-color:#ff8ad8;background:#46132f;box-shadow:0 0 13px #ff2fae55,inset 0 0 8px #ff2fae44;text-shadow:0 0 6px #ff2fae;font:900 15px/1 var(--ng);letter-spacing:.2em;text-indent:.2em;padding:0 6px 1px}
+#sf-game .sf-primary:disabled{color:#c7a9bd;border-color:#6a4a62;background:#1c1020;box-shadow:none;text-shadow:none;opacity:1}
+#sf-game .sf-primary i{font:normal 18px/1 var(--led);font-style:normal;letter-spacing:0;text-indent:0;margin-left:6px}
+.sf-head{position:absolute;top:8px;left:var(--edge);right:var(--edge);display:flex;justify-content:space-between;align-items:flex-start;z-index:8;pointer-events:none}
+.sf-head>*{pointer-events:auto}
+#sf-sign{display:flex;align-items:flex-start;gap:6px;pointer-events:none}
+.sf-spec{font:700 10px/1 var(--ng);font-style:normal;color:#7fe9ff;padding:5px 6px 6px;border-radius:5px;background:#0c2532d9;box-shadow:inset 0 0 0 1px #7fe9ff66;margin-top:2px}
+/* a number: amber on dark glass; "?" = unseen */
+.sf-tiles{display:flex;gap:3px;align-items:center}
+.sf-tile{box-sizing:border-box;width:26px;height:34px;border-radius:6px;background:#1c1226;border:1px solid #5a4670;display:grid;place-items:center;font:normal 21px/1 var(--led);font-style:normal;color:#ffc35a}
+.sf-tile.sf-ok{border-color:#4dffa6;color:#4dffa6;box-shadow:0 0 6px #00e67666}
+.sf-tile.sf-bad{border-color:#ff6b7a;color:#ff4d5e}
+.sf-face{box-sizing:border-box;display:block;width:40px;height:40px;border-radius:10px;overflow:hidden;background:#241a30;border:1px solid #8f629b66;flex:none}
+.sf-face img{display:block;width:100%;height:100%;object-fit:cover}
+/* small labels above a seat */
+.sf-tags{position:absolute;right:0;top:-9px;display:flex;gap:3px;white-space:nowrap;z-index:2}
+.sf-tags em{font:700 10px/1 var(--ng);font-style:normal;padding:3px 4px;border-radius:4px;background:#0b0712}
+.sf-au{color:#7fe9ff;box-shadow:inset 0 0 0 1px #7fe9ff77}
+.sf-ask{color:#effcff;background:#0c2532!important;box-shadow:inset 0 0 0 1px #7fe9ff,0 0 6px #14c8ff66;text-shadow:0 0 4px #14c8ff}
+.sf-in{color:#efe6f5;box-shadow:inset 0 0 0 1px #b3a3c2}
+/* a clock: its own small box at the right end of the name plate, number + 秒, the same on all four */
+.sf-clock{display:inline-flex;align-items:baseline;gap:1px;flex:none;margin-left:auto;padding:1px 4px 2px;border-radius:5px;background:#2a1d0a;box-shadow:inset 0 0 0 1px #ffc35a66;font:normal 13px/14px var(--led);font-style:normal;color:#ffc35a}
+.sf-clock small{font:500 10px/1 var(--ui);color:#e9c98f}
+.sf-clock:empty{display:none}
+.sf-clock.sf-hot{color:#ff4d5e;background:#2a070d;box-shadow:inset 0 0 0 1px #ff6b7a}
+.sf-clock.sf-hot small{color:#ffb3bb}
+/* the three teammates, in turn order from the left */
+#sf-mates{position:absolute;left:var(--edge);top:var(--top);width:var(--lw);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sf-seat{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr);grid-template-rows:40px 20px;gap:4px 6px;align-items:center}
+.sf-seat .sf-plate{grid-column:1 / span 2}
+.sf-plate{position:relative;box-sizing:border-box;height:20px;padding:0 3px 3px 6px;background:#120a1ae6;border-radius:7px;box-shadow:inset 0 0 0 1px #4a4458;display:flex;align-items:center;gap:4px;min-width:0}
+.sf-plate b,.sf-ml1 b{font:600 11px/15px var(--ui);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sf-plate:after,#sf-me:after{content:'';position:absolute;left:8px;right:8px;bottom:1px;height:2px;border-radius:2px;background:#4a4458}
+.sf-on .sf-plate:after,#sf-me.sf-on:after{background:#ff8ad8;box-shadow:0 0 6px #ff2fae,0 0 12px #ff2fae}
+.sf-on .sf-face{border-color:#ff8ad8;box-shadow:0 0 0 1px #ff2fae,0 0 12px #ff2fae77}
+.sf-tg .sf-tile{border-color:#7fe9ff;box-shadow:0 0 6px #14c8ff66}   /* the teammate my hint will be about */
+/* the hints so far */
+#sf-log{position:absolute;box-sizing:border-box;left:var(--edge);top:calc(var(--top) + 72px);bottom:calc(var(--bot) + 52px);width:var(--lw);padding:5px 10px 4px;background:#120a1ad9;border-radius:10px;box-shadow:inset 0 0 0 1px #4a4458;display:flex;flex-direction:column;overflow:hidden}
+#sf-log:empty{display:none}
+.sf-lh{display:flex;justify-content:space-between;align-items:center;flex:none;height:17px}
+.sf-lh>b{font:900 10px/1 var(--ng);letter-spacing:.2em;color:#7fe9ff}
+.sf-bud{display:flex;align-items:center;gap:5px}
+.sf-bud i{font:500 10px/1 var(--ui);font-style:normal;color:#a99fbb;margin-right:1px}
+.sf-bud u{width:9px;height:9px;border-radius:50%;box-sizing:border-box;border:1px solid #4a4458;text-decoration:none}
+.sf-bud u.sf-lit{border-color:#ff8ad8;background:#ff8ad8;box-shadow:0 0 6px #ff2fae}
+.sf-bud b{font:normal 12px/1 var(--led);color:#8d819c}
+.sf-rd{flex:none;font:500 10px/13px var(--ui);color:#8d819c;letter-spacing:.1em}
+#sf-log p{flex:0 1 19px;min-height:14px;margin:0;display:flex;gap:8px;align-items:center;border-top:1px solid #ffffff10;white-space:nowrap;overflow:hidden}
+.sf-who{flex:none;width:8.4em;font:500 11px/1 var(--ui);color:#a99fbb;overflow:hidden;text-overflow:ellipsis}
+.sf-tome .sf-who{color:#ff8ad8}
+.sf-tx{font:500 12px/1 var(--ui);color:#b8adc8}
+.sf-tx em{font:normal 14px/1 var(--led);font-style:normal;color:#ffc35a;margin:0 1px}
+.sf-last .sf-tx{color:#fff6fc}
+.sf-mine{opacity:.55}
+/* bottom left: my plate (face, name, clock, balance, my two numbers) and my one request */
+#sf-bot{position:absolute;left:var(--edge);bottom:var(--bot);width:var(--lw);height:44px;display:flex;align-items:center;gap:16px}
+#sf-me{position:relative;box-sizing:border-box;height:44px;display:flex;align-items:center;gap:7px;padding:0 7px 2px 4px;background:#120a1ae6;border-radius:10px;box-shadow:inset 0 0 0 1px #4a4458;min-width:0}
+#sf-me:empty{display:none}
+#sf-me .sf-face{width:36px;height:36px}
+#sf-me.sf-on .sf-face{border-color:#ff8ad8;box-shadow:0 0 0 1px #ff2fae,0 0 12px #ff2fae77}
+#sf-me .sf-tags{right:auto;left:6px}
+.sf-mtxt{display:flex;flex-direction:column;justify-content:center;width:92px;min-width:0}
+.sf-ml1{display:flex;align-items:center;gap:4px;min-height:17px;min-width:0}
+.sf-bal{font:500 10px/1 var(--ui);color:#ad94bd;white-space:nowrap}
+.sf-bal i{font:normal 12px/1 var(--led);font-style:normal;color:#ffc35a;margin-left:2px}
+.sf-mytiles .sf-tile{border-color:#ff8ad8aa;color:#ff8ad8}
+#sf-game #sf-help{flex:none;height:44px;padding:0 14px 1px;border-radius:22px;border-color:#3a6474;background:#0b1820;color:#9fe6f7;font:700 12px/1 var(--ng);letter-spacing:.08em}
+/* right column: my notes. 45 pairs in the upper triangle; the corner left empty carries the pad's own label */
+#sf-side{position:absolute;right:var(--edge);bottom:calc(var(--bot) + 52px);width:var(--pad);height:var(--pad)}
+.sf-grid{display:grid;grid-template-columns:repeat(9,var(--c));grid-auto-rows:var(--c);gap:2px}
+#sf-game .sf-grid button{border-radius:5px;border-color:#33263f;background:#170e20;font:normal 13px/1 var(--led);color:#d9cfe6;letter-spacing:.06em}
+#sf-game .sf-grid button.sf-x{color:#4b3d58;border-color:#1d1427;background:none;text-decoration:line-through}
+#sf-game .sf-grid button.sf-sel{border-color:#ff8ad8;color:#fff6fc;background:#46132f;box-shadow:0 0 8px #ff2fae,inset 0 0 5px #ff2fae88;text-decoration:none}
+.sf-pl{position:absolute;left:0;bottom:2px;width:calc(var(--c)*4.6);display:flex;flex-direction:column;gap:5px;pointer-events:none}
+.sf-pl b{font:900 11px/1.3 var(--ng);letter-spacing:.1em;color:#cdbfdc}
+.sf-pl span{font:500 10px/1 var(--ui);color:#a99fbb}
+.sf-pl i{font:normal 15px/1 var(--led);font-style:normal;color:#ffc35a;margin:0 2px}
+/* my turn to speak: the composer in the notes' place */
+.sf-pick{display:flex;flex-direction:column;height:100%;justify-content:flex-end}
+.sf-grp{font:900 10px/14px var(--ng);letter-spacing:.14em;color:#7fe9ff;margin:0 0 3px}
+.sf-ops{display:grid;gap:4px;margin-bottom:6px}
+.sf-ops:last-child{margin-bottom:0}
+.sf-o3{grid-template-columns:repeat(3,minmax(0,1fr))}.sf-o2{grid-template-columns:repeat(2,minmax(0,1fr))}
+#sf-game .sf-op{height:40px;font:500 11px/1.2 var(--ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sf-game .sf-op::after{content:'';position:absolute;inset:-2px}
+.sf-op em{font:normal 13px/1 var(--led);font-style:normal;color:#ffc35a;margin:0 1px}
+#sf-game .sf-op.sf-sel{border-color:#7fe9ff;background:#0c2532;color:#effcff;box-shadow:0 0 9px #14c8ff55,inset 0 0 8px #14c8ff33}
+.sf-op.sf-strong::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff8ad8;box-shadow:0 0 5px #ff2fae;margin-right:5px;vertical-align:1px}
+.sf-op:disabled.sf-strong::before{background:none;box-shadow:inset 0 0 0 1px #6a4a62}
+.sf-tb s{text-decoration:none;font:700 10px/1 var(--ng);color:#7fe9ff;margin-left:4px}
+/* under the right column: the one main button (就說這句 / 轉鎖) */
+#sf-go{position:absolute;right:var(--edge);bottom:var(--bot);width:var(--pad);height:44px;display:flex;align-items:center;justify-content:center}
+.sf-done{font:700 12px/1 var(--ng);letter-spacing:.14em;color:#cdbfdc;display:flex;align-items:baseline}
+.sf-done i{font:normal 18px/1 var(--led);font-style:normal;color:#ffc35a;margin-left:6px;letter-spacing:0}
+/* right / wrong tubes */
+.sf-wl{--c:#4dffa6;--g:#00e676;--d:#06251a;font:900 11px/1 var(--ng);font-style:normal;padding:4px 5px;border-radius:4px;color:#effff6;background:linear-gradient(180deg,#ffffff1f,#ffffff00 55%),var(--d);border:1px solid var(--c);box-shadow:0 0 5px color-mix(in srgb,var(--g) 60%,transparent),inset 0 0 5px color-mix(in srgb,var(--g) 45%,transparent);text-shadow:0 0 4px var(--g),0 0 1px #fff;text-align:center;white-space:nowrap}
+.sf-wl-l{--c:#ff6b7a;--g:#ff2d48;--d:#2a070d;color:#fff0f2}
+.sf-neg{color:#ff4d5e!important}
+/* the lock turns: the four answers one by one, then what happened */
+#sf-res,#sf-over{position:absolute;box-sizing:border-box;left:var(--edge);right:var(--edge);top:var(--top);bottom:var(--bot);z-index:6;background:#110a1b;border:1px solid #b778a866;border-radius:13px;box-shadow:0 0 24px #000a;overflow:hidden}
+#sf-res{display:flex;gap:20px;padding:10px 18px;cursor:pointer}
+.sf-rl{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.sf-rl h2{margin:0;min-height:40px;font:900 30px/40px var(--ng);letter-spacing:.14em;white-space:nowrap}
+.sf-rl h2.sf-w{color:#fff6fc;text-shadow:0 0 3px #fff,0 0 12px #ff2fae,0 0 26px #ff2fae}
+.sf-rl h2.sf-l{color:#ffd9dd;text-shadow:0 0 3px #fff,0 0 12px #ff2d48,0 0 24px #ff2d48}
+.sf-rl p{margin:0;font:500 12px/1.3 var(--ui);color:#cdbfdc}
+.sf-rl p i,.sf-nx i{font:normal 14px/1 var(--led);font-style:normal;color:#ffc35a;margin:0 2px}
+.sf-nx{font:500 10px/1 var(--ui);color:#a99fbb;margin-top:8px;min-height:14px}
+.sf-rr{flex:none;width:56%;display:flex;flex-direction:column;justify-content:center}
+.sf-rv{flex:0 1 62px;min-height:44px;display:grid;grid-template-columns:36px minmax(0,1fr) auto 30px 74px;align-items:center;gap:9px;padding:0 8px;border-bottom:1px solid #ffffff13;visibility:hidden}
+.sf-rv:last-child{border-bottom:0}
+.sf-rv.sf-shown{visibility:visible}
+.sf-rv .sf-face{width:36px;height:36px}
+.sf-rv>b{font:600 12px/1.2 var(--ui);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sf-rv>b s,.sf-oh s{text-decoration:none;font:900 10px var(--ng);color:#ff8ad8;margin-left:5px;text-shadow:0 0 6px #ff2fae}
+.sf-rv small{font:500 11px/1 var(--ui);color:#a99fbb;white-space:nowrap}
+.sf-rv small i{font:normal 15px/1 var(--led);font-style:normal;color:#ffc35a}
+.sf-rvme{background:#ff2fae0e;box-shadow:inset 3px 0 0 #ff8ad8}
+/* the match: three locks */
+#sf-over{display:flex;flex-direction:column;padding:10px 16px}
+.sf-oh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex:none;margin-bottom:8px}
+.sf-oh>div:last-child{display:flex;gap:16px;align-items:center}
+.sf-oh small{font:500 10px/1 var(--ui);color:#7fe9ff;letter-spacing:.2em}
+.sf-oh h2{font:900 20px/1.3 var(--ng);letter-spacing:.12em;margin:2px 0 0;color:#fff6fc;text-shadow:0 0 3px #fff,0 0 12px #ff2fae}
+.sf-oh h2 i{font:normal 24px/1 var(--led);font-style:normal;color:#ffc35a;text-shadow:none;margin:0 2px}
+#sf-game .sf-oh button{height:44px;min-width:84px;padding:0 14px 1px;font:700 12px/1 var(--ng);letter-spacing:.08em}
+#sf-game .sf-oh .sf-primary{width:auto;font:900 14px/1 var(--ng);letter-spacing:.14em;text-indent:.14em;padding:0 18px 1px}
+.sf-hbal,.sf-ready{font:500 10px/1 var(--ui);color:#ad94bd;white-space:nowrap}
+.sf-hbal i{font:normal 13px/1 var(--led);font-style:normal;color:#ffc35a;margin-left:3px}
+.sf-ob{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
+.sf-or{flex:0 1 56px;min-height:30px;display:grid;grid-template-columns:76px 52px minmax(0,1fr) 90px;align-items:center;gap:12px;padding:0 10px;border-bottom:1px solid #ffffff13}
+.sf-on1{font:500 12px/1 var(--ui);color:#cdbfdc}
+.sf-on1 i,.sf-oc i{font:normal 15px/1 var(--led);font-style:normal;color:#ffc35a;margin:0 2px}
+.sf-oc{font:500 12px/1 var(--ui);color:#cdbfdc;white-space:nowrap}
+.sf-om{font:500 12px/1 var(--ui);color:#cdbfdc;text-align:right;white-space:nowrap}
+.sf-or:last-child{border-bottom:0}
+@media (prefers-reduced-motion:reduce){#sf-game *{animation:none!important;transition:none!important}}
