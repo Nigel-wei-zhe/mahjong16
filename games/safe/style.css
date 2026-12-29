@@ -147,3 +147,6 @@
 .sf-om{font:500 12px/1 var(--ui);color:#cdbfdc;text-align:right;white-space:nowrap}
 .sf-or:last-child{border-bottom:0}
 @media (prefers-reduced-motion:reduce){#sf-game *{animation:none!important;transition:none!important}}
+
+/* 揭曉：金庫門（Gemini 產圖，深色底用 screen 疊上去） */
+.sf-vault{align-self:flex-start;width:150px;height:150px;margin:-14px 0 -8px -10px;pointer-events:none}

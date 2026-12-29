@@ -1,4 +1,5 @@
 import {H,cands,options,botHint,botGuess,profileFor,LOCKS,BUDGET,same,speaker,startLock,sayHint,askHelp,autoHelp,setGuess,allGuessed,reveal,redact as privateView,validPair} from './engine.mjs';
+const VIMG={};for(const k of['closed','open','alarm']){VIMG[k]=new URL(`./img/vault_${k}.webp`,import.meta.url).href;new Image().src=VIMG[k]}
 const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./style.css',import.meta.url);document.head.appendChild(css);
 const B=GAMES.safe,ids=[0,1,2,3];
 // a cooperative game: no grades, so no GAME_AI.safe (room page and profile then show no letter). TRAIT only shapes how each teammate hints.
@@ -153,7 +154,7 @@ function stageNow(){const t=Date.now()-ui.rvAt;if(t>=REVT)return 5;let n=0;for(l
 function resHTML(st,me,pov){const r=G.sfRes,done=st>=5,order=[1,2,3,0].map(x=>(pov+x)%4);
  const rows=order.map((s,i)=>{const g=G.sfGuess?.[s]||[0,0],ok=r.ok[s],c=ok?'sf-ok':'sf-bad',h=G.sfHands[s];
   return `<div class="sf-rv${i<st?' sf-shown':''}${s===me?' sf-rvme':''}">${face(s)}<b>${esc(nameOf(s))}${s===me?'<s>你</s>':''}</b><span class="sf-tiles">${tile(g[0],c)}${tile(g[1],c)}</span><em class="sf-wl sf-wl-${ok?'w':'l'}">${ok?'對':'錯'}</em><small>${ok?'':`其實 <i>${h[0]}</i> <i>${h[1]}</i>`}</small></div>`}).join('');
- return `<div class="sf-rl"><h2 class="${done?(r.open?'sf-w':'sf-l'):''}">${done?(r.open?'鎖開了':'警報響了'):''}</h2>`+
+ return `<div class="sf-rl"><img class="sf-vault" alt="" src="${VIMG[done?(r.open?'open':'alarm'):'closed']}"><h2 class="${done?(r.open?'sf-w':'sf-l'):''}">${done?(r.open?'鎖開了':'警報響了'):''}</h2>`+
   (done?`<p>轉鎖前 <i>${r.sure}</i> 人已經確定，<i>${r.right}</i> 人轉對</p>${me<0?'':`<p>你當時還剩 <i>${r.left[me]}</i> 種</p>`}<small class="sf-nx" id="sf-nx"></small>`:'')+
   `</div><div class="sf-rr">${rows}</div>`}
 function overHTML(me){const L=G.sfOpen||[],n=L.filter(x=>x.o).length,hum=R&&humans().length>1;
